@@ -164,7 +164,7 @@ export function dgmProfile(card){
   {kind:'lookTopAddOneOutside',program:{effects:{onPlay:[{op:'lookTopAddOneOutside',count:2}]}}}:
   effect===DRAW_DISCARD+'【起動メイン】【ターン1】自分のフロントLの〈リナリー・リー〉を1枚選び、エナジーLに移動させる。'?
   {kind:'moveNamedFront',program:{effects:{onPlay:[{op:'drawDiscard',count:1}]},
-   mainAbility:{op:'moveNamedFrontToEnergy',frontOnly:true,oncePerTurn:true,name:'リナリー・リー'}}}:
+   mainAbility:{op:'moveNamedFrontToEnergy',frontOnly:false,oncePerTurn:true,name:'リナリー・リー'}}}:
   effect==='【登場時】自分の場に〈神田ユウ〉と〈フロワ・ティエドール〉が合計2枚以上ある場合、カードを1枚引く。'?
   {kind:'drawNamesMin',program:{effects:{onPlay:[{op:'drawIfOwnName',names:[kanda,'フロワ・ティエドール'],count:1,min:2}]}}}:
   effect==='【登場時】自分の手札を1枚場外に置いてもよい。そうした場合、以下から1つ選ぶ。・自分の場外から〈フォー〉を1枚まで手札に加える。・自分の場外から必要エナジーが0の〈リナリー・リー〉を2枚まで手札に加える。'?

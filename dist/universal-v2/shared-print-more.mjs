@@ -158,8 +158,21 @@ function nameKey(s,owner,key){return (s.mainReadyOnceByName[owner]||[]).includes
 function markName(s,owner,key){if(!nameKey(s,owner,key))s.mainReadyOnceByName[owner].push(key);}
 function markCard(s,uid){if(!s.mainAbilityUsedUids.includes(uid))s.mainAbilityUsedUids.push(uid);}
 function buff(c,s,amount){c.buffs??=[];c.buffs.push({bp:amount,untilTurn:s.turn});}
-function frontHits(api,pack,s,owner,test){
- return s.players[owner].front.filter(c=>c&&api.card(pack,c).type==='character'&&test(c)).map(c=>c.uid);
+function frontHits(api,pack,s,owner,test,sourceUid,purpose=null,reservedAp=0,sourceType=null,reservedHandUid=null){
+ return s.players[owner].front.filter(c=>c&&api.card(pack,c).type==='character'&&test(c)&&
+  api.targetAvailable(pack,s,1-owner,c.uid,sourceUid,purpose,reservedAp,sourceType,reservedHandUid)).map(c=>c.uid);
+}
+// Q1119: share exactly the same choice set at declaration and resolution.
+export function sharedPrintBottomDeployChoices(api,pack,s,owner,job,reservedAp=0,sourceType=null,reservedHandUid=null){
+ const bottom=namedField(api,pack,s,owner,job.name)?
+  frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=job.maxBp,job.sourceUid,null,reservedAp,sourceType,reservedHandUid):[];
+ const deploy=s.players[owner].outside.filter(c=>{
+  const d=api.card(pack,c);
+  return d.type==='character'&&d.color===job.color&&d.energy<=job.maxEnergy&&d.ap===job.ap&&
+   d.name===job.name&&(!d.raidOnlyEntry&&!d.chainRaidOnly||
+    api.field(s.players[owner]).some(base=>api.validRaidBase(pack,s,owner,base,d)));
+ }).map(c=>c.uid);
+ return {bottom,deploy};
 }
 function otherTrait(api,pack,s,owner,trait,exceptName){
  return s.players[owner].front.some(c=>c&&api.printedFieldCard(c)&&
@@ -333,7 +346,7 @@ export function runSharedPrintMoreJob(api,pack,s,job){
  const owner=job.owner,pl=s.players[owner],self=api.location(s,owner,job.sourceUid);
  if(job.op==='raidedOptionalBpDown'){
   if(traitNames(api,pack,s,owner,job.trait)<job.minNames)return true;
-  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)>=job.minBp);
+  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)>=job.minBp,job.sourceUid,'bpDown');
   if(choices.length)s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'bp-down',
    choices,optional:true,amount:-job.amount,self:null};
   return true;
@@ -402,7 +415,7 @@ export function runSharedPrintMoreJob(api,pack,s,job){
  }
  if(job.op==='retireOppByUnion'){
   const cap=unionNames(api,pack,s,owner)*1000;
-  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=cap);
+  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=cap,job.sourceUid,'retire');
   if(choices.length)s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'retire-opp',
    choices,optional:true};
   return true;
@@ -434,7 +447,7 @@ export function runSharedPrintMoreJob(api,pack,s,job){
  }
  if(job.op==='optionalBottomDraw'){
   if(traitNames(api,pack,s,owner,job.trait)<job.minNames)return true;
-  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=job.maxBp);
+  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=job.maxBp,job.sourceUid);
   if(choices.length)s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'bottom-37',
    choices,optional:true,bottomDraw:true};
   return true;
@@ -453,7 +466,7 @@ export function runSharedPrintMoreJob(api,pack,s,job){
   return true;
  }
  if(job.op==='attackEndLockBase'){
-  const choices=frontHits(api,pack,s,1-owner,()=>true);
+  const choices=frontHits(api,pack,s,1-owner,()=>true,job.sourceUid);
   if(choices.length)s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'end-lock',
    choices,optional:true};
   return true;
@@ -476,20 +489,14 @@ export function runSharedPrintMoreJob(api,pack,s,job){
   return true;
  }
  if(job.op==='modeBottomOrDeploy'){
-  const bottom=namedField(api,pack,s,owner,job.name)?
-   frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=job.maxBp):[];
-  const deploy=pl.outside.filter(c=>{
-   const printed=api.card(pack,c);
-   return printed.color===job.color&&printed.energy<=job.maxEnergy&&printed.ap===job.ap&&
-    printed.name===job.name;
-  }).map(c=>c.uid);
+  const {bottom,deploy}=sharedPrintBottomDeployChoices(api,pack,s,owner,job);
   if(!bottom.length&&!deploy.length)return true;
   s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'mode-37',
    bottom,deploy,name:job.name,optional:false};
   return true;
  }
  if(job.op==='moveFrontEnergyCap'){
-  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=job.maxBp);
+  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=job.maxBp&&api.canMoveToEnergy(pack,s,c),job.sourceUid);
   const witness=playedBy(s,job.sourceUid);
   if(!choices.length&&!witness)return true;
   s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'move-energy',
@@ -498,7 +505,7 @@ export function runSharedPrintMoreJob(api,pack,s,job){
  }
  if(job.op==='retireRaiseGrant'){
   const cap=namedField(api,pack,s,owner,job.raiseName)?job.raised:job.bp;
-  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=cap);
+  const choices=frontHits(api,pack,s,1-owner,c=>api.bp(pack,s,c)<=cap,job.sourceUid,'retire');
   const witness=playedBy(s,job.sourceUid);
   if(!choices.length&&!witness)return true;
   s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'retire-grant',
@@ -522,7 +529,7 @@ export function legalSharedPrintMorePending(api,pack,s){
   if(!q||q.kind!=='effect-print')return null;
   if(!['named-leave','bp-down','draw-discard','mill-deploy','put-hand','six-discard','six-card',
    'tuck','under-card','under-mode','ward','unchosen','block-discard','block-pick','end-draw','end-lock',
-   'end-rest','retire-deploy','mode-37','bottom-37','deploy-37','raid-37','move-energy','move-cell',
+   'end-rest','retire-deploy','mode-37','bottom-37','deploy-37','raid-37','move-energy','opp-move-energy-cell',
    'retire-grant','retire-opp','order-pair','field-discard','chain'].includes(q.step))return null;
  }
  const pl=s.players[q.player];
@@ -566,8 +573,8 @@ export function legalSharedPrintMorePending(api,pack,s){
  });
  if(q.step==='move-energy')
   return [...(q.optional?[{type:'choosePrintMore',uid:null}]:[]),...q.choices.map(uid=>({type:'choosePrintMore',uid}))];
- if(q.step==='move-cell')return api.legalDestinations(s.players[1-q.player],'energy')
-  .map(dest=>({type:'choosePrintMoreCell',...dest}));
+ if(q.step==='opp-move-energy-cell')return api.legalDestinations(s.players[1-q.player],'energy')
+  .map(dest=>({type:'choosePrintMoreCell',line:'energy',...dest}));
  if(q.step==='retire-grant')
   return [...(q.optional?[{type:'choosePrintMore',uid:null}]:[]),...q.choices.map(uid=>({type:'choosePrintMore',uid}))];
  if(q.step==='order-pair')return q.choices.map(uid=>({type:'choosePrintMore',uid}));
@@ -862,20 +869,14 @@ export function resolveSharedPrintMorePending(api,pack,s,action){
  if(q.step==='move-energy'){
   if(action.uid===null){maybeGrant(api,pack,s,q);return true;}
   const foe=s.players[1-q.player].front.find(c=>c?.uid===action.uid);
-  if(!foe||api.bp(pack,s,foe)>4000)throw Error('Illegal energy move');
-  q.step='move-cell';q.uid=action.uid;return true;
+  if(!foe||!q.choices.includes(action.uid)||!api.canMoveToEnergy(pack,s,foe)||api.bp(pack,s,foe)>4000)throw Error('Illegal energy move');
+  q.step='opp-move-energy-cell';q.uid=action.uid;return true;
  }
- if(q.step==='move-cell'){
+ if(q.step==='opp-move-energy-cell'){
   s.pending=null;
   const paused=api.effectMoveTo(pack,s,1-q.player,q.uid,'energy',action.slot,action.replaceUid,q.sourceUid);
   if(paused)return true;
-  if(q.witness){
-   s.pending={kind:'effect-print',player:q.player,sourceUid:q.sourceUid,step:'ward',choices:[],
-    witness:q.witness,grant:'unchosen'};
-   const target=api.field(pl).find(c=>c.uid===q.witness);
-   if(target){q.step='unchosen';q.choices=[target.uid];return true;}
-  }
-  api.continueQueue(pack,s);return true;
+  maybeGrant(api,pack,s,q);return true;
  }
  if(q.step==='retire-grant'||q.step==='retire-opp'){
   if(action.uid===null){maybeGrant(api,pack,s,q);return true;}
@@ -949,7 +950,7 @@ export function legalSharedPrintMoreActivations(api,pack,s,player){
    out.push({type:'activate',uid:card.uid,mode:'printReadyGate'});
   if(ability.op==='crowdFrontDown'&&onFront(s,player,card.uid)&&!s.mainAbilityUsedUids.includes(card.uid)&&
    traitNames(api,pack,s,player,ability.trait)>=ability.minNames&&
-   s.players[1-player].front.some(c=>c&&api.bp(pack,s,c)>=ability.minBp))
+   frontHits(api,pack,s,1-player,c=>api.bp(pack,s,c)>=ability.minBp,card.uid,'bpDown').length)
    out.push({type:'activate',uid:card.uid,mode:'printCrowd'});
   if(ability.op==='bottomPairOnce'&&outside&&!nameKey(s,player,'神田ユウ|bottom')&&pl.deck.length<=1&&
    pl.outside.some(c=>c.uid!==card.uid&&api.card(pack,c).energy===0&&api.card(pack,c).name===ability.name))
@@ -991,7 +992,7 @@ export function activateSharedPrintMore(api,pack,s,action){
  }
  if(action.mode==='printCrowd'&&ability.op==='crowdFrontDown'){
   markCard(s,selected.uid);
-  const choices=frontHits(api,pack,s,1-s.active,c=>api.bp(pack,s,c)>=ability.minBp);
+  const choices=frontHits(api,pack,s,1-s.active,c=>api.bp(pack,s,c)>=ability.minBp,selected.uid,'bpDown');
   s.pending={kind:'effect-print',player:s.active,sourceUid:selected.uid,step:'bp-down',choices,
    optional:false,amount:-ability.amount,self:selected.uid};
   const fresh=!nameKey(s,s.active,api.card(pack,selected).name+'|crowd');
