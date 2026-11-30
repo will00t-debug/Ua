@@ -6,8 +6,12 @@ import {TITLE_LOGOS,titleLogo} from '../dist/title-logos.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-// Official catalogue uses a distinct product code for Toriko.
-const CATALOGUE_CODES={mcr:'mcr',toriko:'trk',dgm:'dgm'};
+// Browser-verified standalone wordmarks replace the failed official card-catalogue thumbnails.
+const RECOVERED_LOGOS={
+ mcr:{image:'https://upload.wikimedia.org/wikipedia/commons/3/3e/Super_Dimension_Fortress_Macross_logo.webp',source:'https://commons.wikimedia.org/wiki/File:Super_Dimension_Fortress_Macross_logo.webp'},
+ toriko:{image:'https://king-cr.jp/special/toriko/images/logo.png',source:'https://king-cr.jp/special/toriko/'},
+ dgm:{image:'https://static.wikia.nocookie.net/dgrayman/images/3/38/D.Gray-man_Logo.PNG/revision/latest/scale-to-width-down/1200?cb=20190802093122',source:'https://dgrayman.fandom.com/wiki/D.Gray-man_(Manga)'}
+};
 
 const build=()=>renderVisualDeckBuilder({
  titles:TITLES.map(title=>({id:title.id,label:title.label,cards:[
@@ -28,11 +32,11 @@ test('every registered work displays its actual series wordmark, not a card thum
   const wordmark=title.id==='imc'||title.id==='rnk'
    ?/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[a-f0-9]\/[a-f0-9]{2}\/.+\.png$/
    :/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[a-f0-9]\/[a-f0-9]{2}\/.+\.svg$/;
-  if(Object.hasOwn(CATALOGUE_CODES,title.id)){
-   const code=CATALOGUE_CODES[title.id];
-   assert.equal(logo.image,'https://www.unionarena-tcg.com/tc/images/common/pages/img_thumbnail_'+code+'.png?v2');
-   assert.equal(logo.source,'https://www.unionarena-tcg.com/tc/products/?tags='+code.toUpperCase());
-   assert.equal(logo.format,'catalogue');
+  if(Object.hasOwn(RECOVERED_LOGOS,title.id)){
+   assert.equal(logo.image,RECOVERED_LOGOS[title.id].image);
+   assert.equal(logo.source,RECOVERED_LOGOS[title.id].source);
+   assert.doesNotMatch(logo.image,/unionarena-tcg\.com|cardlist|img_thumbnail_/);
+   assert.equal(logo.format,undefined);
   }else{
    assert.match(logo.image,wordmark,title.id);
    assert.match(logo.source,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
@@ -54,7 +58,7 @@ test('logo errors show text fallback and attribution is accessible',()=>{
  assert.equal((html.match(/this\.nextElementSibling\.hidden=false/g)||[]).length,TITLES.length);
  assert.equal((html.match(/class="vdb-title-logo-fallback" hidden/g)||[]).length,TITLES.length);
  assert.match(html,/referrerpolicy="no-referrer"/);
- assert.equal((html.match(/data-logo-format="catalogue"/g)||[]).length,3);
+ assert.doesNotMatch(html,/data-logo-format="catalogue"|img_thumbnail_(?:mcr|trk|dgm)/);
  assert.match(html,/loading="lazy" decoding="async"/);
  assert.match(html,/<summary>作品 Logo 來源與授權<\/summary>/);
  assert.match(html,/CC BY-SA 4\.0/);
@@ -85,4 +89,13 @@ test('unknown or future series without a known brand logo keep compatible artwor
  assert.match(html,/src="new-title-card\.png"/);
  assert.doesNotMatch(html,/class="vdb-title-logo"/);
  assert.doesNotMatch(html,/作品 Logo 來源與授權/);
+});
+
+test('logo repair reaches the deck builder through fresh cache versions',()=>{
+ const html=read('dist/index.html');
+ const editor=read('dist/v2-deck-editor.mjs');
+ const builder=read('dist/visual-deck-builder.mjs');
+ assert.match(html,/v2-deck-editor\.mjs\?v=[^"]*logos21sources1"/);
+ assert.match(editor,/visual-deck-builder\.mjs\?v=[^']*logos21sources1'/);
+ assert.match(builder,/title-logos\.mjs\?v=20261130logoSources1'/);
 });
