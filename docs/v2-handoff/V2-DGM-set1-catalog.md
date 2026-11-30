@@ -120,3 +120,7 @@
 | 039 | 敵方移往能量區與我方移動曾共用 `move-cell`，造成用錯解析器；拆分等待步驟並沿用合法落點與滿線處理。 |
 
 `tests/v2-dgm-regressions.test.mjs` 加入 17 個先失敗後通過的回歸測試，包括空目標不得扣 AP、合法選擇的正向對照、保護、前／能量線啟動、兩種突襲順序與偽造佇列、敵方空／滿能量線。原 `v2-dgm-set1.test.mjs` 的 077 空目標預期也依 Q1119 修正。`fullyAccepted` 仍維持 0；未針對所有卡的每種交互與官方 FAQ 做完認證。
+
+## 2026-12-01：線上單張牌庫頂的查看視窗
+
+DGM-1-025（登場）及 026（攻擊）的 `peekTopOrBottom` 原本正確產生 `private-top-place`，但線上 presenter 僅接受 `private-top-choice`，所以畫面有發動來源和頂／底按鈕、沒有真正被查看的卡。共用引擎與 server 改用同一個 `isPrivateSingleTopKind` 判斷（六種既有的私人單張牌頂視窗）。仍須引擎授權、目前控制者與當前頂端卡身份相符，才顯示卡圖和印刷效果；不傳出實體 UID 或其餘牌庫，對手不得查看。頂／底原有結算規則不變。`tests/online-pending-effect-sheet.test.mjs` 以真實 DGM-025/026 的登場／攻擊與兩種操作驗證；其餘四種單張牌頂視窗及缺少授權、錯誤控制者、非查牌效果測試也保留。

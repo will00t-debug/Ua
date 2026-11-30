@@ -35326,6 +35326,12 @@ export function assertUniversalMatch(pack,s){
  }
  return true;
 }
+// Single top-card windows deliberately share this predicate with the online
+// server presenter. A newly supported private peek must not become a blind
+// top/bottom choice or disclose an uninspected deck card.
+const PRIVATE_SINGLE_TOP_KINDS=new Set(['private-top-place','private-top-or-outside',
+ 'private-top-triggerless-hand','private-top-choice','effect-top-trait-hand','effect-peek-top-place']);
+export function isPrivateSingleTopKind(kind){return PRIVATE_SINGLE_TOP_KINDS.has(kind);}
 // Trusted local UI accessor. Only the CURRENT decision owner can inspect
 // candidate identities in private deck-search/discard choices. Its action
 // payload must be submitted unchanged (do not add display metadata to it).
@@ -35373,7 +35379,7 @@ export function universalPrivateChoices(pack,s,viewer){
    ...(inspected.length?{inspected}:{}),
    options:legalPending(pack,s).map(action=>({action:{...action},card:null}))};
  }
- if((q?.kind==='private-top-place'||q?.kind==='private-top-or-outside'||q?.kind==='private-top-triggerless-hand'||q?.kind==='private-top-choice'||q?.kind==='effect-top-trait-hand'||q?.kind==='effect-peek-top-place')&&q.player===viewer){
+ if(isPrivateSingleTopKind(q?.kind)&&q.player===viewer){
   const top=s.players[viewer].deck[0];
   return {kind:q.kind,player:viewer,options:legalPending(pack,s).map(action=>({
    action:{...action},card:top?
