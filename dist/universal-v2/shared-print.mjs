@@ -99,7 +99,7 @@ export function sharedPrintMain(card,ability){
   return ability.frontOnly===true&&ability.oncePerTurn===true&&ability.count===1&&
    keys(ability,['op','frontOnly','oncePerTurn','count']);
  if(ability.op==='moveNamedFrontToEnergy')
-  return ability.frontOnly===true&&ability.oncePerTurn===true&&text(ability.name)&&
+  return typeof ability.frontOnly==='boolean'&&ability.oncePerTurn===true&&text(ability.name)&&
    keys(ability,['op','frontOnly','oncePerTurn','name']);
  if(ability.op==='discardThenEnemyDown')
   return ability.oncePerTurn===true&&ability.minBp===1500&&ability.bp===1000&&
@@ -254,7 +254,7 @@ export function runSharedPrintJob(api,pack,s,job){
   const choices=[];
   for(const who of [owner,1-owner])for(const card of s.players[who].front){
    if(!card||api.card(pack,card).type!=='character')continue;
-   if(api.bp(pack,s,card)<=job.bp)choices.push({uid:card.uid,owner:who});
+   if(api.bp(pack,s,card)<=job.bp&&(who===owner||api.targetAvailable(pack,s,owner,card.uid,job.sourceUid)))choices.push({uid:card.uid,owner:who});
   }
   if(choices.length)open(s,{kind:'effect-print',player:owner,sourceUid:job.sourceUid,
    step:'bounce',bp:job.bp,choices,optional:true});
@@ -620,7 +620,7 @@ export function legalSharedPrintActivations(api,pack,s,player){
   const onEnergy=pl.energy.some(item=>item?.uid===card.uid);
   if(ability.op==='lookTopReturn'&&onFront&&!used&&pl.deck.length)
    out.push({type:'activate',uid:card.uid,mode:'printLookTop'});
-  if(ability.op==='moveNamedFrontToEnergy'&&onFront&&!used&&
+  if(ability.op==='moveNamedFrontToEnergy'&&(!ability.frontOnly||onFront)&&!used&&
    pl.front.some(item=>item&&api.cardHasName(api.card(pack,item),ability.name,api.originalEffectsDisabled(s,item))&&
     !api.card(pack,item).energyForbidden&&!api.card(pack,item).energyLineForbidden))
    out.push({type:'activate',uid:card.uid,mode:'printMoveEnergy'});
@@ -658,7 +658,7 @@ export function activateSharedPrint(api,pack,s,action){
   const choices=pl.front.filter(card=>card&&api.cardHasName(api.card(pack,card),ability.name,
    api.originalEffectsDisabled(s,card))&&!api.card(pack,card).energyForbidden&&
    !api.card(pack,card).energyLineForbidden).map(card=>card.uid);
-  if(ability.op!=='moveNamedFrontToEnergy'||!pl.front.some(card=>card?.uid===selected.uid)||used()||!choices.length)
+  if(ability.op!=='moveNamedFrontToEnergy'||(ability.frontOnly&&!pl.front.some(card=>card?.uid===selected.uid))||used()||!choices.length)
    throw Error('Named energy move is not legal');
   s.mainAbilityUsedUids.push(selected.uid);
   open(s,{kind:'effect-print',player,sourceUid:selected.uid,step:'move-card',name:ability.name,choices});
