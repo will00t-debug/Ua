@@ -2,10 +2,10 @@
 // existing shared V2 profile. Set 1 and Vol.2 share this pack. Raid-frame
 // cards stay in the catalog until every framed keyword is gated.
 // This is not full-set certification.
-import {gimCatalog} from '../gim/catalog.mjs?v=20261201gim2b';
-import {gim2Catalog} from '../gim/set2/catalog.mjs?v=20261201gim2b';
-import {gimSharedProgram} from './gim/programs.mjs?v=20261201gim2b';
-import {createGimSharedStagingPack} from './gim-shared-adapter.mjs?v=20261201gim2b';
+import {gimCatalog} from '../gim/catalog.mjs?v=20261201gim2c';
+import {gim2Catalog} from '../gim/set2/catalog.mjs?v=20261201gim2c';
+import {gimSharedProgram} from './gim/programs.mjs?v=20261201gim2c';
+import {createGimSharedStagingPack} from './gim-shared-adapter.mjs?v=20261201gim2c';
 
 export const GIM_STAGING_IDS=Object.freeze([...gimCatalog().deck,...gim2Catalog().deck]
  .filter(card=>gimSharedProgram(card).ready===true)

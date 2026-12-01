@@ -442,5 +442,13 @@ export function gimSharedProgram(card){
   return raidOnto(card,{step:true,ownTurnBp:1000,effects:{onPlay:[{op:'gim2DeployIf',color:'red',energy:3,
    names:['葛城 リーリヤ','紫雲 清夏'],
    when:{kind:'ownEventUsedThisTurn',turn:'own'}}]}});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【フロントLにある場合】 【ターン1】以下から2つまで選ぶ。\n・自分の場の【トリガー】を持たない［特徴：3年生］を1枚選ぶ。自分の手札から必要エナジーを満たし、選んだキャラにレイド可能なキャラカードを1枚までレイドさせる。\n・自分のフロントLに【レイド】を持つ［特徴：3年生］が3枚以上ある場合、このキャラをアクティブにする。'))
+  return dsl({mainAbility:{op:'gim2OrderedModes',oncePerTurn:true,frontOnly:true,max:2,
+   trait:'3年生',raidMin:3}});
+ if(card.type==='field'&&effect===norm(
+  '【登場時】自分の手札を1枚場外に置いてもよい。そうした場合、このフィールドをアクティブにする。\n【起動メイン】【レストにする】 【APを1支払う】カードを1枚引く。自分の手札から必要エナジーを満たし消費APが1の［特徴：1年生］を1枚まで自分の場にアクティブで登場させる。そのキャラにこのターン中、「アタックフェイズ終了時、このキャラを手札に戻す。」を与える。この効果で自分の場にあるカード名を持つカードは登場させられない。'))
+  return dsl({effects:{onPlay:[{op:'gim2FieldWake'}]},
+   mainAbility:{op:'gim2FieldFresh',ap:1,trait:'1年生',cardAp:1}});
  return pending();
 }

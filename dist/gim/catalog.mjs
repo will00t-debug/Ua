@@ -4,8 +4,8 @@
 import {GIM_CARDS_001_040} from './cards-001-040.mjs?v=20261126gim1';
 import {GIM_CARDS_041_080} from './cards-041-080.mjs?v=20261126gim1';
 import {GIM_AP_CARDS} from './cards-ap.mjs?v=20261126gim1';
-import {gimDisplayImage} from './art.mjs?v=20261201gim2b';
-import {gim2EditorCards} from './set2/catalog.mjs?v=20261201gim2b';
+import {gimDisplayImage} from './art.mjs?v=20261201gim2c';
+import {gim2EditorCards} from './set2/catalog.mjs?v=20261201gim2c';
 
 const COLORS=new Set(['blue','red']);
 const DECK_TYPES=new Set(['character','event','field']);

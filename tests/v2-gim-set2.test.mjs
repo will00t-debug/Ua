@@ -11,8 +11,8 @@ import {raidBoxListed} from '../dist/universal-v2/raid-box.mjs';
 
 const pack=createGimStagingPack();
 const id=n=>'GIM-2-'+String(n).padStart(3,'0');
-// Prints that already match a shared op. Raid frames and unmatched sentences stay out.
-const READY=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70]
+// Prints that already match a shared op. Unmatched sentences stay out.
+const READY=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70]
  .map(id);
 
 test('Vol.2 catalog keeps the official 70 identities and 13 action-point cards',()=>{
@@ -240,5 +240,82 @@ test('a mandatory retirement with no target does not spend AP',()=>{
  s.players[0].hand.push(event);
  assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===event.uid),false);
  assert.equal(s.players[0].apCards.every(card=>card.ready),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('ordered modes raid the chosen character before the later activate',()=>{
+ const counts=deckOf({[id('034')]:1,[id('013')]:1,[id('012')]:1,[id('020')]:1,[id('016')]:1,[id('030')]:2});
+ let s=reach(counts,34);
+ const sena=seat(s,0,id('034'),'front',0);
+ sena.ready=false;
+ const host=seat(s,0,id('013'),'front',1);
+ seat(s,0,id('012'),'front',2);
+ seat(s,0,id('020'),'front',3);
+ seat(s,0,id('030'),'energy',0);
+ seat(s,0,id('030'),'energy',1);
+ const raid=take(s,0,id('016'));
+ s.players[0].hand.push(raid);
+ s=act(s,a=>a.type==='activate'&&a.uid===sena.uid&&a.mode==='gim2OrderedModes');
+ assert.equal(s.pending?.mode,'modes');
+ const ids=legalUniversalActions(pack,s).filter(a=>a.mode==='pick').map(a=>a.id).sort();
+ assert.deepEqual(ids,['active','raid']);
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'pick',id:'active'});
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'pick',id:'raid'});
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'pick',id:'raid'});
+ assert.deepEqual(s.pending.selected,['active']);
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'pick',id:'raid'});
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'confirm'});
+ assert.equal(s.players[0].front[0].ready,false);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.line),false);
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'host',uid:host.uid});
+ const raidActions=legalUniversalActions(pack,s);
+ assert.equal(raidActions.some(a=>a.mode==='raidCard'&&a.uid===raid.uid),true);
+ assert.equal(raidActions.some(a=>a.line),false);
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'raidCard',uid:raid.uid});
+ const landed=s.players[0].front.find(card=>card?.uid===raid.uid);
+ assert.equal(landed?.stack?.[0]?.uid,host.uid);
+ assert.equal(landed.ready,true);
+ assert.equal(s.players[0].front[0].ready,true);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='gim2OrderedModes'),false);
+ assert.equal(s.players[0].apCards.every(card=>card.ready),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a classroom discards to wake, then an active freshman returns at attack end',()=>{
+ const counts=deckOf({[id('035')]:1,[id('001')]:4,[id('002')]:2,[id('021')]:1,[id('013')]:3});
+ let s=reach(counts,35);
+ for(let slot=0;slot<3;slot++)seat(s,0,id('001'),'energy',slot);
+ const blocked=seat(s,0,id('002'),'front',0);
+ for(let slot=1;slot<4;slot++)seat(s,0,id('013'),'front',slot);
+ const field=take(s,0,id('035'));
+ const same=take(s,0,id('002'));
+ const freshman=take(s,0,id('021'));
+ const discard=take(s,0,id('001'));
+ const held=s.players[0].hand.splice(0);
+ s.players[0].outside.push(...held);
+ s.players[0].hand.push(field,same,freshman,discard);
+ s=act(s,a=>a.type==='play'&&a.uid===field.uid&&a.line==='energy');
+ assert.equal(s.pending?.mode,'wakePay');
+ assert.equal(s.players[0].energy.some(card=>card?.uid===field.uid&&card.ready===false),true);
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'wakePay',uid:discard.uid});
+ assert.equal(s.players[0].outside.some(card=>card.uid===discard.uid),true);
+ assert.equal(s.players[0].energy.find(card=>card?.uid===field.uid).ready,true);
+ const deckBefore=s.players[0].deck.length;
+ const readyBefore=s.players[0].apCards.filter(card=>card.ready).length;
+ s=act(s,a=>a.type==='activate'&&a.uid===field.uid&&a.mode==='gim2FieldFresh');
+ assert.equal(s.players[0].apCards.filter(card=>card.ready).length,readyBefore-1);
+ assert.equal(s.players[0].deck.length,deckBefore-1);
+ assert.equal(s.players[0].energy.find(card=>card?.uid===field.uid).ready,false);
+ const fresh=legalUniversalActions(pack,s);
+ assert.equal(fresh.some(a=>a.uid===same.uid),false);
+ assert.equal(fresh.some(a=>a.uid===freshman.uid&&a.line==='energy'&&typeof a.replaceUid==='string'),true);
+ assert.equal(fresh.some(a=>a.mode==='raid'),false);
+ const displaced=s.players[0].energy[0];
+ s=dispatchUniversalAction(pack,s,{type:'chooseGim',mode:'fresh',uid:freshman.uid,line:'energy',slot:0,replaceUid:displaced.uid});
+ const entered=s.players[0].energy.find(card=>card?.uid===freshman.uid);
+ assert.equal(entered.ready,true);
+ assert.equal(entered.attackPhaseEndHand.turn,s.turn);
+ assert.equal(s.players[0].removed.some(card=>card.uid===displaced.uid),true);
+ assert.equal(s.players[0].front.some(card=>card?.uid===blocked.uid),true);
  assert.equal(assertUniversalMatch(pack,s),true);
 });

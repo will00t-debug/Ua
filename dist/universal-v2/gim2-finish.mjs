@@ -16,7 +16,7 @@ export const GIM2_OPS=Object.freeze([
  'gim2DrawOther','gim2NamesBuff','gim2BattleRecover','gim2Reenter','gim2RaidBaseHand',
  'gim2ChooseEntry','gim2DiscardChoose','gim2ShiftWhen','gim2RetireUpTo','gim2BuffUpTo',
  'gim2DeployIf','gim2DrawFront','gim2LineShift','gim2LeaveDeploy','gim2AttackBottom',
- 'gim2EffectWake','gim2Recover'
+ 'gim2EffectWake','gim2Recover','gim2FieldWake','gim2FieldFresh','gim2OrderedModes'
 ]);
 const OPS=new Set(GIM2_OPS);
 
@@ -75,18 +75,36 @@ export function verifyGim2Op(e){
  if(e.op==='gim2DrawFront'&&!(e.count===3&&e.line==='front'&&text(e.name)&&
   keys(e,'op','count','line','name')))
   throw Error('Invalid front draw');
+ if(e.op==='gim2FieldWake'&&!keys(e,'op'))throw Error('Invalid field wake');
  if(e.op==='gim2LineShift'||e.op==='gim2LeaveDeploy'||e.op==='gim2AttackBottom'||
-  e.op==='gim2EffectWake'||e.op==='gim2Recover')
+  e.op==='gim2EffectWake'||e.op==='gim2Recover'||e.op==='gim2FieldFresh'||
+  e.op==='gim2OrderedModes')
   throw Error('Runtime sentence is not a printed effect op');
  return true;
 }
 
 const MAINS=new Set([
  'gim2PeekNone','gim2ActivePeek','gim2RestDeploy','gim2GrantReturn',
- 'gim2RestEnergy','gim2RestSelf','gim2EntryActive','gim2Recover'
+ 'gim2RestEnergy','gim2RestSelf','gim2EntryActive','gim2Recover',
+ 'gim2FieldFresh','gim2OrderedModes'
 ]);
 export function gim2Main(card,ability){
  if(!ability||!MAINS.has(ability.op))return false;
+ if(ability.op==='gim2FieldFresh'){
+  if(card?.type!=='field')throw Error(card?.id+' field entry is a field ability');
+  if(!(ability.ap===1&&ability.trait==='1年生'&&ability.cardAp===1&&
+   keys(ability,'op','ap','trait','cardAp')))
+   throw Error(card.id+' invalid freshman field entry');
+  return true;
+ }
+ if(ability.op==='gim2OrderedModes'){
+  if(card?.type!=='character')throw Error(card?.id+' ordered modes are a character ability');
+  if(!(ability.oncePerTurn===true&&ability.frontOnly===true&&ability.max===2&&
+   ability.trait==='3年生'&&ability.raidMin===3&&
+   keys(ability,'op','oncePerTurn','frontOnly','max','trait','raidMin')))
+   throw Error(card.id+' invalid ordered modes');
+  return true;
+ }
  if(card?.type!=='character')throw Error(card?.id+' main is a character ability');
  if(ability.op==='gim2PeekNone'&&!(ability.oncePerTurn===true&&ability.frontOnly===true&&
   keys(ability,'op','oncePerTurn','frontOnly')))
@@ -287,6 +305,8 @@ export function runGim2Job(api,pack,s,job){
  if(job.op==='gim2LineShift')return openShift(api,pack,s,owner,{...job,line:'other',optional:true,when:null});
  if(job.op==='gim2LeaveDeploy')return openLeave(api,pack,s,owner,job);
  if(job.op==='gim2AttackBottom')return openBottom(api,pack,s,owner,job);
+ if(job.op==='gim2FieldWake')return openFieldWake(api,pack,s,owner,job);
+ if(job.op==='gim2OrderedModes'){wakeRaidCount(api,pack,s,owner,job);return true;}
  return false;
 }
 
@@ -354,6 +374,56 @@ function openBottom(api,pack,s,owner,job){
   bp:job.bp??null,stamp:loc.c.fieldEntryStamp,optional:true});
  return true;
 }
+function triggerlessTrait(api,pack,s,pl,trait){
+ return fieldCards(pl).filter(c=>{
+  if(c.faceDown)return false;
+  const d=api.card(pack,c);
+  return d.type==='character'&&!d.trigger&&api.cardHasTrait(d,trait);
+ });
+}
+function raidKeywordCount(api,pack,pl,trait){
+ return pl.front.filter(c=>c&&!c.faceDown&&api.card(pack,c).raidName&&
+  api.cardHasTrait(api.card(pack,c),trait)).length;
+}
+function affordableRaid(api,pack,s,owner,host,physical){
+ const d=api.card(pack,physical);
+ return d.type==='character'&&api.validRaidBase(pack,s,owner,host,d)&&
+  api.handEnergyMet(pack,s,owner,physical);
+}
+function nameOnField(api,pack,s,pl,printed){
+ return fieldCards(pl).some(c=>!c.faceDown&&
+  api.cardHasName(api.card(pack,c),printed.name,api.originalEffectsDisabled(s,c)));
+}
+function openFieldWake(api,pack,s,owner,job){
+ const pl=s.players[owner];
+ const loc=api.location(s,owner,job.sourceUid);
+ if(!loc||api.card(pack,loc.c).type!=='field'||!pl.hand.length)return true;
+ ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'wakePay',
+  choices:pl.hand.map(c=>c.uid),optional:true});
+ return true;
+}
+function wakeRaidCount(api,pack,s,owner,job){
+ if(job.then!=='active')return;
+ const loc=api.location(s,owner,job.sourceUid);
+ if(!loc||api.originalEffectsDisabled(s,loc.c))return;
+ if(raidKeywordCount(api,pack,s.players[owner],job.trait)>=job.raidMin)
+  api.attemptFieldActive(s,owner,loc.c);
+}
+function openFieldFresh(api,pack,s,owner,sourceUid,ability){
+ const pl=s.players[owner];
+ const choices=pl.hand.filter(c=>{
+  const d=api.card(pack,c);
+  return d.type==='character'&&d.ap===ability.cardAp&&api.cardHasTrait(d,ability.trait)&&
+   api.handEnergyMet(pack,s,owner,c)&&!nameOnField(api,pack,s,pl,d);
+ }).map(c=>c.uid);
+ if(choices.length)ask(s,{player:owner,sourceUid,op:ability.op,mode:'fresh',
+  choices,trait:ability.trait,cardAp:ability.cardAp,optional:true});
+}
+function openHost(s,owner,source,ability,hosts,followActive){
+ ask(s,{player:owner,sourceUid:source.uid,op:ability.op,mode:'host',
+  choices:hosts.map(c=>c.uid),trait:ability.trait,raidMin:ability.raidMin,
+  followActive,optional:false});
+}
 function openWake(api,pack,s,job){
  const loc=api.location(s,job.owner,job.sourceUid);
  const rule=loc&&api.card(pack,loc.c).effectWakeChoose;
@@ -420,6 +490,40 @@ export function legalGim2Pending(api,pack,s){
   {type:'chooseGim',mode:'skip',uid:null},
   {type:'chooseGim',mode:'bottom',uid:q.sourceUid}
  ];
+ if(q.mode==='modes'){
+  const out=[{type:'chooseGim',mode:'confirm'}];
+  for(const id of q.options)
+   if(q.selected.includes(id)||q.selected.length<q.max)
+    out.push({type:'chooseGim',mode:'pick',id});
+  return out;
+ }
+ if(q.mode==='host')return q.choices.map(uid=>({type:'chooseGim',mode:'host',uid}));
+ if(q.mode==='raidCard'){
+  const host=fieldCards(pl).find(c=>c.uid===q.hostUid);
+  const out=[{type:'chooseGim',mode:'skip',uid:null}];
+  if(host)for(const c of pl.hand)
+   if(q.choices.includes(c.uid)&&affordableRaid(api,pack,s,q.player,host,c))
+    out.push({type:'chooseGim',mode:'raidCard',uid:c.uid});
+  return out;
+ }
+ if(q.mode==='fresh'){
+  const out=[{type:'chooseGim',mode:'skip',uid:null}];
+  for(const c of pl.hand){
+   if(!q.choices.includes(c.uid))continue;
+   const d=api.card(pack,c);
+   if(d.type!=='character'||d.ap!==q.cardAp||!api.cardHasTrait(d,q.trait)||
+    !api.handEnergyMet(pack,s,q.player,c)||nameOnField(api,pack,s,pl,d))continue;
+   for(const line of ['front','energy'])for(const dest of api.legalDestinations(pl,line))
+    out.push({type:'chooseGim',mode:'fresh',uid:c.uid,line,slot:dest.slot,
+     replaceUid:dest.replaceUid??null});
+  }
+  return out;
+ }
+ if(q.mode==='wakePay')return [
+  {type:'chooseGim',mode:'skip',uid:null},
+  ...q.choices.filter(uid=>pl.hand.some(c=>c.uid===uid))
+   .map(uid=>({type:'chooseGim',mode:'wakePay',uid}))
+ ];
  if(q.mode==='after'){
   const choices=pl.energy.filter(c=>c&&api.cardHasTrait(api.card(pack,c),q.trait)&&
    !api.cardHasName(api.card(pack,c),q.excludeName,false));
@@ -483,6 +587,11 @@ export function resolveGim2Pending(api,pack,s,action){
  if(action?.type!=='chooseGim')throw Error('Gakuen Idolmaster choice required');
  const pl=s.players[q.player];
  if(q.mode==='arrange')return resolveArrange(api,pack,s,q,action);
+ if(q.mode==='modes')return resolveModes(api,pack,s,q,action);
+ if(q.mode==='host')return resolveHost(api,pack,s,q,action);
+ if(q.mode==='raidCard')return resolveRaidCard(api,pack,s,q,action);
+ if(q.mode==='fresh')return resolveFresh(api,pack,s,q,action);
+ if(q.mode==='wakePay')return resolveWakePay(api,pack,s,q,action);
  if(action.mode==='skip'){s.pending=null;api.continueQueue(pack,s);return true;}
  if(q.mode==='shift'){
   const dest=q.dests.find(d=>d.slot===action.slot&&d.replaceUid===(action.replaceUid??null));
@@ -517,6 +626,97 @@ export function resolveGim2Pending(api,pack,s,action){
  if(q.mode==='restEnergy')return resolveRestEnergy(api,pack,s,q,action);
  if(q.mode==='active')return resolveNamedActive(api,pack,s,q,action);
  throw Error('Unknown Gakuen Idolmaster choice');
+}
+function queueActive(s,q){
+ if(!q.followActive)return;
+ s.effectQueue.push({op:'gim2OrderedModes',owner:q.player,sourceUid:q.sourceUid,
+  then:'active',trait:q.trait,raidMin:q.raidMin});
+}
+function resolveModes(api,pack,s,q,action){
+ if(action.mode==='pick'){
+  if(!q.options.includes(action.id))throw Error('Unknown ordered mode');
+  if(q.selected.includes(action.id))q.selected=q.selected.filter(id=>id!==action.id);
+  else if(q.selected.length<q.max)q.selected.push(action.id);
+  else throw Error('Ordered mode selection is full');
+  return true;
+ }
+ if(action.mode!=='confirm')throw Error('Ordered modes need a confirmation');
+ const raid=q.selected.includes('raid');
+ const active=q.selected.includes('active');
+ s.pending=null;
+ if(raid){
+  const hosts=triggerlessTrait(api,pack,s,s.players[q.player],q.trait);
+  if(hosts.length)openHost(s,q.player,{uid:q.sourceUid},
+   {op:q.op,trait:q.trait,raidMin:q.raidMin},hosts,active);
+ }else if(active)wakeRaidCount(api,pack,s,q.player,{then:'active',sourceUid:q.sourceUid,
+  trait:q.trait,raidMin:q.raidMin});
+ if(!s.pending)api.continueQueue(pack,s);
+ return true;
+}
+function resolveHost(api,pack,s,q,action){
+ const host=fieldCards(plOf(s,q)).find(c=>c.uid===action.uid);
+ if(action.mode!=='host'||!host||!q.choices.includes(action.uid)||host.faceDown)
+  throw Error('Raid host left the field');
+ const choices=plOf(s,q).hand.filter(c=>affordableRaid(api,pack,s,q.player,host,c)).map(c=>c.uid);
+ s.pending=null;
+ ask(s,{player:q.player,sourceUid:q.sourceUid,op:q.op,mode:'raidCard',
+  choices,hostUid:host.uid,trait:q.trait,raidMin:q.raidMin,
+  followActive:q.followActive===true,optional:true});
+ return true;
+}
+function resolveRaidCard(api,pack,s,q,action){
+ if(action.mode==='skip'){
+  s.pending=null;
+  queueActive(s,q);
+  api.continueQueue(pack,s);
+  return true;
+ }
+ const pl=plOf(s,q);
+ const host=fieldCards(pl).find(c=>c.uid===q.hostUid);
+ const index=pl.hand.findIndex(c=>c.uid===action.uid);
+ const physical=index>=0?pl.hand[index]:null;
+ if(action.mode!=='raidCard'||!host||!physical||!q.choices.includes(action.uid)||
+  !affordableRaid(api,pack,s,q.player,host,physical))
+  throw Error('Hand raid is no longer legal');
+ const loc=api.location(s,q.player,host.uid);
+ pl.hand.splice(index,1);
+ s.pending=null;
+ queueActive(s,q);
+ api.performRaid(pack,s,q.player,physical,host.uid,loc.line,loc.slot,null,{
+  entryCause:'handEffectRaid',entryFrom:'hand',effectSourceUid:q.sourceUid});
+ return true;
+}
+function resolveFresh(api,pack,s,q,action){
+ if(action.mode==='skip'){s.pending=null;api.continueQueue(pack,s);return true;}
+ const pl=plOf(s,q);
+ const physical=pl.hand.find(c=>c.uid===action.uid);
+ const d=physical&&api.card(pack,physical);
+ if(action.mode!=='fresh'||!physical||!q.choices.includes(action.uid)||
+  d.type!=='character'||d.ap!==q.cardAp||!api.cardHasTrait(d,q.trait)||
+  !api.handEnergyMet(pack,s,q.player,physical)||nameOnField(api,pack,s,pl,d)||
+  !['front','energy'].includes(action.line))
+  throw Error('Freshman entry is no longer legal');
+ s.pending=null;
+ api.effectEnter(pack,s,{owner:q.player,from:'hand',uid:action.uid,line:action.line,
+  slot:action.slot,replaceUid:action.replaceUid||undefined,ready:true,sourceUid:q.sourceUid});
+ const landed=api.location(s,q.player,action.uid);
+ if(landed)landed.c.attackPhaseEndHand={turn:s.turn,stamp:landed.c.fieldEntryStamp};
+ if(!s.pending)api.continueQueue(pack,s);
+ return true;
+}
+function resolveWakePay(api,pack,s,q,action){
+ if(action.mode==='skip'){s.pending=null;api.continueQueue(pack,s);return true;}
+ const pl=plOf(s,q);
+ const index=pl.hand.findIndex(c=>c.uid===action.uid);
+ if(action.mode!=='wakePay'||index<0||!q.choices.includes(action.uid))
+  throw Error('Field wake discard left the hand');
+ api.moveOwnedLinear(pack,s,{owner:q.player,from:'hand',to:'outside',index,
+  reason:'payment',sourceUid:q.sourceUid});
+ const loc=api.location(s,q.player,q.sourceUid);
+ s.pending=null;
+ if(loc)api.attemptFieldActive(s,q.player,loc.c);
+ api.continueQueue(pack,s);
+ return true;
 }
 function resolvePeek(api,pack,s,q,action){
  const pl=plOf(s,q);
@@ -775,6 +975,14 @@ export function legalGim2Activations(api,pack,s,player){
   if(ability.op==='gim2EntryActive'&&c.entryTurn===s.turn&&ability.names.every(name=>
    fieldCards(pl).some(target=>api.cardHasName(api.card(pack,target),name,false))))
    out.push({type:'activate',uid:c.uid,mode:ability.op});
+  if(ability.op==='gim2FieldFresh'&&c.ready&&pl.energy.some(x=>x?.uid===c.uid)&&
+   pl.apCards.filter(ap=>ap.ready).length>=ability.ap)
+   out.push({type:'activate',uid:c.uid,mode:ability.op});
+  if(ability.op==='gim2OrderedModes'){
+   const hosts=triggerlessTrait(api,pack,s,pl,ability.trait);
+   if(hosts.length||raidKeywordCount(api,pack,pl,ability.trait)>=ability.raidMin)
+    out.push({type:'activate',uid:c.uid,mode:ability.op});
+  }
   if(ability.op==='gim2Recover'&&pl.outside.some(card=>{
    const d=api.card(pack,card);
    return d.color===ability.color&&d.energy<=ability.energy&&!d.trigger&&
@@ -854,6 +1062,28 @@ export function activateGim2(api,pack,s,action){
   }).map(card=>card.uid);
   if(!choices.length)throw Error('Recovery target left');
   ask(s,{player:owner,sourceUid:selected.uid,op:ability.op,mode:'recover',choices,optional:true});
+  return true;
+ }
+ if(ability.op==='gim2FieldFresh'){
+  if(!selected.ready||!pl.energy.some(c=>c?.uid===selected.uid))
+   throw Error('Field entry needs an active field');
+  if(pl.apCards.filter(c=>c.ready).length<ability.ap)
+   throw Error('Field entry needs an action point');
+  api.spendAp(pl,ability.ap);
+  api.noteOwnEffectRest(s,owner,selected);
+  selected.ready=false;
+  api.draw(pack,s,owner,1,{reason:'own-effect',sourceUid:selected.uid});
+  openFieldFresh(api,pack,s,owner,selected.uid,ability);
+  if(!s.pending)api.continueQueue(pack,s);
+  return true;
+ }
+ if(ability.op==='gim2OrderedModes'){
+  const hosts=triggerlessTrait(api,pack,s,pl,ability.trait);
+  const options=[];
+  if(hosts.length)options.push('raid');
+  options.push('active');
+  ask(s,{player:owner,sourceUid:selected.uid,op:ability.op,mode:'modes',
+   options,selected:[],max:ability.max,trait:ability.trait,raidMin:ability.raidMin});
   return true;
  }
  if(ability.op==='gim2EntryActive'){

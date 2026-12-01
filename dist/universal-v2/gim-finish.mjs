@@ -3,7 +3,7 @@
 // physical card is a face-up Raid. Look windows keep every inspected card.
 import {cardCountsAsEvent,cardHasName} from './field-conditions.mjs';
 import {runGim2Job,legalGim2Pending,resolveGim2Pending,gim2EventReady,
- legalGim2Activations,activateGim2,gim2Look} from './gim2-finish.mjs';
+ legalGim2Activations,activateGim2,gim2Look} from './gim2-finish.mjs?v=20261201gim2c';
 
 const OPS=new Set([
  'gimActiveBuffBoth','gimOutsideEntry','gimBounceFront','gimRetireEvents',

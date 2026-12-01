@@ -2,7 +2,7 @@
 // parameters on the pack card. A Traditional Chinese catalogue clause is used
 // only when it still contains those parameters, so two cards that share a mode
 // do not inherit each other's effect.
-import {universalBp} from './engine.mjs?v=20261201gim2b';
+import {universalBp} from './engine.mjs?v=20261201gim2c';
 import {cardHasName} from './field-conditions.mjs?v=20261125mcr12';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 import {TITLES} from '../title-registry.mjs';

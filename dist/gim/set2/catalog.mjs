@@ -1,10 +1,10 @@
 // Gakuen Idolmaster Vol.2 catalog. Official Japanese print is the rules source.
 // EX13BT adds yellow. Display is Rugia HK and confirmedTc stays false.
 // battleReady stays false. A shared V2 program, not this file, admits a card.
-import {GIM2_CARDS_001_040} from './cards-001-040.mjs?v=20261201gim2b';
-import {GIM2_CARDS_041_070} from './cards-041-070.mjs?v=20261201gim2b';
-import {GIM2_AP_CARDS} from './cards-ap.mjs?v=20261201gim2b';
-import {gimDisplayImage} from '../art.mjs?v=20261201gim2b';
+import {GIM2_CARDS_001_040} from './cards-001-040.mjs?v=20261201gim2c';
+import {GIM2_CARDS_041_070} from './cards-041-070.mjs?v=20261201gim2c';
+import {GIM2_AP_CARDS} from './cards-ap.mjs?v=20261201gim2c';
+import {gimDisplayImage} from '../art.mjs?v=20261201gim2c';
 
 const COLORS=new Set(['blue','red','yellow']);
 const DECK_TYPES=new Set(['character','event','field']);
