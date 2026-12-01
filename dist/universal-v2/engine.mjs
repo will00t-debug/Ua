@@ -2452,7 +2452,7 @@ function startTurn(pack,s){
  pl.ownTurns++;
  for(const c of field(pl))if(c.sniperImmune&&c.sniperImmune.ownTurns!==pl.ownTurns)delete c.sniperImmune;
  s.turn++;expireRequiredEnergyBuffs(s);clearTraitEntryGrants(s);s.phase='start';s.extraDrawn=false;s.moved=false;s.movedUids=[];s.pending=null;s.attacksThisTurn=0;s.drawnThisTurn=[0,0];
- s.attacksByUid={};s.blocksByUid={};s.attackedNames=[];
+ s.attacksByUid={};s.blocksByUid={};s.attackedNames=[];delete s.attackLifeReveals;
  s.endRefreshed=false;
  expireContinuousStates(s,{player:p,phase:'start',edge:'start'});
  s.raidedThisTurn=[false,false];s.raidNamesThisTurn=[[],[]];s.triggerActivated=[false,false];
@@ -12331,6 +12331,30 @@ function kmrBansActive(pack,s){
  return s.players[s.active].front.some(c=>c&&(s.attacksByUid[c.uid]||0)>=1&&
   card(pack,c).id==='KMR-1-041'&&faceUpRaid(pack,c)&&!originalEffectsDisabled(s,c));
 }
+// Presentation-only context: keep the current attack's public LIFE cards
+// independently of the capped public history, including across nested choices.
+// Older saved games start collecting context at the next actual LIFE reveal.
+function attackLifeReveal(pack,s,owner,physical,trigger){
+ if(s.phase!=='attack'||!s.attacksThisTurn)return;
+ s.attackLifeReveals??=[];
+ s.attackLifeReveals.push({owner,uid:physical.uid,cardId:physical.cardId,
+  name:card(pack,physical).name,trigger:trigger||null,
+  choice:trigger?'pending':'none'});
+}
+function attackLifeChoice(pack,s,owner,uid,choice,targetUid){
+ if(s.phase!=='attack'||!Array.isArray(s.attackLifeReveals))return;
+ const entry=s.attackLifeReveals.findLast(r=>r.owner===owner&&r.uid===uid&&r.choice==='pending');
+ if(!entry)return;
+ entry.choice=choice;
+ // A field target is already public. Never copy a selected hand/deck/LIFE
+ // identity (e.g. COLOR deployment), even when its UID is in the action.
+ if(targetUid){
+  for(const pl of s.players){
+   const target=field(pl).find(c=>c.uid===targetUid&&!c.faceDown);
+   if(target){entry.targetName=card(pack,target).name;break;}
+  }
+ }
+}
 function revealLifeBatch(pack,s,owner,count,selectedIndices=null){
  const pl=s.players[owner];
  if(s.lifeRevealBatch||s.players.some(p=>p.lifeRevealed.length))
@@ -12349,6 +12373,7 @@ function revealLifeBatch(pack,s,owner,count,selectedIndices=null){
   const trig=card(pack,physical).trigger;
   s.publicReveals.push({owner,title:titleOf(pack,owner),cardId:physical.cardId,
    uid:physical.uid,trigger:trig||null,turn:s.turn});
+  attackLifeReveal(pack,s,owner,physical,trig);
   remaining.push(physical.uid);
  }
  if(s.publicReveals.length>12)s.publicReveals.splice(0,s.publicReveals.length-12);
@@ -12366,8 +12391,11 @@ function selectLifeBatchItem(pack,s,uid){
   trigger==='final'&&!pl.life.length)
   s.pending={kind:'life-trigger',player:batch.owner,uid,trigger,batch:true,
    ...(batch.suppressActive?{suppressActive:true}:{})};
- else moveOwnedLinear(pack,s,{owner:batch.owner,from:'lifeRevealed',
-  to:'outside',index:at,reason:'rule'});
+ else {
+  attackLifeChoice(pack,s,batch.owner,uid,'unavailable');
+  moveOwnedLinear(pack,s,{owner:batch.owner,from:'lifeRevealed',
+   to:'outside',index:at,reason:'rule'});
+ }
 }
 function damage(pack,s,defender,index=0){
  // Reentrant single damage must not bypass the atomic-batch guard.
@@ -12381,13 +12409,17 @@ function damage(pack,s,defender,index=0){
   index,reason:'rule'});
  const trig=card(pack,c).trigger;
  s.publicReveals.push({owner:defender,title:titleOf(pack,defender),cardId:c.cardId,uid:c.uid,trigger:trig||null,turn:s.turn});
+ attackLifeReveal(pack,s,defender,c,trig);
  if(s.publicReveals.length>12)s.publicReveals.shift();
  if(['get','draw','active','special','color','raid'].includes(trig)||(trig==='final'&&!pl.life.length)){
   s.pending={kind:'life-trigger',player:defender,uid:c.uid,trigger:trig,
    ...(s.aotSuppressActive||kmrBansActive(pack,s)?{suppressActive:true}:{})};
- }else if(!pl.life.length&&!s.effectQueue.length){
-  // Q12: an already-earned continuation must complete before declaring LIFE-zero.
-  s.status='finished';s.winner=1-defender;s.endReason='life-zero';
+ }else {
+  attackLifeChoice(pack,s,defender,c.uid,'unavailable');
+  if(!pl.life.length&&!s.effectQueue.length){
+   // Q12: an already-earned continuation must complete before declaring LIFE-zero.
+   s.status='finished';s.winner=1-defender;s.endReason='life-zero';
+  }
  }
 }
 function finishPending(s){
@@ -18738,6 +18770,7 @@ function resolveChoice(s,a,pack){
   const i=p[sourceZone].findIndex(c=>c.uid===q.uid);
   if(q.batch)s.effectQueue.unshift({op:'lifeRelease',owner:q.player,uid:q.uid});
   if(i<0)throw Error('Revealed life card not found');
+  attackLifeChoice(pack,s,q.player,q.uid,a.mode,a.uid||a.baseUid);
   if(a.mode==='get'&&q.trigger==='get')moveOwnedLinear(pack,s,{
    owner:q.player,from:sourceZone,to:'hand',index:i,reason:'life-trigger',sourceUid:q.uid});
   else if(a.mode==='draw'&&q.trigger==='draw')draw(pack,s,q.player,1,{reason:'life-trigger',sourceUid:q.uid});
@@ -29322,7 +29355,7 @@ if(ability.op==='characterDualMain'){
      reason:'own-effect',sourceUid:attacker.uid});
     attacker.sniperGranted={turn:s.turn,stamp:attacker.fieldEntryStamp};
    }
-   attacker.ready=false;s.attacksThisTurn++;
+   attacker.ready=false;s.attacksThisTurn++;delete s.attackLifeReveals;
    // One physical card keeps its own count for this turn, including after
    // it leaves and re-enters. A new UID, such as a Raid top, starts at zero.
    // The turn-wide attacksThisTurn counter is a different rule and stays.
@@ -35778,6 +35811,9 @@ export function universalPublicView(pack,s,viewer=0){
    ...(s.pending.kind==='attack-life-target'?{defender:s.pending.defender,count:s.pending.count}:{})}:null,
   battle:publicAttackView(pack,s),
   openTriggers:openTriggerCards(pack,s),
+  attackLifeReveals:s.phase==='attack'&&Array.isArray(s.attackLifeReveals)?
+   s.attackLifeReveals.map(r=>({owner:r.owner,uid:r.uid,cardId:r.cardId,name:r.name,
+    trigger:r.trigger,choice:r.choice,...(r.targetName?{targetName:r.targetName}:{})})):[],
   publicReveals:s.publicReveals.map(x=>({...x})),
   players:s.players.map((pl,p)=>({
    title:s.packIds[p],lifeCount:pl.life.length,

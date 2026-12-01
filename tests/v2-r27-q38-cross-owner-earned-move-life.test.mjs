@@ -50,11 +50,19 @@ function begin(){
  s=dispatchUniversalAction(packs,s,{type:'attack',uid:attacker.uid},{actor:0});
  s=dispatchUniversalAction(packs,s,{type:'chooseBlock',uid:null},{actor:1});
  assert.equal(s.pending?.kind,'life-batch-order');
+ const batch=universalPublicView(packs,s,0).attackLifeReveals;
+ assert.deepEqual(batch,universalPublicView(packs,s,1).attackLifeReveals);
+ assert.deepEqual(batch.map(c=>c.uid),[lifeColor.uid,lifeFinal.uid]);
+ assert.deepEqual(batch.map(c=>c.choice),['pending','pending']);
  s=dispatchUniversalAction(packs,s,{type:'chooseLifeOrder',uid:lifeColor.uid},{actor:1});
  const color=legalUniversalActions(packs,s).find(a=>
   a.mode==='color'&&a.uid===entrant.uid&&a.line==='front');
  assert.ok(color);s=dispatchUniversalAction(packs,s,color,{actor:1});
  assert.equal(s.pending?.kind,'life-batch-order');
+ const context=universalPublicView(packs,s,0).attackLifeReveals;
+ assert.deepEqual(context.map(c=>c.choice),['color','pending']);
+ assert.ok(!JSON.stringify(context).includes(event.uid));
+ assert.ok(!JSON.stringify(context).includes(entrant.uid),'no hidden hand target copied');
  const choices=legalUniversalActions(packs,s);
  assert.ok(choices.some(a=>a.type==='chooseLifeEffect'));
  assert.ok(choices.some(a=>a.uid===lifeFinal.uid));
@@ -98,6 +106,7 @@ for(const lifeFirst of [false,true])test('Q38 CROSS-owner COLOR onPlay → Q2315
   s=dispatchUniversalAction(packs,s,{type:'chooseTrigger',mode:'final'},{actor:1});
  }
  assert.equal(s.pending,null);
+ assert.deepEqual(universalPublicView(packs,s,0).attackLifeReveals.map(c=>c.choice),['color','final']);
  assert.equal(s.lifeRevealBatch,null);
  assert.equal(s.players[1].life.length,1);
  assert.equal(s.players[1].energy[0].uid,observer.uid);
