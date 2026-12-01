@@ -4,7 +4,7 @@
 import {createHash,randomBytes,randomInt,scryptSync,timingSafeEqual} from 'node:crypto';
 import {editorV2Status,normalizeEditorCounts,registeredPackForEditor} from '../dist/v2-editor-compat.mjs';
 import {assertUniversalMatch,dispatchUniversalAction,legalUniversalActions,
- newUniversalMatch,universalActor,universalPublicView,universalPrivateChoices,
+ newUniversalMatch,universalActor,universalPublicView,universalPrivateChoices,isPrivateSingleTopKind,
  universalAttackDamage,universalImpact,universalImpactNull} from '../dist/universal-v2/engine.mjs';
 import {uiActionLabel,publicLifeTriggerText} from '../dist/universal-v2/preview-actions.mjs';
 import {publicCardResults} from './public-card-results.mjs';
@@ -383,7 +383,7 @@ export function onlinePendingDisplay(packs,match,seat,privateChoices){
  }
  const printed=source&&pack?.cards?.[source.cardId];
  const effectSource=printed?{cardId:source.cardId,name:printed.name||source.cardId}:null;
- const canPeekTop=pending.kind==='private-top-choice'&&
+ const canPeekTop=isPrivateSingleTopKind(pending.kind)&&
   privateChoices?.kind===pending.kind&&privateChoices.player===seat;
  const disclosed=canPeekTop?(privateChoices.options||[])
   .map(option=>option?.card).find(card=>typeof card?.cardId==='string'&&card.cardId):null;

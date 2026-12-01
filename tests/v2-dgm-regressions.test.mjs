@@ -181,3 +181,79 @@ test('008 + 009 both legal Raid resolution orders preserve queued effects',()=>{
   assert.ok(next.players[1].deck.some(c=>c.uid===small.uid));
  }
 });
+
+function putLifeFirst(s,owner,n){
+ const pl=s.players[owner];
+ for(const pile of [pl.life,pl.hand,pl.deck,pl.outside]){
+  const at=pile.findIndex(c=>c.cardId===id(n));
+  if(at<0)continue;
+  const old=pl.life[0];
+  pl.life[0]=pile[at];pile[at]=old;
+  return pl.life[0];
+ }
+ throw Error('Missing LIFE '+n);
+}
+for(const [trigger,mode] of [['025','draw'],['032','raid'],['032','get'],['032','skip'],['023',null]])test('032 unblocked attack resolves LIFE '+trigger+' '+mode+' before optional reactivation',()=>{
+ let s=fixture(['032','032','029','029','017','017','017','017','011','006','025','023','028']);
+ const src=sit(s,0,'032','front');src.stack=[take(s,0,'029')];
+ sit(s,0,'017','energy');sit(s,0,'011','energy');
+ const cost=sit(s,0,'006','front');
+ sit(s,1,'029','front');
+ for(let i=0;i<4;i++)sit(s,1,'017','energy');
+ const life=putLifeFirst(s,1,trigger),lifeCount=s.players[1].life.length,hand=s.players[0].hand.length;
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=act(s,a=>a.type==='attack'&&a.uid===src.uid);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
+ assert.equal(s.players[1].life.length,lifeCount-1);
+ assert.equal(s.players[0].hand.length,hand+1);
+ if(mode!==null){
+  assert.equal(s.pending.kind,'life-trigger');assert.equal(s.pending.uid,life.uid);
+  const invalid=structuredClone(s);
+  const job=invalid.effectQueue.find(j=>j.op==='attackEndRestWake');
+  assert.ok(job);job.minNames=1;
+  assert.throws(()=>assertUniversalMatch(packs,invalid),/Unproven queued attack-end effect/);
+  job.minNames=4;job.sourceUid=cost.uid;
+  assert.throws(()=>assertUniversalMatch(packs,invalid),/Unproven queued attack-end effect/);
+  s=act(s,a=>a.type==='chooseTrigger'&&a.mode===mode);
+ }
+ assert.equal(s.pending.kind,'effect-print');
+ assert.equal(s.pending.step,'end-rest');
+ s=act(s,a=>a.uid===cost.uid);
+ assert.equal(s.players[0].front.find(c=>c?.uid===src.uid).ready,true);
+ assert.equal(s.players[0].front.find(c=>c?.uid===cost.uid).ready,false);
+ assert.equal(s.players[1].life.length,lifeCount-1);
+ assertUniversalMatch(packs,s);
+ // Once per turn: the second hit has no second draw or reactivation.
+ const nextLife=putLifeFirst(s,1,'028'),secondHand=s.players[0].hand.length;
+ const defender=s.players[1].front.find(Boolean);
+ if(defender)defender.buffs=[{bp:2000,untilTurn:s.turn}];
+ s=act(s,a=>a.type==='attack'&&a.uid===src.uid);
+ if(s.pending?.kind==='block'){
+  assert.equal(legal(packs,s).some(a=>a.type==='chooseBlock'&&a.uid===defender.uid),false);
+  s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
+ }
+ assert.equal(s.players[1].life.length,lifeCount-2);
+ assert.ok(s.players[1].outside.some(c=>c.uid===nextLife.uid));
+ assert.equal(s.players[0].hand.length,secondHand);
+ assert.equal(s.players[0].front.find(c=>c?.uid===src.uid).ready,false);
+ assert.equal(s.pending,null);
+ assertUniversalMatch(packs,s);
+});
+
+test('032 unblocked LIFE still resolves when four different Order names are absent',()=>{
+ let s=fixture(['032','029','006','025']);
+ const src=sit(s,0,'032','front');src.stack=[take(s,0,'029')];
+ const cost=sit(s,0,'006','front');
+ sit(s,1,'029','front');
+ const life=putLifeFirst(s,1,'025'),count=s.players[1].life.length;
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=act(s,a=>a.type==='attack'&&a.uid===src.uid);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
+ assert.equal(s.pending.uid,life.uid);
+ s=act(s,a=>a.type==='chooseTrigger'&&a.mode==='draw');
+ assert.equal(s.players[1].life.length,count-1);
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].front.find(c=>c?.uid===src.uid).ready,false);
+ assert.equal(s.players[0].front.find(c=>c?.uid===cost.uid).ready,true);
+ assertUniversalMatch(packs,s);
+});
