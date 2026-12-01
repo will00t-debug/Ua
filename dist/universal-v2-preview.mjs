@@ -33,8 +33,8 @@ import {listRegisteredV2Titles,registeredV2TitlePack} from './universal-v2/title
 import {V2_EDITOR_TRANSFER_KEY} from './v2-editor-compat.mjs?v=20261125mcr12';
 import {generateMatchSeed} from './v2-match-random-seed.mjs';
 import {recordDeckResult} from './deck-records.mjs';
-import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,
- SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs';
+import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveSoloFirst,matchesSoloFirst,
+ SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261125mcr12';
@@ -1183,7 +1183,8 @@ function restoreBattleProgress(){
   if(data.version!==1||data.launchId!==cfg.id||!data.state||!data.replay||
    !Array.isArray(data.history)||data.history.length>2500||
    data.replay.format!=='ua-universal-v2-preview'||
-   data.replay.seed<1||data.replay.first!==cfg.first||
+   data.replay.seed<1||!matchesSoloFirst(cfg.first,data.replay.first)||
+   data.state.first!==data.replay.first||
    data.replay.openingMulligan!==true||
    !Array.isArray(data.replay.initialCounts)||
    data.replay.initialCounts.length!==2||
@@ -2051,7 +2052,9 @@ function paintAiPolicy(){
  if(!banner||document.body?.dataset.audit)return;
  const decks=app.launch?.decks;
  const names=decks?((decks[0]?.label||'')+' vs '+(decks[1]?.label||'')+' · '):'';
- banner.textContent=names+text;
+ const randomResult=app.launch?.config.first==='random'&&app.state
+  ?'隨機結果：'+(app.state.first===0?'你先手':'電腦先手')+' · ':'';
+ banner.textContent=names+randomResult+text;
 }
 function rememberAiRoute(result){
  const route=result?.search?.route;
@@ -2341,7 +2344,8 @@ function importClassicLobbyDecks(){
   $(key).value=value;
  }
  if(['easy','normal','hard','learned'].includes(raw.aiDifficulty))$('ai-level').value=raw.aiDifficulty;
- if(raw.first==='0'||raw.first==='1')$('first-player').value=raw.first==='1'?'ai':'human';
+ if(raw.first==='random')$('first-player').value='random';
+ else if(raw.first==='0'||raw.first==='1')$('first-player').value=raw.first==='1'?'ai':'human';
  if(notices.length)$('restart-notice').textContent=notices.join(' ');
 }
 if(!IS_BATTLE_PAGE)importClassicLobbyDecks();
@@ -2484,13 +2488,14 @@ async function launchBattle(){
   const mine=decks[myTitle]||designatedReady.get(myTitle);
   const foe=decks[foeTitle]||designatedReady.get(foeTitle);
   if(!mine||!foe)throw Error('請選擇有已驗證 50 張牌組的作品。');
-  const first=$('first-player').value==='ai'?1:0;
+  const firstChoice=$('first-player').value;
+  const first=firstChoice==='random'?'random':firstChoice==='ai'?1:0;
   app.aiDifficulty=$('ai-level').value;
   if(!(await ensureLearnedPolicy()))return;
   // Catch invalid packs before navigation. The real match draws a fresh seed
   // on the dedicated battle route rather than inheriting a fixed deck order.
   newUniversalMatch([mine.pack,foe.pack],{
-   decks:[mine.counts,foe.counts],seed:generateMatchSeed(),first,openingMulligan:true,attackerChoosesLife:true
+   decks:[mine.counts,foe.counts],seed:generateMatchSeed(),first:first==='random'?0:first,openingMulligan:true,attackerChoosesLife:true
   });
   const recordDeckId=myTitle==='editor-v2-mine'?editorRecordId
    :(typeof mine.recordDeckId==='string'?mine.recordDeckId:null);
@@ -2510,9 +2515,9 @@ async function startGame(){
  try{
   if(!IS_BATTLE_PAGE||!app.launch)throw Error('請先選擇牌組，再開始 V2 對戰。');
   const [mine,foe]=app.launch.decks;
-  const first=app.launch.config.first;
   app.aiDifficulty=app.launch.config.difficulty;
   if(!(await ensureLearnedPolicy()))return;
+  const first=resolveSoloFirst(app.launch.config.first);
   app.packs=app.launch.packs;
   const seed=generateMatchSeed();
   app.recordDeckId=app.launch.config.recordDeckId;
@@ -2599,7 +2604,7 @@ function restoreMatchLobby(){
  if(!imported&&has(mine,saved.mine))mine.value=saved.mine;
  if(has(opponent,saved.opponent))opponent.value=saved.opponent;
  if(['easy','normal','hard','learned'].includes(saved.difficulty))$('ai-level').value=saved.difficulty;
- if(['human','ai'].includes(saved.first))$('first-player').value=saved.first;
+ if(['human','ai','random'].includes(saved.first))$('first-player').value=saved.first;
 }
 async function startAuditFixture(name){
  try{
