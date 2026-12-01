@@ -312,5 +312,135 @@ export function gimSharedProgram(card){
  if(card.type==='character'&&effect===norm(
   '【起動メイン】【手札を1枚場外に置く】【ターン1】このキャラはこのターン中、BP+1500。'))
   return dsl({mainAbility:{op:'gimPayHandBuff',oncePerTurn:true,hand:1,bp:1500}});
+ const shift=name=>dsl({namedLineEnterShift:{op:'gim2LineShift',oncePerTurn:true,name}});
+ if(card.type==='character'&&effect===norm('【ターン1】このキャラと別のラインに〈紫雲 清夏〉が登場した時、このキャラを別のラインに移動させてもよい。'))
+  return shift('紫雲 清夏');
+ if(card.type==='character'&&effect===norm('【ターン1】このキャラと別のラインに〈花海 咲季〉が登場した時、このキャラを別のラインに移動させてもよい。'))
+  return shift(SAKI);
+ if(card.type==='character'&&effect===norm(
+  '自分か相手の効果によってこのキャラが場を離れた時、自分の手札から必要エナジーが3以下で消費APが1の黄の〈葛城 リーリヤ〉を1枚まで自分の場にレストで登場させる。【自分のターン中】自分の場に［特徴：1年生］のカード名が4種類以上か〈紫雲 清夏〉がある場合、このキャラはBP+1000。'))
+  return dsl({...colorTrigger(card),effectLeaveRestDeploy:{op:'gim2LeaveDeploy',color:'yellow',
+   name:'葛城 リーリヤ',maxEnergy:3,ap:1},
+   passiveBonuses:[{bp:1000,condition:kindsOr('1年生',4,'紫雲 清夏','own')}]});
+ if(card.type==='character'&&effect===norm(
+  '【ステップ】（自分の移動フェイズにフロントLからエナジーLへ移動できる）【起動メイン】【フロントLにある場合】【ターン1】自分の山札の上を1枚見て、【トリガー】を持たないカードの場合、場外に置いてもよい。場外に置かない場合、そのカードを山札の上に置く。'))
+  return dsl({step:true,mainAbility:{op:'gim2PeekNone',oncePerTurn:true,frontOnly:true}});
+ if(card.type==='character'&&effect===norm('【登場時】自分の山札の上から2枚見て、望む枚数を望む順で山札の上に置き、残りを場外に置く。'))
+  return onPlay({op:'gim2Arrange',count:2,rest:'outside',take:0});
+ if(card.type==='character'&&effect===norm(
+  '【インパクト無効】（このキャラとバトルをしたキャラはこのバトル中、インパクトを失う）自分の場に［特徴：1年生］のカード名が4種類以上か〈花海 咲季〉がある場合、このキャラは自分と相手の効果で手札に戻らず、「このキャラがアタックしてバトルに勝利した時、カードを1枚まで引く。」を得る。'))
+  return dsl({impactNull:true,bounceImmuneWhen:{when:kindsOr('1年生',4,SAKI,'any')},
+   attackWinDraw:{count:1,optional:true,condition:kindsOr('1年生',4,SAKI,'any')}});
+ if(card.type==='character'&&effect===norm(
+  '自分のアタックフェイズ終了時、このキャラと同じラインに〈秦谷 美鈴〉か〈葛城 リーリヤ〉がある場合、このキャラを別のラインに移動させてもよい。'))
+  return dsl({phaseEffects:[{phase:'attack',edge:'end',turn:'own',then:[{op:'gim2ShiftWhen',optional:true,
+   line:'other',when:{logic:'any',turn:'own',checks:[
+    {kind:'sameLineName',turn:'own',name:MISUZU},
+    {kind:'sameLineName',turn:'own',name:'葛城 リーリヤ'}]}}]}]});
+ if(card.type==='character'&&effect===norm(
+  '【ステップ】（自分の移動フェイズにフロントLからエナジーLへ移動できる）このキャラのアタック終了時、このキャラを自分の山札の下に置いてもよい。そうした場合、カードを1枚引き、相手のフロントLのキャラを1枚まで選び、レストにする。それは次の1回アクティブにならない。'))
+  return dsl({step:true,attackEndBottom:{op:'gim2AttackBottom',then:'restSkip'}});
+ if(card.type==='character'&&effect===norm(
+  '【エナジーLにある場合】自分のアタックフェイズ終了時、自分の場に［特徴：1年生］のカード名が4種類以上か〈花海 佑芽〉がある場合、このキャラをフロントLに移動させてもよい。【退場時】カードを1枚引き、自分の手札を1枚場外に置く。'))
+  return dsl({phaseEffects:[{phase:'attack',edge:'end',turn:'own',then:[{op:'gim2ShiftWhen',optional:true,
+   line:'front',when:{logic:'all',turn:'own',checks:[
+    {kind:'selfOnEnergy',turn:'own'},kindsOr('1年生',4,HANAMAI,'own')]}}]}],
+   effects:{onRetire:[{op:'drawDiscard',count:1}]}});
+ if(card.type==='character'&&effect===norm(
+  'このキャラのアタック終了時、このキャラを自分の山札の下に置いてもよい。そうした場合、カードを1枚引き、〈藤田 ことね〉以外の自分のエナジーLの［特徴：1年生］を1枚まで選び、フロントLに移動させ、このターン中、BP+2000。'))
+  return dsl({attackEndBottom:{op:'gim2AttackBottom',then:'moveTrait',trait:'1年生',
+   excludeName:KOTONE,bp:2000}});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【レストにする】【このカードを退場させる】自分の場外から〈十王 星南〉以外の必要エナジーが1以下の黄の［特徴：3年生］を1枚まで自分の場にレストで登場させる。'))
+  return dsl({mainAbility:{op:'gim2RestDeploy',color:'yellow',trait:'3年生',energy:1,excludeName:SENA}});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の山札の上から3枚見て、1枚まで公開し手札に加える。残りを望む順で山札の上に置く。【トリガー】を持つカードを手札に加えた場合、自分の手札を1枚場外に置く。'))
+  return dsl({...colorTrigger(card),effects:{onPlay:[{op:'gim2Arrange',count:3,rest:'top',take:1,
+   discardIf:'trigger'}]}});
+ if(card.type==='event'&&effect===norm(
+  '自分の山札の上から3枚見て、［特徴：3年生］を1枚まで公開し手札に加える。残りを望む順で山札の下に置く。手札に加えたカードが【トリガー】を持たない場合、自分の場外から〈十王 星南〉を1枚まで手札に加える。'))
+  return onPlay({op:'gim2Arrange',count:3,rest:'bottom',take:1,trait:'3年生',discardIf:'triggerless',
+   recoverName:SENA});
+ if(card.type==='event'&&effect===norm('自分の場にある［特徴：3年生］の枚数×1000以下のBPの相手のフロントLのキャラを1枚選び、退場させる。'))
+  return dsl({...specialTrigger(card),effects:{onPlay:[{op:'gim2TraitRetire',optional:false,per:1000,trait:'3年生'}]}});
+ if(card.type==='event'&&effect===norm('自分の場のキャラを1枚選び、アクティブにする。選んだキャラが［特徴：1年生］の場合、自分のAPカードを1枚アクティブにする。'))
+  return onPlay({op:'gim2ActiveAp',trait:'1年生'});
+ if(card.type==='event'&&effect===norm(
+  '『BP3000以下』の相手のフロントLのキャラを1枚選び、退場させる。カードを1枚引き、自分の手札を1枚場外に置く。自分の場に［特徴：1年生］のカード名が4種類以上ある場合、『BP5000以下』に代わる。'))
+  return dsl({...specialTrigger(card),effects:{onPlay:[
+   {op:'gim2KindsRetire',optional:false,trait:'1年生',min:4,base:3000,raised:5000},
+   {op:'drawDiscard',count:1}]}});
+ if(card.type==='character'&&effect===norm(
+  '自分の場にカードが1枚もない場合、手札にあるこのカードの必要エナジーを【青×2】減らす。【退場時】このキャラがバトルによって退場し、自分の場に〈篠澤 広〉がある場合、自分の場外からこのカード以外の【レイド】を持たない元々のBPが2500以下のキャラカードを1枚まで手札に加える。'))
+  return dsl({emptyOwnFieldHandEnergyDiscount:2,battleLeaveRecover:{op:'gim2BattleRecover',
+   name:'篠澤 広',maxPrintedBp:2500}});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【フロントLにある場合】【ターン1】このキャラがアクティブの場合のみ発動できる。自分の山札の上から1枚見て、山札の上か場外に置く。'))
+  return dsl({mainAbility:{op:'gim2ActivePeek',oncePerTurn:true,frontOnly:true}});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【フロントLにある場合】【ターン1】自分の場に［特徴：1年生］のカード名が4種類以上か〈花海 佑芽〉がある場合のみ発動できる。〈花海 咲季〉以外の自分の場のレストの特徴に「1年生」を持つキャラを1枚選び、アクティブにし、このターン中、「アタックフェイズ終了時、このキャラを手札に戻す。」を与える。この効果でBP4000以上のキャラを選んだ場合、このキャラはこのターン中、BP+1000と【インパクト（1）】を得る。'))
+  return dsl({mainAbility:{op:'gim2GrantReturn',oncePerTurn:true,frontOnly:true,
+   when:kindsOr('1年生',4,HANAMAI,'any'),trait:'1年生',excludeName:SAKI,bp:1000,impact:1,minBp:4000}});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【ターン1】自分の場に〈花海 佑芽〉と〈秦谷 美鈴〉があり、このキャラが登場したターン中のみ発動できる。自分の場の【起動メイン】を持つ〔〈花海 佑芽〉か〈秦谷 美鈴〉〕を1枚選び、アクティブにする。'))
+  return dsl({mainAbility:{op:'gim2EntryActive',oncePerTurn:true,names:[HANAMAI,MISUZU]}});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【レストにする】【ターン1】自分のフロントLのアクティブのキャラを1枚レストにする。そうした場合、このキャラはこのターン中、発生エナジー+【青】。'))
+  return dsl({mainAbility:{op:'gim2RestEnergy',oncePerTurn:true}});
+ if(card.type==='character'&&effect===norm(
+  '【インパクト無効】（このキャラとバトルをしたキャラはこのバトル中、インパクトを失う）【自分のターン中】このキャラはBP+1000。レストのこのキャラが効果でアクティブになった時、以下から1つ選ぶ。・このキャラはこのターン中、【インパクト（1）】を得る。・自分の山札の上から2枚見て、望む枚数を望む順で山札の上に置き、残りを場外に置く。【起動メイン】【ターン1】アクティブのこのキャラをレストにする。'))
+  return dsl({impactNull:true,ownTurnBp:1000,effectWakeChoose:{op:'gim2EffectWake'},
+   mainAbility:{op:'gim2RestSelf',oncePerTurn:true}});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の手札を1枚場外に置いてもよい。そうした場合、以下から1つ選ぶ。・元々のBPが2500以下の自分の場の他のキャラを1枚まで選び、このターン中、BP+1500。・自分の場外から【スペシャルトリガー】と【ファイナルトリガー】をどちらも持たないイベントカードを1枚まで手札に加える。'))
+  return dsl({...colorTrigger(card),effects:{onPlay:[{op:'gim2DiscardChoose',bp:1500,maxPrintedBp:2500}]}});
+ if(card.type==='event'&&effect===norm(
+  '自分の場の元々のBPが2500以下のキャラを1枚まで選び、このターン中、BP+1500。自分のAPカードを1枚アクティブにする。'))
+  return onPlay({op:'gim2BuffAp',maxPrintedBp:2500,bp:1500});
+ if(card.type==='character'&&effect===norm(
+  '【自分のターン中】自分の場に〈花海 咲季〉と〈藤田 ことね〉がある場合、このキャラはBP+1000と、「このキャラがアタックしてバトルに勝利した時、カードを1枚まで引く。」を得る。'))
+  return dsl({...colorTrigger(card),passiveBonuses:[{bp:1000,condition:bothOn([SAKI,KOTONE],'field','own')}],
+   attackWinDraw:{count:1,optional:true,condition:bothOn([SAKI,KOTONE],'field','own')}});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の場の〈花海 咲季〉か〈月村 手毬〉か他の〈藤田 ことね〉を1枚まで選び、このターン中、BP+1000。'))
+  return onPlay({op:'gim2NamesBuff',bp:1000,names:[SAKI,TEMARI,KOTONE],otherName:KOTONE});
+ if(card.type==='character'&&effect===norm(
+  '【フロントLにある場合】【ターン1】自分の〈月村 手毬〉のアタックがブロックされなかった時、このキャラはこのターン中、BP+1000。【フロントLにある場合】【ターン1】自分の〈花海 咲季〉がアタックしてバトルに勝利した時、カードを1枚まで引く。'))
+  return dsl({watchUnblocked:{op:'gim2WatchBlock',name:TEMARI,bp:1000,line:'front',oncePerTurn:true},
+   watchWinDraw:{op:'gim2WatchWin',name:SAKI,line:'front',oncePerTurn:true}});
+ if(card.type==='event'&&effect===norm(
+  '自分の山札の上から6枚見て、赤の〔〈葛城 リーリヤ〉か〈紫雲 清夏〉〕を1枚まで公開し手札に加える。残りを望む順で山札の下に置く。カードを1枚引く。'))
+  return onPlay({op:'gim2Arrange',count:6,rest:'bottom',take:1,color:'red',
+   names:['葛城 リーリヤ','紫雲 清夏'],thenDraw:1});
+ if(card.type==='event'&&effect===norm('カードを2枚引く。このターン中に自分が他のイベントカードを使用している場合、さらにカードを1枚引く。'))
+  return onPlay({op:'gim2DrawOther',count:2});
+ if(card.type==='event'&&effect===norm(
+  'このカードは自分の場に〈花海 咲季〉と〈月村 手毬〉と〈藤田 ことね〉がある場合のみ使用できる。BP5000以下の相手のフロントLのキャラを1枚まで選び、退場させる。自分の場のキャラを1枚まで選び、このターン中、BP+1000。'))
+  return dsl({...specialTrigger(card),playRequiresAllNames:[SAKI,TEMARI,KOTONE],effects:{onPlay:[
+   {op:'gim2RetireUpTo',bp:5000,optional:true},{op:'gim2BuffUpTo',bp:1000,optional:true}]}});
+ if(card.type==='character'&&effect===norm(
+  '【レイド】〈雨夜 燕〉アクティブにし、フロントLに移動できる自分の場に〈十王 星南〉がある場合、このキャラは【ダメージ（2）】を得る。【退場時】自分の手札の【トリガー】を持たないカードを1枚場外に置いてもよい。そうした場合、このカードを自分のフロントLにレストで登場させる。'))
+  return raidOnto(card,{passiveBonuses:[{attackDamage:2,condition:nameOn(SENA,'field','any')}],
+   effects:{onRetire:[{op:'gim2Reenter'}]}});
+ if(card.type==='character'&&effect===norm(
+  '【レイド】〈有村 麻央〉アクティブにし、フロントLに移動できる自分の場に〈十王 星南〉がある場合、このキャラは【インパクト（1）】を得る。【登場時】このキャラはこのターン中、BP+1000。【起動メイン】【フロントLにある場合】【ターン1】自分の場外から必要エナジーが3以下で【トリガー】を持たない黄の［特徴：3年生］を1枚まで手札に加える。'))
+  return raidOnto(card,{passiveBonuses:[{impact:1,condition:nameOn(SENA,'field','any')}],
+   effects:{onPlay:[{op:'buffSelf',bp:1000}]},
+   mainAbility:{op:'gim2Recover',oncePerTurn:true,frontOnly:true,color:'yellow',
+    trait:'3年生',energy:3,noTrigger:true}});
+ if(card.type==='character'&&effect===norm(
+  '【レイド】〈姫崎 莉波〉アクティブにし、フロントLに移動できる自分の場に〈十王 星南〉がある場合、このキャラは【インパクト無効】を得る。【登場時】以下から1つ選ぶ。・自分の手札から必要エナジーが3以下で消費APが1の【トリガー】を持たない黄の［特徴：3年生］を1枚まで、自分の場にレストで登場させる。・相手のフロントLのキャラを1枚まで選び、レストにする。【退場時】このキャラのレイド元のカードを1枚まで手札に戻す。'))
+  return raidOnto(card,{passiveBonuses:[{impactNull:true,condition:nameOn(SENA,'field','any')}],
+   effects:{onPlay:[{op:'gim2ChooseEntry',color:'yellow',trait:'3年生',energy:3,ap:1,triggerless:true}],
+    onRetire:[{op:'gim2RaidBaseHand'}]}});
+ if(card.type==='character'&&effect===norm(
+  '【レイド】〈篠澤 広〉アクティブにし、フロントLに移動できる【登場時】【フロントLにある場合】自分の場に〈倉本 千奈〉がある場合、カードを3枚引く。【自分のターン中】自分のフロントLに元々のBPが2500以下の他のキャラがある場合、このキャラはBP+1500。'))
+  return raidOnto(card,{effects:{onPlay:[{op:'gim2DrawFront',count:3,line:'front',name:'倉本 千奈'}]},
+   passiveBonuses:[{bp:1500,condition:{kind:'ownOtherFrontPrintedBpAtMost',turn:'own',maxPrintedBp:2500}}]});
+ if(card.type==='character'&&effect===norm(
+  '【ステップ】（自分の移動フェイズにフロントLからエナジーLへ移動できる）【レイド】〈紫雲 清夏〉アクティブにし、フロントLに移動できる【自分のターン中】このキャラはBP+1000。【登場時】このターン中に自分がイベントカードを使用している場合、自分の手札から必要エナジーが3以下の赤の〔〈葛城 リーリヤ〉か〈紫雲 清夏〉〕を1枚まで自分の場にレストで登場させる。'))
+  return raidOnto(card,{step:true,ownTurnBp:1000,effects:{onPlay:[{op:'gim2DeployIf',color:'red',energy:3,
+   names:['葛城 リーリヤ','紫雲 清夏'],
+   when:{kind:'ownEventUsedThisTurn',turn:'own'}}]}});
  return pending();
 }

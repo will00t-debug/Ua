@@ -2,6 +2,8 @@
 // No card-id opcode. A listed raid-frame feature stays closed until that
 // physical card is a face-up Raid. Look windows keep every inspected card.
 import {cardCountsAsEvent,cardHasName} from './field-conditions.mjs';
+import {runGim2Job,legalGim2Pending,resolveGim2Pending,gim2EventReady,
+ legalGim2Activations,activateGim2,gim2Look} from './gim2-finish.mjs';
 
 const OPS=new Set([
  'gimActiveBuffBoth','gimOutsideEntry','gimBounceFront','gimRetireEvents',
@@ -89,10 +91,15 @@ export function gimFinishMain(card,ability){
 }
 
 function programs(printed){
- return [...(printed?.effects?.onPlay||[]),...(printed?.effects?.onAttack||[])];
+ return [...(printed?.effects?.onPlay||[]),...(printed?.effects?.onAttack||[]),
+  ...(printed?.effects?.onRetire||[]),
+  ...(printed?.phaseEffects||[]).flatMap(step=>step.then||[])];
 }
 function hasOp(printed,op){
- return programs(printed).some(e=>e.op===op)||printed?.mainAbility?.op===op;
+ return programs(printed).some(e=>e.op===op)||printed?.mainAbility?.op===op||
+  printed?.namedLineEnterShift?.op===op||printed?.effectLeaveRestDeploy?.op===op||
+  printed?.attackEndBottom?.op===op||printed?.battleLeaveRecover?.op===op||
+  printed?.effectWakeChoose?.op===op;
 }
 export function validateGimFinishCard(card){
  const effects=card.effects||{};
@@ -198,6 +205,8 @@ function selectable(api,pack,pl,q){
 }
 
 export function gimEventReady(api,pack,s,owner,job){
+ const vol2=gim2EventReady(api,pack,s,owner,job);
+ if(vol2!==null)return vol2;
  if(!OPS.has(job?.op))return null;
  const pl=s.players[owner];
  if(job.op==='gimOutsideEntry'){
@@ -217,6 +226,7 @@ export function gimEventReady(api,pack,s,owner,job){
 }
 
 export function runGimFinishJob(api,pack,s,job){
+ if(runGim2Job(api,pack,s,job))return true;
  if(!OPS.has(job?.op))return false;
  const owner=job.owner,pl=s.players[owner];
  if(job.op==='gimActiveBuffBoth'){
@@ -284,7 +294,7 @@ function liveMain(api,pack,s,c){
  return !!c&&!api.originalEffectsDisabled(s,c)&&api.raidBoxTextLive(pack,c,'main');
 }
 export function legalGimFinishActivations(api,pack,s,player){
- const pl=s.players[player],out=[];
+ const pl=s.players[player],out=legalGim2Activations(api,pack,s,player);
  for(const c of fieldCards(pl)){
   const ability=liveMain(api,pack,s,c)?api.card(pack,c).mainAbility:null;
   if(!ability||!MAINS.has(ability.op))continue;
@@ -323,6 +333,7 @@ function payHand(api,pack,s,owner,sourceUid,discardUid){
   reason:'payment',sourceUid});
 }
 export function activateGimFinish(api,pack,s,action){
+ if(activateGim2(api,pack,s,action))return true;
  if(action?.type!=='activate'||!MAINS.has(action.mode))return false;
  const owner=s.active,pl=s.players[owner];
  const selected=fieldCards(pl).find(c=>c.uid===action.uid);
@@ -442,6 +453,8 @@ function finishBottom(q){
 export function legalGimFinishPending(api,pack,s){
  const q=s.pending;
  if(q?.kind!=='effect-gim-finish')return null;
+ const vol2=legalGim2Pending(api,pack,s);
+ if(vol2)return vol2;
  const pl=s.players[q.player];
  if(q.mode==='fork')return [
   {type:'chooseGim',mode:'draw'},
@@ -462,6 +475,7 @@ function buff(card,bp,until){card.buffs??=[];card.buffs.push({bp,...until});}
 export function resolveGimFinishPending(api,pack,s,action){
  const q=s.pending;
  if(q?.kind!=='effect-gim-finish')return false;
+ if(resolveGim2Pending(api,pack,s,action))return true;
  if(action?.type!=='chooseGim')throw Error('Gakuen Idolmaster choice required');
  const pl=s.players[q.player];
  if(q.mode==='fork'){
@@ -563,6 +577,6 @@ export function assertGimPending(api,pack,s){
 
 export function gimFinishLook(q){
  if(q?.kind!=='effect-gim-finish')return null;
- if(!['top','take','names','order'].includes(q.mode)||!Array.isArray(q.uids))return null;
- return q.uids;
+ if(['top','take','names','order'].includes(q.mode)&&Array.isArray(q.uids))return q.uids;
+ return gim2Look(q);
 }

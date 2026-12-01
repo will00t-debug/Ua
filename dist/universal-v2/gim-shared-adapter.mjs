@@ -1,7 +1,7 @@
 // Gakuen Idolmaster -> Universal V2 adapter. Shared ability DSL only.
 // Title data is converted here. There is no second Idolmaster effects engine.
-import {createUniversalPack} from './pack.mjs?v=20261201gim2';
-import {gimSharedProgram} from './gim/programs.mjs?v=20261201gim2';
+import {createUniversalPack} from './pack.mjs?v=20261201gim2b';
+import {gimSharedProgram} from './gim/programs.mjs?v=20261201gim2b';
 
 const SHARED_KEYS=new Set([
  'ready','implementation','effects','mainAbility','activeExtraEnergy','impactNull',
@@ -9,7 +9,10 @@ const SHARED_KEYS=new Set([
  'handApDiscountWhileAllNames','blockRaidBp','ownTurnBp','printedImpact',
  'bpDownImmune','opponentRestImmune','opponentBounceImmune','blockBpRestriction',
  'emptyOwnFieldHandEnergyDiscount','frontLowBpShield','eventTurnBlockAtMost',
- 'printedMains','raidName','raidBaseNames','raidFromRaid'
+ 'printedMains','raidName','raidBaseNames','raidFromRaid','phaseEffects',
+ 'attackWinDraw','playRequiresAllNames','namedLineEnterShift','effectLeaveRestDeploy',
+ 'attackEndBottom','battleLeaveRecover','bounceImmuneWhen','watchUnblocked',
+ 'watchWinDraw','effectWakeChoose'
 ]);
 const PRINT_TYPES=new Set(['character','event','field']);
 const COLORS=new Set(['blue','red','yellow']);

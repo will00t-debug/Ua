@@ -322,7 +322,15 @@ const RAID_BOX_FEATURES=Object.freeze({
  'GIM-1-048':["onPlay","onAttack"],
  'GIM-1-053':["onPlay"],
  'GIM-1-063':["printedImpact","onAttack"],
- 'GIM-1-072':["onPlay"]
+ 'GIM-1-072':["onPlay"],
+ // EX13BT. Rugia HK span.raidBorder. 060's 【ステップ】 sits outside the frame
+ // and is not listed, so an ordinary play still has STEP. The other four
+ // prints are entirely inside the frame.
+ 'GIM-2-012':["passive","onRetire"],
+ 'GIM-2-016':["passive","onPlay","main"],
+ 'GIM-2-020':["passive","onPlay","onRetire"],
+ 'GIM-2-047':["onPlay","passive"],
+ 'GIM-2-060':["ownTurnBp","onPlay"]
 });
 const sets=new Map(Object.entries(RAID_BOX_FEATURES).map(([id,list])=>[id,new Set(list)]));
 export function raidBoxListed(id,feature){
