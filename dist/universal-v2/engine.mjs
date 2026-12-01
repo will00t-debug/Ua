@@ -12,13 +12,13 @@ import {selectionHandDiscardTaxPlan} from './selection-hand-tax.mjs';
 import {matchesPrintedRequiredEnergyAtLeast,matchesPrintedRequiredEnergyAtMost,matchesPrintedRequiredEnergyExact} from './ap-discounts.mjs?v=20261125mcr12';
 import {cardHasName,cardHasTrait,cardCountsAsEvent,printedFieldCard,usedOwnEventThisTurn,matchesOwnDistinctTraits,matchesV2LiveCondition,
  ownRestPrintedBpCount,countOwnPrintedTrait,countOppRestCharacters,countOwnPrintedApAtLeast,countOwnDistinctTraitNames,retiredThisTurn,countOwnOutsideDistinctPrintedNames,
- countOwnOutsidePhysicalGroups,countOwnOutsideEventTriggerKinds,mamiOutsideEventBonus} from './field-conditions.mjs?v=20261125mcr12';
+ countOwnOutsidePhysicalGroups,countOwnOutsideEventTriggerKinds,mamiOutsideEventBonus,hasFacedownUnder} from './field-conditions.mjs?v=20261201claire';
 import {bindMmm2,runMmm2Job,legalMmm2Pending,resolveMmm2Pending,
  legalMmm2Activations,activateMmm2,finishU045Look} from './mmm-exedra-runtime.mjs';
 import {bindIys,runIysJob,legalIysPending,resolveIysPending,
  legalIysActivations,activateIys} from './iys-runtime.mjs';
 import {bindKjn,runKjnJob,legalKjnPending,resolveKjnPending,
- legalKjnActivations,activateKjn} from './kjn-runtime.mjs';
+ legalKjnActivations,activateKjn} from './kjn-runtime.mjs?v=20261201claire';
 import {bindAot,runAotJob,legalAotPending,resolveAotPending,
  legalAotActivations,activateAot,aotMandatoryTargets,aotRaidCut} from './aot-runtime.mjs';
 import {bindAot2,runAot2Job,legalAot2Pending,resolveAot2Pending,
@@ -799,11 +799,6 @@ function ensureFinish(){
  finishBound=true;
  bindFinishApi({card,draw,field,location,bp,calcEnergy,recordCompletedMove,moveOwnedLinear,
   performRaid,applyEffects,continueEffectQueue,legalDestinations,retire,choiceBlocked,validRaidBase});
-}
-function hasFacedownUnder(c){
- const inspect=x=>(x.under||[]).some(v=>v.faceDown===true||inspect(v))||
-  (x.stack||[]).some(v=>v.faceDown===true||inspect(v));
- return !!c&&inspect(c);
 }
 // Q51 / Q552: Raid-box text needs a face-up card under a Raid-keyword top.
 // A printed Raid may name a card or a trait. Both are Raid tops.
@@ -9997,7 +9992,7 @@ function programJobs(pack,s,physical,timing,owner,raidUid,entryCause,entrySource
    if(e.op==='gim2RaidBaseHand')
     job.baseUids=(physical.stack||[]).filter(layer=>layer).map(layer=>layer.uid);
    if((e.op==='kjn'||e.op==='aot'||e.op==='aot2'||e.op==='kmr'||e.op==='kmr2'||e.op==='csm')&&timing==='onRetire'){
-    job.hadFacedown=directFacedowns(physical).length>0;
+    job.hadFacedown=e.op==='kjn'&&e.id==='KJN-1-016'?hasFacedownUnder(physical):directFacedowns(physical).length>0;
     job.baseUid=physical.stack?.[0]?.uid||physical.raidBaseUid||null;
    }
    return job;
@@ -29384,7 +29379,7 @@ if(ability.op==='characterDualMain'){
     directFacedowns(attacker).length>=2&&declared===1&&!originalEffectsDisabled(s,attacker);
    const facedownTwice=printedAttacker.facedownDoubleAttack===true&&declared===1&&
     !originalEffectsDisabled(s,attacker)&&raidBoxTextLive(pack,attacker,'facedownDoubleAttack')&&
-    directFacedowns(attacker).length>0;
+    hasFacedownUnder(attacker);
    const bothNames=card(pack,attacker).doubleAttackIfFrontNames;
    const liveDouble=Array.isArray(bothNames)&&declared===1&&
     !originalEffectsDisabled(s,attacker)&&
