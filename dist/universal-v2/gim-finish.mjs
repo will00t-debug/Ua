@@ -57,7 +57,7 @@ export function verifyGimFinishOp(e){
 
 const MAINS=new Set([
  'gimPayReplay','gimNamedDamage','gimFrontPeek','gimBpFork','gimFieldDraw',
- 'gimActiveMain','gimRestBuff'
+ 'gimActiveMain','gimRestBuff','gimPayHandBuff'
 ]);
 export function gimFinishMain(card,ability){
  if(!ability||!MAINS.has(ability.op))return false;
@@ -82,6 +82,9 @@ export function gimFinishMain(card,ability){
   throw Error(card?.id+' invalid activate-main');
  if(ability.op==='gimRestBuff'&&!(card?.type==='character'&&keys(ability,'op')))
   throw Error(card?.id+' invalid rest buff main');
+ if(ability.op==='gimPayHandBuff'&&!(card?.type==='character'&&ability.oncePerTurn===true&&
+  ability.hand===1&&bpStep(ability.bp)&&keys(ability,'op','oncePerTurn','hand','bp')))
+  throw Error(card?.id+' invalid hand-payment buff');
  return true;
 }
 
@@ -307,6 +310,8 @@ export function legalGimFinishActivations(api,pack,s,player){
   if(ability.op==='gimRestBuff'&&c.ready&&fieldCards(pl).some(target=>
    target.uid!==c.uid&&api.card(pack,target).type==='character'))
    out.push({type:'activate',uid:c.uid,mode:ability.op});
+  if(ability.op==='gimPayHandBuff'&&pl.hand.length)
+   for(const hand of pl.hand)out.push({type:'activate',uid:c.uid,mode:ability.op,discardUid:hand.uid});
  }
  return out;
 }
@@ -384,6 +389,14 @@ export function activateGimFinish(api,pack,s,action){
   selected.ready=false;
   ask(s,{player:owner,sourceUid:selected.uid,op:ability.op,mode:'buff',choices,
    bp:1000,optional:false});
+  return true;
+ }
+ if(ability.op==='gimPayHandBuff'){
+  if(!pl.hand.some(c=>c.uid===action.discardUid))throw Error('Hand payment left');
+  payHand(api,pack,s,owner,selected.uid,action.discardUid);
+  s.mainAbilityUsedUids.push(key);
+  selected.buffs??=[];
+  selected.buffs.push({bp:ability.bp,untilTurn:s.turn});
   return true;
  }
  return true;

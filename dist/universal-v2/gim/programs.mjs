@@ -2,7 +2,7 @@
 // A sentence stays out until it matches a shared program. Raid-frame cards stay
 // out until raid-box.mjs lists every framed keyword. Nothing here is a title opcode.
 const norm=text=>String(text??'').replace(/\s+/g,'');
-const INK={blue:'青',red:'赤'};
+const INK={blue:'青',red:'赤',yellow:'黄'};
 const STANDARD=Object.freeze({
  '':null,
  '-':null,
@@ -13,6 +13,8 @@ const STANDARD=Object.freeze({
 });
 const COLOR_BOUNCE=norm('【カラー】BP3500以下の相手のフロントLのキャラを1枚選び、手札に戻す。');
 const COLOR_RETIRE=norm('【カラー】BP2500以下の相手のフロントLのキャラを1枚選び、退場させる。');
+const COLOR_REST=norm('【カラー】相手のフロントLのキャラを1枚選び、レストにする。それは次の1回アクティブにならない。');
+const IMPACT_NULL=norm('【インパクト無効】（このキャラとバトルをしたキャラはこのバトル中、インパクトを失う）');
 const SPECIAL=norm('【スペシャル】相手のフロントLのキャラを1枚選び、退場させる。');
 const RAID=norm('【レイド】このカードを手札に加えるか、必要エナジーを満たしている場合、レイドさせる。');
 const HANAMAI='花海 佑芽';
@@ -29,7 +31,8 @@ function triggerAllowed(card){
  const text=norm(card.triggerTextJa);
  if(card.trigger==='color'){
   return (card.color==='blue'&&text===COLOR_BOUNCE)||
-   (card.color==='red'&&text===COLOR_RETIRE);
+   (card.color==='red'&&text===COLOR_RETIRE)||
+   (card.color==='yellow'&&text===COLOR_REST);
  }
  if(card.trigger==='special')return text===SPECIAL;
  if(card.trigger==='raid')return text===RAID;
@@ -37,9 +40,18 @@ function triggerAllowed(card){
 }
 function colorTrigger(card){
  if(card.trigger!=='color')return {};
- return {triggerEffect:card.color==='blue'
-  ?{op:'bounceOppFrontUnderBp',bp:3500}
-  :{op:'retireOppFrontUnderBp',bp:2500}};
+ if(card.color==='blue')return {triggerEffect:{op:'bounceOppFrontUnderBp',bp:3500}};
+ if(card.color==='red')return {triggerEffect:{op:'retireOppFrontUnderBp',bp:2500}};
+ if(card.color==='yellow')return {triggerEffect:{op:'restOppFrontSkipNextActive'}};
+ return {};
+}
+function kindsOr(trait,min,name,turn){
+ return {logic:'any',turn,checks:[
+  {kind:'ownDistinctTraitNames',turn,zone:'field',excludeSelf:false,trait,min},
+  nameOn(name,'field',turn)]};
+}
+function traitSearch(count,trait){
+ return {op:'searchTopOneBottomDiscard',count,filter:{field:'trait',value:trait}};
 }
 function specialTrigger(card){
  return card.trigger==='special'?{triggerEffect:{op:'retireOppFront'}}:{};
@@ -242,5 +254,63 @@ export function gimSharedProgram(card){
   return onPlay({op:'gimLookTake',count:3,take:2});
  if(card.type==='event'&&effect==='自分の場のキャラを1枚選び、『このターン中』、BP+2000。自分の場に〈葛城リーリヤ〉と〈紫雲清夏〉がどちらもある場合、『次の自分のターン開始時まで』に代わる。')
   return onPlay({op:'gimBuffDuration',bp:2000,names:['葛城 リーリヤ','紫雲 清夏']});
+ if(card.type==='character'&&effect===norm(
+  `自分の場にカードが1枚もない場合、手札にあるこのカードの必要エナジーを【${ink}×2】減らす。【登場時】カードを1枚引き、自分の手札を1枚場外に置く。`))
+  return dsl({emptyOwnFieldHandEnergyDiscount:2,effects:{onPlay:[{op:'drawDiscard',count:1}]}});
+ if(card.type==='character'&&effect==='【登場時】自分の場の［特徴：1年生］を1枚まで選び、このターン中、BP+1000。')
+  return onPlay({op:'buffOwnField',optional:true,bp:1000,excludeSelf:false,
+   filter:{field:'trait',value:'1年生'}});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の山札の上から3枚見て、［特徴：1年生］を1枚まで公開し手札に加える。残りを望む順で山札の下に置く。手札に加えた場合、自分の手札を1枚場外に置く。'))
+  return onPlay(traitSearch(3,'1年生'));
+ if(card.type==='character'&&effect===norm(
+  '【自分のターン中】自分の場に［特徴：1年生］のカード名が4種類以上か〈葛城リーリヤ〉がある場合、このキャラはBP+1500。'))
+  return dsl({passiveBonuses:[{bp:1500,condition:kindsOr('1年生',4,'葛城 リーリヤ','own')}]});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の山札の上から2枚見て、［特徴：3年生］を1枚まで場外に置き、残りを望む順で山札の上に置く。'))
+  return onPlay({op:'inspectTopTraitOutside',count:2,trait:'3年生',rest:'top'});
+ if(card.type==='character'&&effect==='自分の場に［特徴：3年生］が4枚以上ある場合、このキャラの発生エナジー+【黄】。')
+  return dsl({passiveBonuses:[{extraEnergy:1,condition:{kind:'ownCardTraitCount',turn:'any',
+   min:4,zone:'field',excludeSelf:false,trait:'3年生'}}]});
+ if(card.type==='character'&&effect===norm(
+  '【ステップ】（自分の移動フェイズにフロントLからエナジーLへ移動できる）【自分のターン中】自分の場に〈十王星南〉がある場合、このキャラはBP+1000。【登場時】カードを1枚引き、自分の手札を1枚場外に置く。'))
+  return dsl({step:true,passiveBonuses:[{bp:1000,condition:nameOn(SENA,'field','own')}],
+   effects:{onPlay:[{op:'drawDiscard',count:1}]}});
+ if(card.type==='character'&&effect===IMPACT_NULL)
+  return dsl({impactNull:true});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の山札の上から4枚見て、［特徴：3年生］を1枚まで公開し手札に加える。残りを望む順で山札の下に置く。手札に加えた場合、自分の手札を1枚場外に置く。'))
+  return onPlay(traitSearch(4,'3年生'));
+ if(card.type==='character'&&effect===norm(
+  '自分の場に［特徴：1年生］のカード名が4種類以上か〈月村手毬〉がある場合、このキャラはBP+1000。'))
+  return dsl({passiveBonuses:[{bp:1000,condition:kindsOr('1年生',4,TEMARI,'any')}]});
+ if(card.type==='character'&&effect==='【アタック時】カードを1枚引き、自分の手札を1枚場外に置く。')
+  return dsl({effects:{onAttack:[{op:'drawDiscard',count:1}]}});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】カードを1枚引き、自分の手札を1枚場外に置く。【起動メイン】【レストにする】自分の場の他のキャラを1枚選び、このターン中、BP+1000。'))
+  return dsl({effects:{onPlay:[{op:'drawDiscard',count:1}]},mainAbility:{op:'gimRestBuff'}});
+ if(card.type==='event'&&effect===norm(
+  '自分の山札の上から6枚見て、〈花海佑芽〉と〈秦谷美鈴〉と〈十王星南〉をそれぞれ1枚まで公開し手札に加える。残りを望む順で山札の下に置く。'))
+  return onPlay({op:'gimLookNames',count:6,names:[HANAMAI,MISUZU,SENA]});
+ if(card.type==='character'&&effect==='自分のフロントLに〈紫雲清夏〉がある場合、このキャラの発生エナジー+【赤】。')
+  return dsl({passiveBonuses:[{extraEnergy:1,condition:nameOn('紫雲 清夏','front','any')}]});
+ if(card.type==='character'&&effect===norm(
+  IMPACT_NULL+'【自分のターン中】自分のフロントLに〈月村手毬〉と〈藤田ことね〉がある場合、このキャラはBP+1500。'))
+  return dsl({impactNull:true,passiveBonuses:[{bp:1500,condition:bothOn([TEMARI,KOTONE],'front','own')}]});
+ if(card.type==='character'&&effect===norm(
+  '【ステップ】（自分の移動フェイズにフロントLからエナジーLへ移動できる）【登場時】『カードを1枚引き、自分の手札を1枚場外に置く』。自分の場に［特徴：1年生］のカード名が4種類以上か〈葛城 リーリヤ〉がある場合、『カードを1枚引く』に代わる。'))
+  return dsl({step:true,effects:{onPlay:[{op:'ifLiveThen',
+   when:kindsOr('1年生',4,'葛城 リーリヤ','any'),
+   then:[{op:'draw',count:1}],else:[{op:'drawDiscard',count:1}]}]}});
+ if(card.type==='character'&&effect===norm(
+  IMPACT_NULL+'【登場時】自分の手札を1枚場外に置いてもよい。そうした場合、自分の場外から必要エナジーが2以下のイベントカードを1枚まで手札に加える。'))
+  return dsl({impactNull:true,...colorTrigger(card),effects:{onPlay:[{op:'discardGate',optional:true,
+   then:[{op:'recoverOutsideFiltered',optional:true,max:1,type:'event',energyAtMost:2}]}]}});
+ if(card.type==='character'&&effect===norm(
+  '【登場時】自分の山札の上から3枚見て、1枚まで場外に置き、残りを望む順で山札の上に置く。'))
+  return onPlay({op:'inspectTopAnyOutside',count:3,rest:'top',maxOutside:1});
+ if(card.type==='character'&&effect===norm(
+  '【起動メイン】【手札を1枚場外に置く】【ターン1】このキャラはこのターン中、BP+1500。'))
+  return dsl({mainAbility:{op:'gimPayHandBuff',oncePerTurn:true,hand:1,bp:1500}});
  return pending();
 }

@@ -6,7 +6,7 @@
 export const GIM_ART_CREDIT='卡圖：路基亞（rugiacreation.com）；卡圖著作權屬 BANDAI';
 const RUGIA='https://rugiacreation.com/ua/cardlist/small/';
 const VERSION='?v=20261126';
-const FILE=/^([A-Z0-9]+_GIM-1-(?:\d{3}|AP\d{2})(?:_[A-Za-z0-9]+)?)\.png$/;
+const FILE=/^([A-Z0-9]+_GIM-[12]-(?:\d{3}|AP\d{2})(?:_[A-Za-z0-9]+)?)\.png$/;
 
 export function gimDisplayImage(card){
  const name=String(card?.image||'').split('/').pop()?.split('?')[0]||'';

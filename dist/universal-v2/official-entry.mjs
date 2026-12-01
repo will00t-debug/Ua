@@ -4,7 +4,7 @@
 // AP cards are not deck cards and stay out of this pack.
 // This module does not add Re:Zero to the five-title census.
 import {requireRegisteredV2TitlePack} from './title-packs/registry.mjs';
-import {createUniversalPack,validateUniversalDeck} from './pack.mjs?v=20261125mcr12';
+import {createUniversalPack,validateUniversalDeck} from './pack.mjs?v=20261201gim2';
 import {REZERO_CARDS} from '../rezero-cards.mjs';
 import {createRezeroV2Pack,rezeroPackCard} from './rezero-pack.mjs';
 import {rezV2RawCards} from './rez-pack.mjs';
@@ -26,7 +26,7 @@ import {createMgsV2Pack} from './mgs-pack.mjs?v=20261121mgs2';
 import {createRnkBcdBatchStagingPack} from './rnk-bcd-batch-pack.mjs';
 import {createEvaStagingPack} from './eva-staging-pack.mjs?v=20261122evaYellow0';
 import {createMcrStagingPack} from './mcr-staging-pack.mjs?v=20261125mcr12';
-import {createGimStagingPack} from './gim-staging-pack.mjs?v=20261126gim1';
+import {createGimStagingPack} from './gim-staging-pack.mjs?v=20261201gim2';
 import {KMR_CARDS} from '../kmr-cards.mjs';
 import {kmrPointCardsFor} from '../kmr-point-cards.mjs';
 import {kmr2PackCards,kmrPrPackCards} from './kmr2-pack.mjs?v=20261104kmrport1';
@@ -292,7 +292,7 @@ export function createMcrBattlePack(){
 }
 
 // Landed Gakuen Idolmaster subset only. Catalog cards outside this pack stay
-// unplayable. The count is the shared-program subset, not the 80-card catalog.
+// unplayable. The count is the shared-program subset, not the 150-card catalog.
 export function createGimBattlePack(){
  if(gimBattlePack)return gimBattlePack;
  gimBattlePack=createGimStagingPack();

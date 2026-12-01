@@ -4,7 +4,8 @@
 import {GIM_CARDS_001_040} from './cards-001-040.mjs?v=20261126gim1';
 import {GIM_CARDS_041_080} from './cards-041-080.mjs?v=20261126gim1';
 import {GIM_AP_CARDS} from './cards-ap.mjs?v=20261126gim1';
-import {gimDisplayImage} from './art.mjs?v=20261126gim1';
+import {gimDisplayImage} from './art.mjs?v=20261201gim2';
+import {gim2EditorCards} from './set2/catalog.mjs?v=20261201gim2';
 
 const COLORS=new Set(['blue','red']);
 const DECK_TYPES=new Set(['character','event','field']);
@@ -95,9 +96,10 @@ export function gimCatalog(){
 }
 
 export function gimEditorCards(){
- return gimCatalog().deck.map(card=>{
+ const set1=gimCatalog().deck.map(card=>{
   const onlineImage=gimDisplayImage(card);
   if(!onlineImage)throw Error(card.id+' has no embeddable card image');
   return {...card,onlineImage,playable:false,battleReady:false,deckLegal:true};
  });
+ return [...set1,...gim2EditorCards()];
 }

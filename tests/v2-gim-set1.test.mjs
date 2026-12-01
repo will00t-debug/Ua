@@ -105,14 +105,16 @@ test('Gakuen Idolmaster catalog keeps the official 80 and does not claim battle 
  assert.match(gimDisplayImage(mao),/^https:\/\/rugiacreation\.com\/ua\/cardlist\/small\/UA27BT_GIM-1-001\.jpg/);
  const title=TITLES.find(row=>row.id==='gim');
  assert.equal(title.label,'學園偶像大師');
- assert.equal(title.cards.length,80);
+ assert.equal(title.cards.filter(card=>card.id.startsWith('GIM-1-')).length,80);
+ assert.equal(title.cards.filter(card=>card.id.startsWith('GIM-2-')).length,70);
+ assert.equal(title.cards.length,150);
  assert.equal(title.cards.every(card=>card.battleReady===false&&card.onlineImage),true);
 });
 
 test('only an exact shared print enters the battle pack',()=>{
- assert.deepEqual([...GIM_STAGING_IDS],READY);
+ assert.deepEqual(GIM_STAGING_IDS.filter(cardId=>cardId.startsWith('GIM-1-')),READY);
  assert.equal(createGimBattlePack(),officialV2Pack('gim'));
- assert.equal(Object.keys(pack.cards).length,READY.length);
+ assert.equal(Object.keys(pack.cards).filter(cardId=>cardId.startsWith('GIM-1-')).length,READY.length);
  for(const number of GIM_RAID_FRAME_NUMBERS){
   const raid=pack.cards[id(String(number).padStart(3,'0'))];
   assert.equal(raid.raidName,raid.name);
