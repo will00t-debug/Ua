@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import select
 import struct
 import subprocess
@@ -22,7 +23,18 @@ from gymnasium import spaces
 
 ROOT = Path(__file__).resolve().parents[4]
 SESSION = ROOT / "training" / "gym-maskable" / "session.mjs"
+DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
+FAULTS = ("engine_error", "timeout", "illegal")
+
+
+class TrainingAbort(RuntimeError):
+    """An illegal action, engine error, or broken pipe. Not a zero-reward sample."""
+
+    def __init__(self, reason: str, path: str):
+        super().__init__(f"{reason} ({path})")
+        self.reason = reason
+        self.path = path
 
 
 def _decode_obs(payload: str) -> np.ndarray:
@@ -32,6 +44,19 @@ def _decode_obs(payload: str) -> np.ndarray:
 def _decode_mask(payload: str, width: int) -> np.ndarray:
     raw = np.frombuffer(base64.b64decode(payload), dtype=np.uint8)
     return raw[:width].astype(bool)
+
+
+class LegalActionGuard(gym.Wrapper):
+    """Refuse a masked-off action before it can become a transition."""
+
+    def action_masks(self) -> np.ndarray:
+        return self.env.action_masks()
+
+    def step(self, action):
+        mask = self.env.action_masks()
+        if not bool(mask[int(action)]):
+            self.env._abort("illegal", "sampler chose a masked action")
+        return self.env.step(action)
 
 
 class UnionArenaSingleDeckEnv(gym.Env):
@@ -47,6 +72,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         max_steps=600,
         timeout_s=10.0,
         debug=False,
+        seed_base=None,
     ):
         if isinstance(opponent, str) and opponent not in NAMED:
             raise ValueError("unknown opponent")
@@ -58,6 +84,11 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.max_steps = max_steps
         self.timeout_s = timeout_s
         self.debug = debug
+        self.seed_base = None if seed_base is None else int(seed_base)
+        self._episode = 0
+        self._gym_seeded = False
+        self.seeds_used: list[int] = []
+        self.families: list[dict] = []
         self._done = False
         self._mask = None
         self._view = None
@@ -71,9 +102,11 @@ class UnionArenaSingleDeckEnv(gym.Env):
             cwd=str(ROOT),
             bufsize=0,
         )
+        self.node_pid = self.proc.pid
         spec = self._rpc({"cmd": "spec"})
         if not spec.get("ok"):
             raise RuntimeError(spec.get("error") or "spec failed")
+        self.families = list(spec.get("families") or [])
         self.action_space = spaces.Discrete(int(spec["actionDim"]))
         self.observation_space = spaces.Box(
             low=-np.inf, high=np.inf, shape=(int(spec["obsDim"]),), dtype=np.float32
@@ -119,6 +152,41 @@ class UnionArenaSingleDeckEnv(gym.Env):
             raise RuntimeError(view.get("error") or "engine error")
         return view
 
+    def _write_diagnostic(self, reason: str, detail: str) -> str:
+        DIAGNOSTICS.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        path = DIAGNOSTICS / f"{stamp}-{reason}-{os.getpid()}.json"
+        view = self._view or {}
+        payload = {
+            "reason": reason,
+            "detail": detail,
+            "match_seed": getattr(self, "match_seed", None),
+            "seat": self.seat,
+            "first": getattr(self, "first", None),
+            "policy_seed": getattr(self, "policy_seed", None),
+            "steps": view.get("steps"),
+            "engine_steps": view.get("engineSteps"),
+            "error": view.get("error"),
+            "shapes": view.get("shapes") or [],
+            "decision": view.get("decision"),
+            "last_choice": view.get("lastChoice"),
+        }
+        text = json.dumps(payload, ensure_ascii=False, indent=2)
+        text = re.sub(r"[01]-\d+", "#", text)
+        path.write_text(text, encoding="utf-8")
+        return str(path)
+
+    def _abort(self, reason: str, detail: str) -> None:
+        path = self._write_diagnostic(reason, detail)
+        raise TrainingAbort(reason, path)
+
+    def _require_clean(self, view: dict) -> dict:
+        reason = view.get("endReason")
+        if view.get("fault") or reason in FAULTS:
+            self._remember(view)
+            self._abort(reason or "fault", view.get("error") or reason or "fault")
+        return view
+
     def _kill(self, reason: str) -> None:
         if self.proc.poll() is None:
             self.proc.kill()
@@ -152,14 +220,22 @@ class UnionArenaSingleDeckEnv(gym.Env):
         return view
 
     def reset(self, *, seed=None, options=None):
-        super().reset(seed=seed)
+        # The gym seed starts the stream once. A later reset, including
+        # VecEnv auto-reset, draws a new match instead of replaying it.
+        if seed is not None and not self._gym_seeded:
+            super().reset(seed=seed)
+            self._gym_seeded = True
+        else:
+            super().reset(seed=None)
         options = options or {}
         if "match_seed" in options:
             match_seed = int(options["match_seed"])
-        elif seed is not None:
-            match_seed = int(seed)
+        elif self.seed_base is not None:
+            match_seed = int(self.seed_base) + self._episode
+            self._episode += 1
         else:
             match_seed = int(self.np_random.integers(0, 2**31 - 1))
+        self.seeds_used.append(match_seed)
         if options.get("first") is not None:
             first = int(options["first"])
         elif self.randomize_first:
@@ -178,8 +254,10 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "policySeed": policy_seed, "maxSteps": self.max_steps, "debug": self.debug,
             "advance": named, "policy": self.opponent if named else "rule",
         })
+        view = self._require_clean(view)
         if not named:
             view = self._advance_until_agent_turn(view)
+            view = self._require_clean(view)
         self._remember(view)
         return self._obs.copy(), self._info()
 
@@ -188,12 +266,18 @@ class UnionArenaSingleDeckEnv(gym.Env):
             raise RuntimeError("step called after the episode ended")
         index = int(action)
         named = isinstance(self.opponent, str)
-        if named:
-            view = self._rpc({"cmd": "turn", "index": index, "policy": self.opponent})
-        else:
-            view = self._rpc({"cmd": "step", "index": index})
-            if not view.get("endReason"):
-                view = self._advance_until_agent_turn(view)
+        try:
+            if named:
+                view = self._rpc({"cmd": "turn", "index": index, "policy": self.opponent})
+            else:
+                view = self._rpc({"cmd": "step", "index": index})
+                if not view.get("endReason") and not view.get("fault"):
+                    view = self._advance_until_agent_turn(view)
+        except TrainingAbort:
+            raise
+        except (TimeoutError, RuntimeError, OSError, json.JSONDecodeError) as error:
+            self._abort("communication", str(error))
+        view = self._require_clean(view)
         self._remember(view)
         return self._obs.copy(), self._reward(), self._terminated(), self._truncated(), self._info()
 
@@ -226,6 +310,11 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "steps": view.get("steps"),
             "engine_steps": view.get("engineSteps"),
             "legal_count": view.get("legalCount"),
+            "decision": view.get("decision"),
+            "last_choice": view.get("lastChoice"),
+            "last_type": view.get("lastType"),
+            "last_line": view.get("lastLine"),
+            "turn": view.get("turn"),
             "engine_ms": self.last_engine_ms,
             "wire_bytes": self.last_bytes,
         }

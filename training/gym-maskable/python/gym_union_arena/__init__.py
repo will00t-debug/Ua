@@ -1,5 +1,5 @@
 """Gymnasium adapter for the resident Universal V2 engine."""
 
-from .env import UnionArenaSingleDeckEnv
+from .env import LegalActionGuard, TrainingAbort, UnionArenaSingleDeckEnv
 
-__all__ = ["UnionArenaSingleDeckEnv"]
+__all__ = ["LegalActionGuard", "TrainingAbort", "UnionArenaSingleDeckEnv"]
