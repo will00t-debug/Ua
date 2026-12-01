@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createDgmV2Pack} from '../dist/universal-v2/dgm-pack.mjs';
 import {dispatchUniversalAction as dispatch,legalUniversalActions as legal,newUniversalMatch as fresh,
- universalBp,assertUniversalMatch} from '../dist/universal-v2/engine.mjs';
+ universalBp,assertUniversalMatch,universalPublicView} from '../dist/universal-v2/engine.mjs';
 
 const pack=createDgmV2Pack(),packs=[pack,pack],id=n=>'DGM-1-'+n;
 function fixture(extra=[]){
@@ -208,6 +208,10 @@ for(const [trigger,mode] of [['025','draw'],['032','raid'],['032','get'],['032',
  assert.equal(s.players[0].hand.length,hand+1);
  if(mode!==null){
   assert.equal(s.pending.kind,'life-trigger');assert.equal(s.pending.uid,life.uid);
+  const shown=universalPublicView(packs,s,0).attackLifeReveals;
+  assert.deepEqual(shown,universalPublicView(packs,s,1).attackLifeReveals);
+  assert.equal(shown.length,1);assert.equal(shown[0].uid,life.uid);
+  assert.equal(shown[0].choice,'pending');
   const invalid=structuredClone(s);
   const job=invalid.effectQueue.find(j=>j.op==='attackEndRestWake');
   assert.ok(job);job.minNames=1;
@@ -218,6 +222,11 @@ for(const [trigger,mode] of [['025','draw'],['032','raid'],['032','get'],['032',
  }
  assert.equal(s.pending.kind,'effect-print');
  assert.equal(s.pending.step,'end-rest');
+ const context=universalPublicView(packs,s,0).attackLifeReveals;
+ assert.deepEqual(context,universalPublicView(packs,s,1).attackLifeReveals);
+ assert.equal(context.length,1);assert.equal(context[0].uid,life.uid);
+ assert.equal(context[0].choice,mode||'none');
+ assert.equal(universalPublicView(packs,s,0).openTriggers.length,0);
  s=act(s,a=>a.uid===cost.uid);
  assert.equal(s.players[0].front.find(c=>c?.uid===src.uid).ready,true);
  assert.equal(s.players[0].front.find(c=>c?.uid===cost.uid).ready,false);
@@ -228,6 +237,7 @@ for(const [trigger,mode] of [['025','draw'],['032','raid'],['032','get'],['032',
  const defender=s.players[1].front.find(Boolean);
  if(defender)defender.buffs=[{bp:2000,untilTurn:s.turn}];
  s=act(s,a=>a.type==='attack'&&a.uid===src.uid);
+ assert.deepEqual(universalPublicView(packs,s,0).attackLifeReveals,[]);
  if(s.pending?.kind==='block'){
   assert.equal(legal(packs,s).some(a=>a.type==='chooseBlock'&&a.uid===defender.uid),false);
   s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
@@ -256,4 +266,40 @@ test('032 unblocked LIFE still resolves when four different Order names are abse
  assert.equal(s.players[0].front.find(c=>c?.uid===src.uid).ready,false);
  assert.equal(s.players[0].front.find(c=>c?.uid===cost.uid).ready,true);
  assertUniversalMatch(packs,s);
+});
+
+test('032 waits for the opposing 009 LIFE RAID and both nested effects; the same public card remains visible',()=>{
+ let s=fixture(['032','029','029','017','017','011','011','006','008','009','004','002']);
+ const src=sit(s,0,'032','front');src.stack=[take(s,0,'029')];
+ sit(s,0,'017','energy');sit(s,0,'011','energy');
+ const cost=sit(s,0,'006','front');cost.buffs=[{bp:3000,untilTurn:s.turn}];
+ const small=sit(s,0,'002','front');
+ const base=sit(s,1,'008','front');
+ for(const n of ['017','011','004','029'])sit(s,1,n,'energy');
+ const life=putLifeFirst(s,1,'009');
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=act(s,a=>a.type==='attack'&&a.uid===src.uid);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
+ assert.equal(s.pending.kind,'life-trigger');
+ s=act(s,a=>a.mode==='raid'&&a.baseUid===base.uid&&a.line==='front');
+ assert.equal(s.pending.kind,'raid-effect-order');
+ for(const mode of ['baseFirst','entryFirst']){
+  let next=act(s,a=>a.mode===mode);
+  let decisions=0;
+  while(next.pending&&next.pending.step!=='end-rest'){
+   assert.ok(decisions++<8);
+   const r=universalPublicView(packs,next,0).attackLifeReveals;
+   assert.equal(r.length,1);assert.equal(r[0].uid,life.uid);assert.equal(r[0].choice,'raid');
+   assert.equal(r[0].targetName,pack.cards[id('008')].name);
+   const a=(next.pending.player===1?legal(packs,next).find(a=>a.uid===cost.uid||a.uid===small.uid):null)||
+    legal(packs,next).find(a=>a.mode==='skip'||a.uid===null);
+   assert.ok(a,JSON.stringify(next.pending));next=dispatch(packs,next,a,{actor:next.pending.player});
+  }
+  assert.ok(decisions>=2);
+  assert.equal(next.pending?.player,0);
+  assert.equal(next.pending?.step,'end-rest');
+  assert.equal(universalPublicView(packs,next,0).attackLifeReveals[0].cardId,id('009'));
+  next=act(next,a=>a.uid===cost.uid);
+  assert.equal(next.players[0].front.find(c=>c?.uid===src.uid).ready,true);
+ }
 });

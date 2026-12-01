@@ -1,3 +1,4 @@
+import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // Experimental manual UNION ARENA V2 browser preview.
 // This entrypoint is intentionally NOT linked from the production index.html.
 // All game transitions pass through legalUniversalActions/dispatchUniversalAction.
@@ -38,7 +39,7 @@ import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveS
  SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261201gim2c';
+ universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261201attacklife';
 import {chooseUniversalAiAction} from './universal-v2/ai.mjs?v=20261125mill2';
 import {chooseProgressSafeAiAction,AI_ACTIONS_PER_FRAME,aiPolicyFor} from './universal-v2/ai-driver-safety.mjs?v=20261102learn1';
 import {AI_PLAYBACK_FAST_KEY,aiPlaybackDelayMs,shouldRenderAiStep} from './universal-v2/ai-playback-speed.mjs';
@@ -712,6 +713,10 @@ function pendingDialog(legal,view){
    s.pending.kind==='effect-deploy-self-active'?'點下面的角色，再點亮起的前線或能源格。它會以活動狀態登場。':
    placement.length?'先點卡圖選擇效果對象。若印刷允許兩種登場，再選普通進場或突襲進場。普通進場直接點格子；突襲進場先點底板，再點登場格子。':
    '請完成這個選擇後，對戰才會繼續。選牌只會顯示給目前的控制者。'}));
+ const summary=attackLifeSummary({el,cards:view.attackLifeReveals,seat:0,
+  definition:(side,id)=>printedCatalogue(side,id)||cardDef(side,id),imageSource:imgUrl,
+  openCard:showFieldSheet});
+ if(summary)dialog.append(summary);
  const milledShown=milledOutsideCards(app.packs,s);
  for(const card of milledShown)dialog.append(revealFocusSheet({...card,zone:'送出場外'}));
  if(source&&source.uid!==focusUid)dialog.append(revealFocusSheet(source));

@@ -1,3 +1,4 @@
+import {attackLifeSummary} from './attack-life-context-ui.mjs';
 // Presentation only. Online commands keep their server-issued action index.
 // New cards must not repeat a fixed UI mistake. See docs/v2-handoff/V2-do-not-regress.md.
 // Reuse the solo table's styles and desktop composition without importing a reducer.
@@ -208,6 +209,7 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
  onResign,onLeave,onCopy,definition,imageSource,openCard,onSelectZone}){
  const view=onlineBattleView(room);
  const desktop=isDesktopBattlefield();
+ const attackLife=room.view?.attackLifeReveals||[];
  const shell=el('div',{class:'v2-shell online-battle-shell'});
  const matchup=(room.you?.username||'你')+' vs '+(room.opponent?.username||'對手');
  const leave=el('button',{id:'exit-battle',type:'button',class:'battle-back',text:'〈 返回大廳',onClick:onLeave});
@@ -309,8 +311,8 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
  arena.append(playerArea(1),middle,playerArea(0),handArea);
  const hint=el('div',{class:'phaseAction'},el('p',{text:room.status==='finished'?'對局結束':room.yourTurn?
   view.phase==='setup'?'確認起手牌後，可保留或整手重抽一次。':'輪到你操作':'等待對手操作'}));
- if(publicCards.length){
-  const latest=publicCards[0];
+ if(attackLife.length||publicCards.length){
+  const latest=attackLife[0]||publicCards[0];
   const showPublic=()=>{
    closeOnlineCard();
    const overlay=el('div',{class:'overlay online-card-overlay'});
@@ -320,14 +322,16 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
     image(el,imageSource(card.owner===room.seat?0:1,card.cardId),card.name||card.cardId),
     el('strong',{text:card.name||card.cardId}),el('small',{text:card.label||card.trigger||'公開觸發'})));
    overlay.append(el('section',{class:'dialog panel online-public-dialog',role:'dialog','aria-modal':'true','aria-label':'公開的卡片'},
-    el('h2',{text:'雙方可見的公開卡片'}),el('button',{type:'button',text:'關閉',onClick:()=>overlay.remove()}),gallery));
+    el('h2',{text:'雙方可見的公開卡片'}),el('button',{type:'button',text:'關閉',onClick:()=>overlay.remove()}),
+    attackLifeSummary({el,cards:attackLife,seat:room.seat,definition,imageSource,openCard}),
+    attackLife.length&&publicCards.length?el('h3',{text:'其他最近公開的卡片'}):null,gallery));
    overlay.addEventListener('click',event=>{if(event.target===overlay)overlay.remove();});
    overlay.addEventListener('keydown',event=>{if(event.key==='Escape')overlay.remove();});shell.append(overlay);
    overlay.querySelector('button').focus({preventScroll:true});
   };
   const notice=el('button',{type:'button',class:'online-public-notice',onClick:showPublic},
    image(el,imageSource(latest.owner===room.seat?0:1,latest.cardId),latest.name||latest.cardId),
-   el('span',{text:'公開卡片 · '+(latest.name||latest.cardId)+'（'+publicCards.length+'）'}));
+   el('span',{text:(attackLife.length?'本次攻擊 LIFE · ':'公開卡片 · ')+(latest.name||latest.cardId)+'（'+(attackLife.length||publicCards.length)+'）'}));
   (desktop?hint:middle).append(notice);
  }
  arena.append(hint);
@@ -390,7 +394,7 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
     // This does not dismiss a mandatory choice; it opens the existing board-inspection mode.
     el('button',{type:'button',class:'online-effect-close','aria-label':'暫時查看場面與手牌',
      text:'×',onClick:onPause})),
-   el('div',{class:'online-effect-scroll'},actions,effectSource,lookedAt,...milledSheets),
+   el('div',{class:'online-effect-scroll'},attackLifeSummary({el,cards:attackLife,seat:room.seat,definition,imageSource,openCard}),actions,effectSource,lookedAt,...milledSheets),
    el('div',{class:'online-effect-bottom'},
     el('button',{type:'button',class:'online-effect-peek',text:'◉ 查看場面與手牌',onClick:onPause}),
     decisionFooter.childElementCount?decisionFooter:null));
