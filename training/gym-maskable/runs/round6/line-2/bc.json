@@ -1,0 +1,275 @@
+{
+  "line": 2,
+  "algo_seed": 194472,
+  "selected": {
+    "epoch": 15,
+    "history": [
+      {
+        "epoch": 1,
+        "train_cross_entropy": 0.949528,
+        "val_cross_entropy": 0.866222,
+        "val_choice_agreement": 0.5618,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 2,
+        "train_cross_entropy": 0.842045,
+        "val_cross_entropy": 0.833585,
+        "val_choice_agreement": 0.5713,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 3,
+        "train_cross_entropy": 0.801527,
+        "val_cross_entropy": 0.813256,
+        "val_choice_agreement": 0.5701,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 4,
+        "train_cross_entropy": 0.763194,
+        "val_cross_entropy": 0.794654,
+        "val_choice_agreement": 0.5843,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 5,
+        "train_cross_entropy": 0.728655,
+        "val_cross_entropy": 0.785264,
+        "val_choice_agreement": 0.5892,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 6,
+        "train_cross_entropy": 0.700371,
+        "val_cross_entropy": 0.783117,
+        "val_choice_agreement": 0.5924,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 7,
+        "train_cross_entropy": 0.671572,
+        "val_cross_entropy": 0.785233,
+        "val_choice_agreement": 0.6,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 8,
+        "train_cross_entropy": 0.646197,
+        "val_cross_entropy": 0.779525,
+        "val_choice_agreement": 0.6008,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 9,
+        "train_cross_entropy": 0.613029,
+        "val_cross_entropy": 0.783471,
+        "val_choice_agreement": 0.6018,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 10,
+        "train_cross_entropy": 0.584264,
+        "val_cross_entropy": 0.793405,
+        "val_choice_agreement": 0.5979,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 11,
+        "train_cross_entropy": 0.55305,
+        "val_cross_entropy": 0.798408,
+        "val_choice_agreement": 0.6044,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 12,
+        "train_cross_entropy": 0.525936,
+        "val_cross_entropy": 0.819235,
+        "val_choice_agreement": 0.5991,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 13,
+        "train_cross_entropy": 0.49564,
+        "val_cross_entropy": 0.82154,
+        "val_choice_agreement": 0.6032,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 14,
+        "train_cross_entropy": 0.464531,
+        "val_cross_entropy": 0.839635,
+        "val_choice_agreement": 0.6058,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 15,
+        "train_cross_entropy": 0.434029,
+        "val_cross_entropy": 0.860202,
+        "val_choice_agreement": 0.6079,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 16,
+        "train_cross_entropy": 0.40786,
+        "val_cross_entropy": 0.880434,
+        "val_choice_agreement": 0.6022,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 17,
+        "train_cross_entropy": 0.378921,
+        "val_cross_entropy": 0.906912,
+        "val_choice_agreement": 0.6046,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 18,
+        "train_cross_entropy": 0.353375,
+        "val_cross_entropy": 0.933677,
+        "val_choice_agreement": 0.5981,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 19,
+        "train_cross_entropy": 0.330867,
+        "val_cross_entropy": 0.96038,
+        "val_choice_agreement": 0.6038,
+        "val_forced_agreement": 1.0
+      },
+      {
+        "epoch": 20,
+        "train_cross_entropy": 0.306971,
+        "val_cross_entropy": 0.97439,
+        "val_choice_agreement": 0.6042,
+        "val_forced_agreement": 1.0
+      }
+    ],
+    "path": "training/gym-maskable/runs/round6/line-2/bc.zip",
+    "sha256": "29dfdc2a540c2e779d7011dabd2b32a3ba96b65dc58f78582c2b4ba4125bb139"
+  },
+  "validation": {
+    "cross_entropy": 0.860202,
+    "rates": {
+      "forced": {
+        "decisions": 1439,
+        "matches": 1439,
+        "agreement": 1.0
+      },
+      "choice": {
+        "decisions": 5078,
+        "matches": 3087,
+        "agreement": 0.6079
+      },
+      "early_energy_play": {
+        "decisions": 337,
+        "matches": 207,
+        "agreement": 0.6142
+      },
+      "keep_energy": {
+        "decisions": 350,
+        "matches": 294,
+        "agreement": 0.84
+      },
+      "move_when_legal": {
+        "decisions": 563,
+        "matches": 364,
+        "agreement": 0.6465
+      },
+      "voluntary_end": {
+        "decisions": 825,
+        "matches": 601,
+        "agreement": 0.7285
+      },
+      "raid": {
+        "decisions": 165,
+        "matches": 58,
+        "agreement": 0.3515
+      },
+      "event": {
+        "decisions": 95,
+        "matches": 23,
+        "agreement": 0.2421
+      },
+      "attack": {
+        "decisions": 714,
+        "matches": 447,
+        "agreement": 0.6261
+      },
+      "effect": {
+        "decisions": 257,
+        "matches": 162,
+        "agreement": 0.6304
+      },
+      "move_behavior": {
+        "move_legal": 563,
+        "teacher_moves": 213,
+        "student_moves": 180,
+        "teacher_kept_energy": 350,
+        "student_moved_when_teacher_kept": 56
+      }
+    }
+  },
+  "test": {
+    "cross_entropy": 0.892521,
+    "rates": {
+      "forced": {
+        "decisions": 1515,
+        "matches": 1515,
+        "agreement": 1.0
+      },
+      "choice": {
+        "decisions": 5369,
+        "matches": 3228,
+        "agreement": 0.6012
+      },
+      "early_energy_play": {
+        "decisions": 325,
+        "matches": 190,
+        "agreement": 0.5846
+      },
+      "keep_energy": {
+        "decisions": 422,
+        "matches": 349,
+        "agreement": 0.827
+      },
+      "move_when_legal": {
+        "decisions": 605,
+        "matches": 395,
+        "agreement": 0.6529
+      },
+      "voluntary_end": {
+        "decisions": 949,
+        "matches": 713,
+        "agreement": 0.7513
+      },
+      "raid": {
+        "decisions": 200,
+        "matches": 64,
+        "agreement": 0.32
+      },
+      "event": {
+        "decisions": 95,
+        "matches": 30,
+        "agreement": 0.3158
+      },
+      "attack": {
+        "decisions": 719,
+        "matches": 459,
+        "agreement": 0.6384
+      },
+      "effect": {
+        "decisions": 252,
+        "matches": 152,
+        "agreement": 0.6032
+      },
+      "move_behavior": {
+        "move_legal": 605,
+        "teacher_moves": 183,
+        "student_moves": 167,
+        "teacher_kept_energy": 422,
+        "student_moved_when_teacher_kept": 73
+      }
+    }
+  }
+}
