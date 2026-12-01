@@ -1,0 +1,241 @@
+"""One white-sword mirror. The learner is a seat in the JS engine.
+
+The Node process stays up for the episode. reset and step speak length-prefixed
+JSON. Opponent turns for a named policy run inside that process. A Python
+callable opponent is asked once per decision and must return a legal index.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import select
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+from gymnasium import spaces
+
+ROOT = Path(__file__).resolve().parents[4]
+SESSION = ROOT / "training" / "gym-maskable" / "session.mjs"
+NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
+
+
+def _decode_obs(payload: str) -> np.ndarray:
+    return np.frombuffer(base64.b64decode(payload), dtype=np.float32).copy()
+
+
+def _decode_mask(payload: str, width: int) -> np.ndarray:
+    raw = np.frombuffer(base64.b64decode(payload), dtype=np.uint8)
+    return raw[:width].astype(bool)
+
+
+class UnionArenaSingleDeckEnv(gym.Env):
+    """Learner seat defaults to 0. First player is a separate knob."""
+
+    metadata = {"render_modes": []}
+
+    def __init__(
+        self,
+        opponent="rule",
+        seat=0,
+        randomize_first=True,
+        max_steps=600,
+        timeout_s=10.0,
+        debug=False,
+    ):
+        if isinstance(opponent, str) and opponent not in NAMED:
+            raise ValueError("unknown opponent")
+        if seat not in (0, 1):
+            raise ValueError("seat must be 0 or 1")
+        self.opponent = opponent
+        self.seat = seat
+        self.randomize_first = randomize_first
+        self.max_steps = max_steps
+        self.timeout_s = timeout_s
+        self.debug = debug
+        self._done = False
+        self._mask = None
+        self._view = None
+        self.last_engine_ms = 0.0
+        self.last_bytes = 0
+        self.proc = subprocess.Popen(
+            ["node", str(SESSION), "--stdio"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            cwd=str(ROOT),
+            bufsize=0,
+        )
+        spec = self._rpc({"cmd": "spec"})
+        if not spec.get("ok"):
+            raise RuntimeError(spec.get("error") or "spec failed")
+        self.action_space = spaces.Discrete(int(spec["actionDim"]))
+        self.observation_space = spaces.Box(
+            low=-np.inf, high=np.inf, shape=(int(spec["obsDim"]),), dtype=np.float32
+        )
+        self._mask = np.zeros(self.action_space.n, dtype=bool)
+
+    def _read(self, size: int, timeout: float) -> bytes:
+        chunks = []
+        remaining = size
+        deadline = time.monotonic() + timeout
+        fd = self.proc.stdout.fileno()
+        while remaining:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                self._kill("timeout")
+                raise TimeoutError("engine timed out")
+            ready, _, _ = select.select([fd], [], [], left)
+            if not ready:
+                self._kill("timeout")
+                raise TimeoutError("engine timed out")
+            chunk = os.read(fd, remaining)
+            if not chunk:
+                err = self.proc.stderr.read().decode("utf-8", "replace")
+                raise RuntimeError("engine closed: " + err[-500:])
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b"".join(chunks)
+
+    def _rpc(self, payload: dict, timeout: float | None = None) -> dict:
+        if self.proc.poll() is not None:
+            raise RuntimeError("engine is not running")
+        body = json.dumps(payload).encode("utf-8")
+        self.proc.stdin.write(struct.pack(">I", len(body)) + body)
+        self.proc.stdin.flush()
+        limit = self.timeout_s if timeout is None else timeout
+        header = self._read(4, limit)
+        size = struct.unpack(">I", header)[0]
+        raw = self._read(size, limit)
+        self.last_bytes = 4 + len(body) + 4 + size
+        view = json.loads(raw)
+        self.last_engine_ms = float(view.get("engineMs") or 0.0)
+        if view.get("ok") is False and "obs" not in view:
+            raise RuntimeError(view.get("error") or "engine error")
+        return view
+
+    def _kill(self, reason: str) -> None:
+        if self.proc.poll() is None:
+            self.proc.kill()
+        self._done = True
+        self._view = {"endReason": reason, "fault": True, "winner": None, "status": "error",
+                      "actor": None, "steps": 0, "engineSteps": 0, "legalCount": 0, "error": reason}
+
+    def _remember(self, view: dict) -> None:
+        self._view = view
+        if "obs" in view:
+            obs = _decode_obs(view["obs"])
+            if obs.shape != self.observation_space.shape:
+                raise RuntimeError("observation width changed")
+            self._obs = obs
+        else:
+            self._obs = np.zeros(self.observation_space.shape, dtype=np.float32)
+        if "mask" in view:
+            self._mask = _decode_mask(view["mask"], self.action_space.n)
+        self._done = bool(view.get("endReason")) or view.get("status") != "playing"
+
+    def _advance_until_agent_turn(self, view: dict) -> dict:
+        guard = 0
+        while view.get("status") == "playing" and not view.get("endReason") and view.get("actor") != self.seat:
+            guard += 1
+            if guard > 800:
+                raise RuntimeError("opponent did not return the turn")
+            if isinstance(self.opponent, str):
+                return self._rpc({"cmd": "advance", "policy": self.opponent})
+            index = int(self.opponent(view))
+            view = self._rpc({"cmd": "step", "index": index})
+        return view
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        options = options or {}
+        if "match_seed" in options:
+            match_seed = int(options["match_seed"])
+        elif seed is not None:
+            match_seed = int(seed)
+        else:
+            match_seed = int(self.np_random.integers(0, 2**31 - 1))
+        if options.get("first") is not None:
+            first = int(options["first"])
+        elif self.randomize_first:
+            first = int(self.np_random.integers(0, 2))
+        else:
+            first = 0
+        seat = int(options.get("seat", self.seat))
+        self.seat = seat
+        policy_seed = int(options.get("policy_seed", (match_seed ^ 0xA5A5A5A5) & 0xFFFFFFFF))
+        self.policy_seed = policy_seed
+        self.match_seed = match_seed
+        self.first = first
+        named = isinstance(self.opponent, str)
+        view = self._rpc({
+            "cmd": "reset", "seed": match_seed, "first": first, "seat": seat,
+            "policySeed": policy_seed, "maxSteps": self.max_steps, "debug": self.debug,
+            "advance": named, "policy": self.opponent if named else "rule",
+        })
+        if not named:
+            view = self._advance_until_agent_turn(view)
+        self._remember(view)
+        return self._obs.copy(), self._info()
+
+    def step(self, action):
+        if self._done:
+            raise RuntimeError("step called after the episode ended")
+        index = int(action)
+        named = isinstance(self.opponent, str)
+        if named:
+            view = self._rpc({"cmd": "turn", "index": index, "policy": self.opponent})
+        else:
+            view = self._rpc({"cmd": "step", "index": index})
+            if not view.get("endReason"):
+                view = self._advance_until_agent_turn(view)
+        self._remember(view)
+        return self._obs.copy(), self._reward(), self._terminated(), self._truncated(), self._info()
+
+    def action_masks(self) -> np.ndarray:
+        return self._mask.copy()
+
+    def _reward(self) -> float:
+        view = self._view or {}
+        if view.get("endReason") != "normal":
+            return 0.0
+        return 1.0 if view.get("winner") == self.seat else -1.0
+
+    def _terminated(self) -> bool:
+        return (self._view or {}).get("endReason") == "normal"
+
+    def _truncated(self) -> bool:
+        reason = (self._view or {}).get("endReason")
+        return reason in ("step_cap", "repeated_position", "engine_error", "timeout", "illegal")
+
+    def _info(self) -> dict:
+        view = self._view or {}
+        info = {
+            "end_reason": view.get("endReason"),
+            "fault": bool(view.get("fault")),
+            "winner": view.get("winner"),
+            "actor": view.get("actor"),
+            "first": self.first,
+            "seat": self.seat,
+            "match_seed": self.match_seed,
+            "steps": view.get("steps"),
+            "engine_steps": view.get("engineSteps"),
+            "legal_count": view.get("legalCount"),
+            "engine_ms": self.last_engine_ms,
+            "wire_bytes": self.last_bytes,
+        }
+        if self.debug and view.get("digest"):
+            info["digest"] = view["digest"]
+        if view.get("error"):
+            info["error"] = view["error"]
+        return info
+
+    def close(self):
+        if self.proc.poll() is None:
+            self.proc.kill()
+            self.proc.wait(timeout=5)
