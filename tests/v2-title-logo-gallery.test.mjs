@@ -10,9 +10,9 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const RECOVERED_LOGOS={
  mcr:{image:'https://upload.wikimedia.org/wikipedia/commons/3/3e/Super_Dimension_Fortress_Macross_logo.webp',source:'https://commons.wikimedia.org/wiki/File:Super_Dimension_Fortress_Macross_logo.webp'},
  toriko:{image:'https://king-cr.jp/special/toriko/images/logo.png',source:'https://king-cr.jp/special/toriko/'},
- dgm:{image:'https://static.wikia.nocookie.net/dgrayman/images/3/38/D.Gray-man_Logo.PNG/revision/latest/scale-to-width-down/1200?cb=20190802093122',source:'https://dgrayman.fandom.com/wiki/D.Gray-man_(Manga)'}
+ dgm:{image:'https://static.wikia.nocookie.net/dgrayman/images/3/38/D.Gray-man_Logo.PNG/revision/latest/scale-to-width-down/1200?cb=20190802093122',source:'https://dgrayman.fandom.com/wiki/D.Gray-man_(Manga)'},
+ gim:{image:'https://upload.wikimedia.org/wikipedia/commons/1/1a/THE_IDOLM%40STER_Gakuen_Logo.png',source:'https://commons.wikimedia.org/wiki/File:THE_IDOLM@STER_Gakuen_Logo.png'}
 };
-
 const build=()=>renderVisualDeckBuilder({
  titles:TITLES.map(title=>({id:title.id,label:title.label,cards:[
   {id:title.id+'-sample',image:'assets/cards/example-card.png',name:'代表卡',type:'character',energy:0}

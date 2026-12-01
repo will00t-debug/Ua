@@ -154,6 +154,13 @@ export const TITLE_LOGOS=Object.freeze({
   source:'https://commons.wikimedia.org/wiki/File:Monogatari_Series_Text_Logo_Full.svg',
   credit:'Aniplex',
   license:'PD text logo'
+ }),
+ gim:Object.freeze({
+  image:'https://upload.wikimedia.org/wikipedia/commons/1/1a/THE_IDOLM%40STER_Gakuen_Logo.png',
+  label:'學園偶像大師',
+  source:'https://commons.wikimedia.org/wiki/File:THE_IDOLM@STER_Gakuen_Logo.png',
+  credit:'Bandai Namco Entertainment',
+  license:'PD text logo'
  })
 });
 export const titleLogo=id=>Object.hasOwn(TITLE_LOGOS,id)?TITLE_LOGOS[id]:null;
