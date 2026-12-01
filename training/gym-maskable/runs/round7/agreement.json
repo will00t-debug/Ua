@@ -1,0 +1,4351 @@
+{
+  "seeds": [
+    530000,
+    530001
+  ],
+  "architecture": {
+    "actor": "4982 to 64, tanh, 64, tanh, linear 3815",
+    "parameters": 894184,
+    "actor_parameters": 571047,
+    "sharing": "The action layer has one independent row of 64 weights for each of the 3815 indexes. A card in a different hand slot, line, or cell is a different output. Nothing in the layer ties those rows together."
+  },
+  "teacher": {
+    "decisions": 2100,
+    "choice_agreement": 0.5718,
+    "choice": 1518,
+    "choice_match": 868,
+    "forced_agreement": 1.0,
+    "forced": 582,
+    "opening_choice_agreement": 0.5754,
+    "opening_choice": 285,
+    "later_choice_agreement": 0.571,
+    "later_choice": 1233,
+    "labels": {
+      "agree": 1450,
+      "equivalent": 0,
+      "end_vs_continue": 141,
+      "different_type": 45,
+      "different_card": 328,
+      "different_line": 26,
+      "different_target": 25,
+      "other": 85
+    },
+    "same_card_other_hand": 27,
+    "examples": {
+      "agree": [
+        {
+          "seed": 530001,
+          "own_turns": 0,
+          "student": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 0,
+          "student": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 0,
+          "student": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "equivalent": [],
+      "end_vs_continue": [
+        {
+          "seed": 530001,
+          "own_turns": 1,
+          "student": {
+            "type": "next",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "extraDraw",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 1,
+          "student": {
+            "type": "next",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "extraDraw",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 5,
+          "student": {
+            "type": "extraDraw",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "next",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_type": [
+        {
+          "seed": 530001,
+          "own_turns": 6,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "get",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "skip",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 6,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "get",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "skip",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "skip",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "get",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_card": [
+        {
+          "seed": 530001,
+          "own_turns": 1,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-067",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-069",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 2,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-3-008",
+            "handSlot": 9,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-069",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 2,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-4-070",
+            "handSlot": 9,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-1-072",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_line": [
+        {
+          "seed": 530001,
+          "own_turns": 4,
+          "student": {
+            "type": "play",
+            "mode": "",
+            "line": "energy",
+            "slot": 1,
+            "cardId": "BLC-4-070",
+            "handSlot": 5,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "play",
+            "mode": "",
+            "line": "front",
+            "slot": 0,
+            "cardId": "BLC-4-070",
+            "handSlot": 5,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "play",
+            "mode": "",
+            "line": "energy",
+            "slot": 2,
+            "cardId": "BLC-2-067",
+            "handSlot": 0,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "play",
+            "mode": "",
+            "line": "front",
+            "slot": 0,
+            "cardId": "BLC-2-067",
+            "handSlot": 1,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 8,
+          "student": {
+            "type": "raid",
+            "mode": "",
+            "line": "energy",
+            "slot": 3,
+            "cardId": "BLC-1-085",
+            "handSlot": 5,
+            "baseId": "BLC-3-009",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 3,
+            "cardId": "BLC-1-085",
+            "handSlot": 5,
+            "baseId": "BLC-1-083",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_target": [
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 0,
+            "cardId": "BLC-1-085",
+            "handSlot": 1,
+            "baseId": "BLC-1-083",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 3,
+            "cardId": "BLC-1-085",
+            "handSlot": 1,
+            "baseId": "BLC-2-069",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "color",
+            "line": "energy",
+            "slot": 2,
+            "cardId": "BLC-1-072",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "color",
+            "line": "energy",
+            "slot": 1,
+            "cardId": "BLC-1-072",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 3,
+            "cardId": "BLC-1-085",
+            "handSlot": 3,
+            "baseId": "BLC-3-009",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 1,
+            "cardId": "BLC-1-085",
+            "handSlot": 3,
+            "baseId": "BLC-2-069",
+            "targetId": ""
+          }
+        }
+      ],
+      "other": [
+        {
+          "seed": 530001,
+          "own_turns": 3,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-3-008",
+            "handSlot": 8,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-3-008",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 5,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "special",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "special",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 6,
+          "student": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 0,
+            "cardId": "BLC-1-085",
+            "handSlot": 4,
+            "baseId": "BLC-1-083",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 0,
+            "cardId": "BLC-1-085",
+            "handSlot": 5,
+            "baseId": "BLC-1-083",
+            "targetId": ""
+          }
+        }
+      ]
+    }
+  },
+  "autonomous": {
+    "decisions": 1757,
+    "choice_agreement": 0.5583,
+    "choice": 1184,
+    "choice_match": 661,
+    "forced_agreement": 1.0,
+    "forced": 573,
+    "opening_choice_agreement": 0.5646,
+    "opening_choice": 271,
+    "later_choice_agreement": 0.5564,
+    "later_choice": 913,
+    "labels": {
+      "agree": 1234,
+      "equivalent": 0,
+      "end_vs_continue": 127,
+      "different_type": 54,
+      "different_card": 243,
+      "different_line": 15,
+      "different_target": 12,
+      "other": 72
+    },
+    "same_card_other_hand": 30,
+    "examples": {
+      "agree": [
+        {
+          "seed": 530001,
+          "own_turns": 0,
+          "student": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 0,
+          "student": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 0,
+          "student": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "openingMulligan",
+            "mode": "redraw",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "equivalent": [],
+      "end_vs_continue": [
+        {
+          "seed": 530001,
+          "own_turns": 1,
+          "student": {
+            "type": "next",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "extraDraw",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 1,
+          "student": {
+            "type": "next",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "extraDraw",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 2,
+          "student": {
+            "type": "next",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "extraDraw",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_type": [
+        {
+          "seed": 530001,
+          "own_turns": 6,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "get",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "skip",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 6,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "get",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "skip",
+            "line": "",
+            "slot": null,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 0,
+            "cardId": "BLC-1-085",
+            "handSlot": 4,
+            "baseId": "BLC-2-069",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "event",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-073",
+            "handSlot": 1,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_card": [
+        {
+          "seed": 530001,
+          "own_turns": 2,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-067",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-069",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 2,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-4-070",
+            "handSlot": 9,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-1-072",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 2,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-4-060",
+            "handSlot": 8,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-1-072",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_line": [
+        {
+          "seed": 530001,
+          "own_turns": 6,
+          "student": {
+            "type": "play",
+            "mode": "",
+            "line": "energy",
+            "slot": 1,
+            "cardId": "BLC-2-069",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "play",
+            "mode": "",
+            "line": "front",
+            "slot": 0,
+            "cardId": "BLC-2-069",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "play",
+            "mode": "",
+            "line": "energy",
+            "slot": 2,
+            "cardId": "BLC-1-072",
+            "handSlot": 10,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "play",
+            "mode": "",
+            "line": "front",
+            "slot": 0,
+            "cardId": "BLC-1-072",
+            "handSlot": 4,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "color",
+            "line": "front",
+            "slot": 3,
+            "cardId": "BLC-1-072",
+            "handSlot": 6,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "color",
+            "line": "energy",
+            "slot": 3,
+            "cardId": "BLC-1-072",
+            "handSlot": 6,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ],
+      "different_target": [
+        {
+          "seed": 530001,
+          "own_turns": 7,
+          "student": {
+            "type": "chooseTrigger",
+            "mode": "raid",
+            "line": "front",
+            "slot": 2,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "BLC-3-009",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseTrigger",
+            "mode": "raid",
+            "line": "front",
+            "slot": 2,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "BLC-2-069",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 8,
+          "student": {
+            "type": "chooseLineSlot",
+            "mode": "",
+            "line": "",
+            "slot": 0,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseLineSlot",
+            "mode": "",
+            "line": "",
+            "slot": 1,
+            "cardId": "",
+            "handSlot": null,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530000,
+          "own_turns": 3,
+          "student": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 1,
+            "cardId": "BLC-1-085",
+            "handSlot": 5,
+            "baseId": "BLC-2-069",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "raid",
+            "mode": "",
+            "line": "",
+            "slot": 0,
+            "cardId": "BLC-1-085",
+            "handSlot": 5,
+            "baseId": "BLC-2-069",
+            "targetId": ""
+          }
+        }
+      ],
+      "other": [
+        {
+          "seed": 530001,
+          "own_turns": 3,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-069",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-2-069",
+            "handSlot": 3,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 3,
+          "student": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-1-072",
+            "handSlot": 8,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "chooseHandLimit",
+            "mode": "",
+            "line": "",
+            "slot": null,
+            "cardId": "BLC-1-072",
+            "handSlot": 7,
+            "baseId": "",
+            "targetId": ""
+          }
+        },
+        {
+          "seed": 530001,
+          "own_turns": 4,
+          "student": {
+            "type": "play",
+            "mode": "",
+            "line": "energy",
+            "slot": 2,
+            "cardId": "BLC-1-072",
+            "handSlot": 4,
+            "baseId": "",
+            "targetId": ""
+          },
+          "teacher": {
+            "type": "play",
+            "mode": "",
+            "line": "energy",
+            "slot": 2,
+            "cardId": "BLC-1-072",
+            "handSlot": 6,
+            "baseId": "",
+            "targetId": ""
+          }
+        }
+      ]
+    }
+  },
+  "choice_agreement_drop": 0.0135,
+  "drop_threshold": 0.1,
+  "agreement_dropped": false,
+  "lines": {
+    "1": {
+      "teacher": {
+        "decisions": 700,
+        "choice_agreement": 0.5771,
+        "choice": 506,
+        "choice_match": 292,
+        "forced_agreement": 1.0,
+        "forced": 194,
+        "opening_choice_agreement": 0.5684,
+        "opening_choice": 95,
+        "later_choice_agreement": 0.5791,
+        "later_choice": 411,
+        "labels": {
+          "agree": 486,
+          "equivalent": 0,
+          "end_vs_continue": 45,
+          "different_type": 13,
+          "different_card": 111,
+          "different_line": 9,
+          "different_target": 10,
+          "other": 26
+        },
+        "same_card_other_hand": 9,
+        "examples": {
+          "agree": [
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "equivalent": [],
+          "end_vs_continue": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 5,
+              "student": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_type": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_card": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-067",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-3-008",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_line": [
+            {
+              "seed": 530001,
+              "own_turns": 4,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-4-070",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-4-070",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-2-067",
+                "handSlot": 0,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-2-067",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 8,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-1-085",
+                "handSlot": 5,
+                "baseId": "BLC-3-009",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 3,
+                "cardId": "BLC-1-085",
+                "handSlot": 5,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_target": [
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 3,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 3,
+                "cardId": "BLC-1-085",
+                "handSlot": 3,
+                "baseId": "BLC-3-009",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 1,
+                "cardId": "BLC-1-085",
+                "handSlot": 3,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            }
+          ],
+          "other": [
+            {
+              "seed": 530001,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-3-008",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-3-008",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 5,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "special",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "special",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 4,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 5,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              }
+            }
+          ]
+        }
+      },
+      "autonomous": {
+        "decisions": 583,
+        "choice_agreement": 0.5606,
+        "choice": 396,
+        "choice_match": 222,
+        "forced_agreement": 1.0,
+        "forced": 187,
+        "opening_choice_agreement": 0.5455,
+        "opening_choice": 88,
+        "later_choice_agreement": 0.5649,
+        "later_choice": 308,
+        "labels": {
+          "agree": 409,
+          "equivalent": 0,
+          "end_vs_continue": 37,
+          "different_type": 15,
+          "different_card": 88,
+          "different_line": 5,
+          "different_target": 6,
+          "other": 23
+        },
+        "same_card_other_hand": 9,
+        "examples": {
+          "agree": [
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "equivalent": [],
+          "end_vs_continue": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_type": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 4,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "event",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-073",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_card": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-067",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-060",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_line": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 10,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-1-072",
+                "handSlot": 4,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "front",
+                "slot": 3,
+                "cardId": "BLC-1-072",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-1-072",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_target": [
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "raid",
+                "line": "front",
+                "slot": 2,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "BLC-3-009",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "raid",
+                "line": "front",
+                "slot": 2,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 8,
+              "student": {
+                "type": "chooseLineSlot",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseLineSlot",
+                "mode": "",
+                "line": "",
+                "slot": 1,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 3,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 1,
+                "cardId": "BLC-1-085",
+                "handSlot": 5,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 5,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            }
+          ],
+          "other": [
+            {
+              "seed": 530001,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 4,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 4,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "2": {
+      "teacher": {
+        "decisions": 700,
+        "choice_agreement": 0.5751,
+        "choice": 506,
+        "choice_match": 291,
+        "forced_agreement": 1.0,
+        "forced": 194,
+        "opening_choice_agreement": 0.5895,
+        "opening_choice": 95,
+        "later_choice_agreement": 0.5718,
+        "later_choice": 411,
+        "labels": {
+          "agree": 485,
+          "equivalent": 0,
+          "end_vs_continue": 49,
+          "different_type": 16,
+          "different_card": 108,
+          "different_line": 5,
+          "different_target": 8,
+          "other": 29
+        },
+        "same_card_other_hand": 8,
+        "examples": {
+          "agree": [
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "equivalent": [],
+          "end_vs_continue": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_type": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_card": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-060",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-3-008",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_line": [
+            {
+              "seed": 530001,
+              "own_turns": 4,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-4-070",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-4-070",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 3,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 0,
+                "cardId": "BLC-1-083",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 3,
+                "cardId": "BLC-1-083",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 5,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-3-009",
+                "handSlot": 4,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-3-009",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_target": [
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 3,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "raid",
+                "line": "front",
+                "slot": 2,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "raid",
+                "line": "front",
+                "slot": 0,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            }
+          ],
+          "other": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-3-008",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-3-008",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 5,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "special",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "special",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ]
+        }
+      },
+      "autonomous": {
+        "decisions": 577,
+        "choice_agreement": 0.5781,
+        "choice": 384,
+        "choice_match": 222,
+        "forced_agreement": 1.0,
+        "forced": 193,
+        "opening_choice_agreement": 0.6,
+        "opening_choice": 95,
+        "later_choice_agreement": 0.5709,
+        "later_choice": 289,
+        "labels": {
+          "agree": 415,
+          "equivalent": 0,
+          "end_vs_continue": 45,
+          "different_type": 19,
+          "different_card": 66,
+          "different_line": 4,
+          "different_target": 2,
+          "other": 26
+        },
+        "same_card_other_hand": 12,
+        "examples": {
+          "agree": [
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "equivalent": [],
+          "end_vs_continue": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_type": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 1,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-3-008",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_card": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-060",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-070",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-073",
+                "handSlot": 4,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_line": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "front",
+                "slot": 1,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-3-009",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-3-009",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 2,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-2-069",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-2-069",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_target": [
+            {
+              "seed": 530000,
+              "own_turns": 4,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 1,
+                "cardId": "BLC-2-067",
+                "handSlot": 5,
+                "baseId": "BLC-3-008",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-2-067",
+                "handSlot": 5,
+                "baseId": "BLC-3-008",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 8,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-3-009",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 0,
+                "cardId": "BLC-3-009",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "other": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 4,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 4,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ]
+        }
+      }
+    },
+    "3": {
+      "teacher": {
+        "decisions": 700,
+        "choice_agreement": 0.5632,
+        "choice": 506,
+        "choice_match": 285,
+        "forced_agreement": 1.0,
+        "forced": 194,
+        "opening_choice_agreement": 0.5684,
+        "opening_choice": 95,
+        "later_choice_agreement": 0.562,
+        "later_choice": 411,
+        "labels": {
+          "agree": 479,
+          "equivalent": 0,
+          "end_vs_continue": 47,
+          "different_type": 16,
+          "different_card": 109,
+          "different_line": 12,
+          "different_target": 7,
+          "other": 30
+        },
+        "same_card_other_hand": 10,
+        "examples": {
+          "agree": [
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "equivalent": [],
+          "end_vs_continue": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_type": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 9,
+              "student": {
+                "type": "event",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-073",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 1,
+                "cardId": "BLC-2-067",
+                "handSlot": 7,
+                "baseId": "BLC-3-008",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_card": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 6,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-060",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_line": [
+            {
+              "seed": 530001,
+              "own_turns": 4,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-4-070",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-4-070",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-2-067",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-2-067",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-3-008",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 1,
+                "cardId": "BLC-3-008",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_target": [
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 0,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "raid",
+                "mode": "",
+                "line": "",
+                "slot": 3,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530000,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "raid",
+                "line": "front",
+                "slot": 2,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "BLC-1-083",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "raid",
+                "line": "front",
+                "slot": 0,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "BLC-2-069",
+                "targetId": ""
+              }
+            }
+          ],
+          "other": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ]
+        }
+      },
+      "autonomous": {
+        "decisions": 597,
+        "choice_agreement": 0.5371,
+        "choice": 404,
+        "choice_match": 217,
+        "forced_agreement": 1.0,
+        "forced": 193,
+        "opening_choice_agreement": 0.5455,
+        "opening_choice": 88,
+        "later_choice_agreement": 0.5348,
+        "later_choice": 316,
+        "labels": {
+          "agree": 410,
+          "equivalent": 0,
+          "end_vs_continue": 45,
+          "different_type": 20,
+          "different_card": 89,
+          "different_line": 6,
+          "different_target": 4,
+          "other": 23
+        },
+        "same_card_other_hand": 9,
+        "examples": {
+          "agree": [
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 0,
+              "student": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "openingMulligan",
+                "mode": "redraw",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "equivalent": [],
+          "end_vs_continue": [
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 1,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "next",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "extraDraw",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_type": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "get",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "skip",
+                "line": "",
+                "slot": null,
+                "cardId": "",
+                "handSlot": null,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 0,
+                "cardId": "BLC-4-066",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "event",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-073",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_card": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-070",
+                "handSlot": 9,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-4-060",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-072",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-1-085",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-073",
+                "handSlot": 4,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_line": [
+            {
+              "seed": 530001,
+              "own_turns": 5,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-4-070",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-4-070",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 1,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 3,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "front",
+                "slot": 0,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "different_target": [
+            {
+              "seed": 530001,
+              "own_turns": 6,
+              "student": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "front",
+                "slot": 1,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseTrigger",
+                "mode": "color",
+                "line": "front",
+                "slot": 3,
+                "cardId": "BLC-2-069",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 0,
+                "cardId": "BLC-1-072",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 2,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 7,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-2-067",
+                "handSlot": 0,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 0,
+                "cardId": "BLC-2-067",
+                "handSlot": 0,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ],
+          "other": [
+            {
+              "seed": 530001,
+              "own_turns": 2,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 8,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 3,
+              "student": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 1,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "chooseHandLimit",
+                "mode": "",
+                "line": "",
+                "slot": null,
+                "cardId": "BLC-2-069",
+                "handSlot": 7,
+                "baseId": "",
+                "targetId": ""
+              }
+            },
+            {
+              "seed": 530001,
+              "own_turns": 4,
+              "student": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 3,
+                "baseId": "",
+                "targetId": ""
+              },
+              "teacher": {
+                "type": "play",
+                "mode": "",
+                "line": "energy",
+                "slot": 2,
+                "cardId": "BLC-1-072",
+                "handSlot": 5,
+                "baseId": "",
+                "targetId": ""
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
