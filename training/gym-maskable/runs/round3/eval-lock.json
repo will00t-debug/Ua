@@ -1,0 +1,19 @@
+{
+  "n_seeds": 32,
+  "seed_start": 280000,
+  "parallel_envs": 4,
+  "budget_minutes": 40,
+  "projected_32_minutes": 27.09,
+  "projected_64_minutes": 54.18,
+  "probe_games": 16,
+  "probe_wall_s": 13.546,
+  "probe_seeds": [
+    279900,
+    279901,
+    279902,
+    279903
+  ],
+  "probe_opponent": "frozen-a",
+  "reason": "The evaluation budget was locked at 40 minutes before any win rate was read. Sixty-four seeds project to 54 minutes and miss that budget. Thirty-two seeds project to 27 minutes.",
+  "locked_before_results": true
+}

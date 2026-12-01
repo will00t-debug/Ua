@@ -1,5 +1,6 @@
 """Bridge tests. Seeds start at 194120, outside the earlier research blocks."""
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -129,6 +130,40 @@ def test_maskable_ppo_can_read_the_mask():
     env.close()
 
 
+def test_engine_total_counts_the_whole_episode():
+    from gym_union_arena.monitor import DecisionTally
+
+    env = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, max_steps=24)
+    env.reset(options={"match_seed": 194700, "first": 0, "seat": 0, "policy_seed": 3})
+    tally = DecisionTally()
+    seen = False
+    for _ in range(12):
+        action = int(np.flatnonzero(env.action_masks())[0])
+        _obs, _reward, terminated, truncated, info = env.step(action)
+        opportunity = info.get("opportunity") or {}
+        text = json.dumps(opportunity)
+        assert "0-" not in text and "1-" not in text
+        assert info["engine_total"] == info["steps"]
+        assert info["engine_total"] >= info["engine_steps"]
+        choice = info.get("learner_choice") or ""
+        assert choice in (opportunity.get("types") or {})
+        tally.add(info)
+        if opportunity.get("types"):
+            seen = True
+        if terminated or truncated:
+            break
+    assert seen
+    snap = tally.snapshot()
+    assert snap["missing_opportunity"] == 0
+    assert snap["learner_decisions"] == sum(row["chosen"] for row in snap["by_type"].values())
+    for row in snap["by_type"].values():
+        assert row["chosen"] <= row["opportunities"]
+    assert info["engine_total"] >= 24 or info["end_reason"] == "normal"
+    if info["end_reason"] == "step_cap":
+        assert info["engine_total"] >= 24
+    env.close()
+
+
 if __name__ == "__main__":
     test_reset_matches_width_and_mask()
     test_same_seed_replays_and_seats_differ()
@@ -137,4 +172,5 @@ if __name__ == "__main__":
     test_named_opponents_act_legally_once()
     test_two_envs_do_not_share_a_process()
     test_maskable_ppo_can_read_the_mask()
+    test_engine_total_counts_the_whole_episode()
     print("python tests passed")
