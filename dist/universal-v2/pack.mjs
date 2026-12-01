@@ -5,7 +5,7 @@ import {SHARED_PRINT_NEXT_OPS,verifySharedPrintNextOp,assertSharedPrintNextPlace
 import {SHARED_PRINT_LAST_OPS,verifySharedPrintLastOp,assertSharedPrintLastPlacement,sharedPrintLastMain,validateSharedPrintLastCard} from './shared-print-last.mjs';
 import {SHARED_PRINT_VOL2_OPS,verifySharedPrintVol2Op,sharedPrintVol2Main,validateSharedPrintVol2Card} from './shared-print-vol2.mjs';
 import {MCR_FINISH_OPS,verifyMcrFinishOp,mcrFinishMain,validateMcrFinishCard} from './mcr-finish.mjs?v=20261125mcr12';
-import {GIM_FINISH_OPS,verifyGimFinishOp,gimFinishMain,validateGimFinishCard} from './gim-finish.mjs';
+import {GIM_FINISH_OPS,verifyGimFinishOp,gimFinishMain,validateGimFinishCard} from './gim-finish.mjs?v=20261201gim2';
 // UNION ARENA Universal Rules v2 (experimental; NOT used by Production matches).
 import {expandAbilityTemplates} from './ability-templates.mjs';
 import {validateCompletedMoveCondition} from './zone-move-events.mjs';

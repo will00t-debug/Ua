@@ -16,7 +16,10 @@ test('six-title production editor cannot load old battle engine or old app scrip
   assert.doesNotMatch(code,new RegExp("from ['\"][^'\"]*"+dependency.replace('.','\\.')+"['\"]"));
  assert.match(read('../vercel.json'),/online\.html/);
  assert.equal(TITLES.length,22);
- assert.equal(TITLES.find(t=>t.id==='gim').cards.length,80);
+ const gimCards=TITLES.find(t=>t.id==='gim').cards;
+ assert.equal(gimCards.filter(card=>card.id.startsWith('GIM-1-')).length,80);
+ assert.equal(gimCards.filter(card=>card.id.startsWith('GIM-2-')).length,70);
+ assert.equal(gimCards.length,150);
  assert.equal(TITLES.find(t=>t.id==='gim').playable,true);
  assert.equal(TITLES.find(t=>t.id==='gim').label,'學園偶像大師');
  assert.equal(TITLES.find(t=>t.id==='dgm').cards.length,80);
