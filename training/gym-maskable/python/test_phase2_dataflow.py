@@ -258,15 +258,24 @@ def test_fault_record_keeps_hidden_cards_out_of_the_summary():
             "effectQueue": [],
             "rng": 17,
             "policyRng": 9,
-            "players": [{"deck": [{"uid": "1-36", "cardId": "UA08BT/BLC-1-085"}]}],
+            "program": "unrecorded",
+            "packVersion": "v2-bleach-port-20261015",
+            "before": {
+                "version": "ua-v2.0",
+                "packVersion": "v2-bleach-port-20261015",
+                "rng": 17,
+                "players": [{"deck": [{"uid": "1-36", "cardId": "UA08BT/BLC-1-085"}]}],
+            },
         },
     }
-    record = build_fault_record(view, "engine_error", view["error"], {})
-    assert record["program"] == "unrecorded"
+    record = build_fault_record(view, "engine_error", view["error"], {"program": "abc"})
+    assert record["program"] == "abc"
+    assert record["debug"]["program"] == "abc"
     assert record["engine_version"] == "ua-v2.0"
     assert record["debug"]["action"]["key"] == "1-36:entry:12"
     assert record["debug"]["rng"] == 17
-    assert record["debug"]["players"][0]["deck"][0]["uid"] == "1-36"
+    assert record["debug"]["before"]["players"][0]["deck"][0]["uid"] == "1-36"
+    assert record["debug"]["packVersion"] == "v2-bleach-port-20261015"
     assert "obs" not in record
     summary = json.dumps({key: value for key, value in record.items() if key != "debug"})
     assert "1-36" not in summary

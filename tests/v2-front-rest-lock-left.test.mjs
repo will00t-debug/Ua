@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createBleachV2Pack} from '../dist/universal-v2/bleach-pack.mjs';
 import {UNIVERSAL_V2_VERSION,newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- assertUniversalMatch} from '../dist/universal-v2/engine.mjs';
+ assertUniversalMatch,freezeUniversalMatch} from '../dist/universal-v2/engine.mjs';
 import {summarizeDesignatedDecks,designatedPlayableCounts}
  from '../dist/universal-v2/bleach-designated-decks.mjs';
 import {GymSession} from '../training/gym-maskable/session.mjs';
@@ -125,22 +125,62 @@ test('declining the removed BLC-1-085 lock leaves the other life entry',()=>{
  assert.equal(s.pending.sourceUid,opened.handCard.uid);
 });
 
+function replay(state,action){
+ const saved=JSON.stringify(freezeUniversalMatch(state));
+ const restored=JSON.parse(saved);
+ assert.equal(assertUniversalMatch(packs,restored),true);
+ assert.deepEqual(legalUniversalActions(packs,restored),legalUniversalActions(packs,state));
+ const actor=actorOf(state);
+ const left=dispatchUniversalAction(packs,state,action,{actor});
+ const right=dispatchUniversalAction(packs,restored,action,{actor});
+ assert.equal(assertUniversalMatch(packs,left),true);
+ assert.equal(assertUniversalMatch(packs,right),true);
+ assert.deepEqual(freezeUniversalMatch(left),freezeUniversalMatch(right));
+ return right;
+}
+
+test('an opening keep matches after the pre-action state is reloaded',()=>{
+ const state=newUniversalMatch(packs,{decks:[counts,counts],first:0,seed:9001,openingMulligan:true});
+ const action=legalUniversalActions(packs,state).find(a=>a.type==='openingMulligan'&&a.mode==='keep');
+ const next=replay(state,action);
+ assert.equal(next.pending.kind,'opening-mulligan');
+ assert.equal(next.pending.player,1);
+ assert.equal(next.packVersion,'v2-bleach-port-20261015');
+ assert.deepEqual(next.packVersions,['v2-bleach-port-20261015','v2-bleach-port-20261015']);
+});
+
+test('the removed Hitsugaya choice matches after the pre-action state is reloaded',()=>{
+ const opened=removedSourceWindow();
+ const action=legalUniversalActions(packs,opened.s).find(a=>a.type==='chooseLifeEffect'&&a.key===opened.buried.key);
+ const next=replay(opened.s,action);
+ assert.equal(next.pending.kind,'effect-rest-lock');
+ assert.equal(next.pending.choices.includes(opened.attacker),true);
+ assert.equal(zoneOf(next,1,opened.raidLife.uid),'removed');
+ assert.equal(next.version,UNIVERSAL_V2_VERSION);
+ assert.equal(next.packVersion,'v2-bleach-port-20261015');
+});
+
 test('a fault snapshot is separate from the model observation',()=>{
  const session=new GymSession();
  const opened=session.reset({seed:1,first:0,seat:0,policySeed:2,maxSteps:4,debug:false});
  assert.equal(opened.debug,undefined);
  assert.equal(typeof opened.obs,'string');
- session.attemptedAction={type:'chooseLifeEffect',key:'1-4:entry:1'};
- session.fail(new Error('Unproven front rest lock'));
+ const before=freezeUniversalMatch(session.state);
+ session.applyAction({type:'chooseLifeEffect',key:'1-4:entry:1'},session.actor());
  const view=session.view(1);
  assert.equal(view.obs,undefined);
  assert.equal(view.debug.engineVersion,'ua-v2.0');
  assert.equal(view.debug.engineBehavior,'front-rest-lock-any-zone');
+ assert.equal(view.debug.packVersion,before.packVersion);
+ assert.deepEqual(view.debug.packVersions,before.packVersions);
+ assert.equal(typeof view.debug.packVersion,'string');
  assert.equal(view.debug.action.key,'1-4:entry:1');
  assert.equal(view.debug.pending.kind,'opening-mulligan');
  assert.ok(Array.isArray(view.debug.effectQueue));
  assert.equal(typeof view.debug.rng,'number');
+ assert.equal(view.debug.rng,before.rng);
  assert.equal(typeof view.debug.policyRng,'number');
- const hidden=view.debug.players[0].deck[0].uid;
+ assert.deepEqual(view.debug.before,before);
+ const hidden=view.debug.before.players[0].deck[0].uid;
  assert.equal(String(view.obs||'').includes(hidden),false);
 });

@@ -10,7 +10,7 @@ import {BLEND_HARD_CAP,BLEND_SCALE} from '../../dist/universal-v2/white-sword-ai
 import {getDeck} from '../../dist/universal-v2/white-sword-ai/deck.mjs';
 import {observeActor} from '../../dist/universal-v2/white-sword-ai/observe.mjs';
 import {matchRules,newComparedMatch} from '../../dist/universal-v2/ai-v3/opening.mjs';
-import {UNIVERSAL_V2_VERSION,dispatchUniversalAction,universalEnergyByColor} from '../../dist/universal-v2/engine.mjs';
+import {UNIVERSAL_V2_VERSION,dispatchUniversalAction,freezeUniversalMatch,universalEnergyByColor} from '../../dist/universal-v2/engine.mjs';
 import {LOOP_LIMIT,MAX_STEPS} from '../white-sword-nn/constants.mjs';
 import {encodeDecision,visibleIndex} from '../white-sword-nn/encode.mjs';
 import {digest,noteProgress,positionSlice} from '../white-sword-nn/loop.mjs';
@@ -163,7 +163,11 @@ export class GymSession{
    const mapped=legalActionMap(PACK,this.state,this.entityVersion);
    this.shapes=[...mapped.byIndex.values()].map(publicShape);
    return mapped;
-  }catch(error){this.fail(error);return null;}
+  }catch(error){
+   this.preAction=freezeUniversalMatch(this.state);
+   this.attemptedAction='unrecorded';
+   this.fail(error);return null;
+  }
  }
  choose(policy,mapped){
   if(!POLICIES.has(policy)){this.fail(new ContractError('unknown-policy',policy));return null;}
@@ -203,6 +207,8 @@ export class GymSession{
   if(!mapped)return 0;
   const action=mapped.byIndex.get(index);
   if(!action){
+   this.preAction=freezeUniversalMatch(this.state);
+   this.attemptedAction='unrecorded';
    this.endReason='illegal';
    this.fault=true;
    this.error='illegal-action';
@@ -212,6 +218,7 @@ export class GymSession{
  }
  applyAction(action,actor){
   this.attemptedAction=action;
+  this.preAction=freezeUniversalMatch(this.state);
   this.decisionKind=this.state.pending?.kind||this.state.phase||'';
   this.lastChoice=publicShape(action);
   this.lastType=(action.type||'')+(action.mode?'/'+action.mode:'');
@@ -563,48 +570,32 @@ export class GymSession{
  }
 }
 
-function cardBrief(card){
- const row={uid:card.uid,cardId:card.cardId||'',ready:card.ready===true,faceDown:card.faceDown===true};
- if(card.stack?.length)row.stack=card.stack.map(child=>child.uid);
- return row;
-}
-function zoneBrief(list){
- return (list||[]).filter(Boolean).map(cardBrief);
-}
 function faultDebug(session){
- const state=session.state;
+ const before=session.preAction||freezeUniversalMatch(session.state);
  const action=session.attemptedAction||'unrecorded';
  const policyRng=session.rng?.state??'unrecorded';
- if(!state)return {
-  engineVersion:UNIVERSAL_V2_VERSION,engineBehavior:'front-rest-lock-any-zone',
-  action,pending:'unrecorded',effectQueue:'unrecorded',rng:'unrecorded',policyRng
+ if(!before)return {
+  engineVersion:UNIVERSAL_V2_VERSION,engineBehavior:'front-rest-lock-any-zone',program:'unrecorded',
+  packVersion:'unrecorded',packIds:'unrecorded',packVersions:'unrecorded',
+  action,before:'unrecorded',pending:'unrecorded',effectQueue:'unrecorded',rng:'unrecorded',policyRng
  };
  return {
-  engineVersion:UNIVERSAL_V2_VERSION,
+  engineVersion:before.version||UNIVERSAL_V2_VERSION,
   engineBehavior:'front-rest-lock-any-zone',
+  program:'unrecorded',
+  packVersion:before.packVersion??'unrecorded',
+  packIds:Array.isArray(before.packIds)?before.packIds:'unrecorded',
+  packVersions:Array.isArray(before.packVersions)?before.packVersions:'unrecorded',
   matchSeed:session.matchSeed,
   policySeed:session.policySeed,
   first:session.first,
   seat:session.seat,
-  rng:Number.isInteger(state.rng)?state.rng:'unrecorded',
+  rng:Number.isInteger(before.rng)?before.rng:'unrecorded',
   policyRng,
   action,
-  pending:state.pending??null,
-  effectQueue:Array.isArray(state.effectQueue)?state.effectQueue:'unrecorded',
-  lifeRevealBatch:state.lifeRevealBatch??null,
-  turn:state.turn??null,
-  phase:state.phase||'',
-  active:state.active??null,
-  players:(state.players||[]).map(player=>({
-   hand:zoneBrief(player.hand),
-   deck:zoneBrief(player.deck),
-   life:zoneBrief(player.life),
-   lifeRevealed:zoneBrief(player.lifeRevealed),
-   outside:zoneBrief(player.outside),
-   removed:zoneBrief(player.removed),
-   front:(player.front||[]).map(card=>card?cardBrief(card):null),
-   energy:(player.energy||[]).map(card=>card?cardBrief(card):null)
-  }))
+  pending:before.pending??null,
+  effectQueue:Array.isArray(before.effectQueue)?before.effectQueue:'unrecorded',
+  before
  };
 }
 

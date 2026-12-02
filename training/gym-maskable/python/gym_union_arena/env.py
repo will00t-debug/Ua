@@ -28,7 +28,10 @@ DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
 FAULTS = ("engine_error", "timeout", "illegal", "representation", "representation_cap")
 BOOTSTRAP = ("step_cap", "repeated_position")
-DEBUG_FIELDS = ("engineVersion", "engineBehavior", "action", "pending", "effectQueue", "rng", "policyRng")
+DEBUG_FIELDS = (
+    "engineVersion", "engineBehavior", "program", "packVersion", "packIds", "packVersions",
+    "action", "pending", "effectQueue", "rng", "policyRng", "before",
+)
 _PROGRAM = None
 
 
@@ -52,6 +55,8 @@ def build_fault_record(view: dict, reason: str, detail: str, context: dict) -> d
         debug = dict(raw)
         for key in DEBUG_FIELDS:
             debug.setdefault(key, "unrecorded")
+        if not debug.get("program") or debug.get("program") == "unrecorded":
+            debug["program"] = context.get("program") or "unrecorded"
         engine = debug.get("engineVersion") or "unrecorded"
     else:
         debug = "unrecorded"

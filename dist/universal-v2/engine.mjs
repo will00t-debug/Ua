@@ -462,6 +462,14 @@ function shuffle(s,list){
  return list;
 }
 const clone=source=>structuredClone(source);
+// A fault file can load this object and dispatch the same action again.
+// It is the match record, not a model observation.
+export function freezeUniversalMatch(state){
+ if(!state||typeof state!=='object')return null;
+ const text=JSON.stringify(state);
+ if(typeof text!=='string')return null;
+ return JSON.parse(text);
+}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // 「自分の効果で登場」 is an effect that puts this physical card onto the
 // field. Paying AP to play or Raid from hand is a play. A life trigger also

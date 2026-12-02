@@ -92,8 +92,15 @@ def test_illegal_index_is_not_a_win():
         assert "0-" not in summary and "1-" not in summary
         debug = record["debug"]
         assert debug["engineVersion"] == "ua-v2.0"
+        assert isinstance(debug["packVersion"], str) and debug["packVersion"]
+        assert debug["packVersion"] == debug["before"]["packVersion"]
+        assert debug["program"] == record["program"]
+        assert isinstance(debug["before"], dict)
+        assert debug["before"]["rng"] == debug["rng"]
         assert "pending" in debug and "effectQueue" in debug
         assert isinstance(debug["rng"], int)
+        hidden = debug["before"]["players"][0]["deck"][0]["uid"]
+        assert hidden not in summary
     else:
         raise AssertionError("illegal action was returned as a transition")
     info = json.dumps(env._info())
