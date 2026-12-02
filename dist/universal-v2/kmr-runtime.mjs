@@ -5,6 +5,7 @@
 // then the shared gesture (select the card, mode only if both are printed, tap the cell).
 // Registration is not an official FAQ certification.
 import {cardHasName,cardHasTrait} from './field-conditions.mjs';
+import {appendUnblockedDrawGrant} from './unblocked-draw-grants.mjs';
 import {originalEffectsDisabled,grantContinuousState,effectChoiceProtected} from './continuous-states.mjs';
 
 const INTEL='飛電インテリジェンス';
@@ -51,7 +52,7 @@ function grantUnblockedDraw(s,c,copiedFrom){
  if(!c)return;
  const grant={turn:s.turn,stamp:c.fieldEntryStamp,upTo:1};
  if(copiedFrom)grant.copiedFrom=copiedFrom;
- c.unblockedDrawGranted=grant;
+ appendUnblockedDrawGrant(c,grant);
 }
 function token(pack,c,name,s){
  const d=def(pack,c);

@@ -1,3 +1,4 @@
+import {unblockedDrawGrants,unblockedDrawGrantKey,appendUnblockedDrawGrant,clearUnblockedDrawGrants} from './unblocked-draw-grants.mjs';
 import {DISCOUNT_KIND,grantHandDiscount,grantHandDiscountFromUsedEvent,handPlayApPlan,definitionGrantsDiscount,definitionGrantsUsedEventDiscount} from './ap-discounts.mjs?v=20261125mcr12';
 // UNIVERSAL RULES V2 EXPERIMENT. No production title uses this reducer yet.
 // Pure physical-card reducer: common UA zones/AP/phases/limited effects/Raid
@@ -2503,7 +2504,7 @@ function startTurn(pack,s){
  };
  for(const side of s.players)for(const unit of field(side)){
   delete unit.blockFloorGranted;delete unit.blockAtLeastGranted;delete unit.firstAttackBlockAtLeast;delete unit.oppChoiceImmuneGranted;delete unit.readyOnAttackGranted;
-  delete unit.unblockedDrawGranted;
+  clearUnblockedDrawGrants(unit);
   delete unit.energyAttackGranted;
   delete unit.aot2Sniper;delete unit.aot2SniperLost;delete unit.aot2EnergyAttack;
   delete unit.kmr2EnergyAttack;delete unit.kmr2Sniper;delete unit.kmr2Block;
@@ -2641,6 +2642,7 @@ function wakeIfFewerReadyFronts(pack,s,owner,unit){
 }
 function clearTurnBattleGrants(unit){
  if(!unit||typeof unit!=='object')return;
+ clearUnblockedDrawGrants(unit);
  delete unit.sniperGranted;
  delete unit.mustBlockGranted;
  delete unit.attackWinDrawGranted;
@@ -2664,7 +2666,7 @@ function clearFieldBody(c){
  delete next.ownEffectFront;delete next.attackDamageGranted;delete next.attackDamagePlus;delete next.gainedMains;delete next.traitLeaveDraw;delete next.bpDownEcho;delete next.zeroBpToRemoved;
  delete next.impactNullGranted;delete next.impactGranted;
   delete next.frontAuraGranted;delete next.stayWard;
- delete next.unblockedDrawGranted;delete next.energyPlusUntil;
+ clearUnblockedDrawGrants(next);delete next.energyPlusUntil;
  delete next.frontEnergyUntil;delete next.doubleBlockGranted;
  delete next.doubleBlockUntil;delete next.impactNullUntil;delete next.blockAtLeastUntil;delete next.bpDownImmuneUntil;
  delete next.loseBattleReady;delete next.attackBanned;delete next.attackDrawGranted;
@@ -9028,7 +9030,7 @@ function continueEffectQueue(pack,s){
   }else if(job.op==='grantUnblockedDrawThisTurn'){
    const loc=location(s,owner,job.sourceUid);
    if(loc&&Number.isInteger(loc.c.fieldEntryStamp))
-    loc.c.unblockedDrawGranted={turn:s.turn,stamp:loc.c.fieldEntryStamp};
+    appendUnblockedDrawGrant(loc.c,{turn:s.turn,stamp:loc.c.fieldEntryStamp});
   }else if(job.op==='drawIfOwnNameOrRaidBase'){
    const cond={kind:'ownNameOrRaidBase',turn:'any',zone:'field',excludeSelf:false,name:job.name};
    if(matchesV2LiveCondition(s,owner,job.sourceUid,cond,c=>card(pack,c),
@@ -10042,6 +10044,19 @@ function maxBpImpactTarget(pack,s,c,contains,name){
  const silenced=originalEffectsDisabled(s,c);
  return nameContainsToken(d,contains,silenced)||cardHasName(d,name,silenced);
 }
+// The ability was earned when the physical source used its entry-turn MAIN.
+// Later text suppression, retirement or burial of that source cannot revoke it.
+function traitUnblockedDrawProved(pack,s,owner,target,g){
+ if(!target||!g||g.turn!==s.turn||g.stamp!==target.fieldEntryStamp||
+  g.upTo!==1||typeof g.sourceUid!=='string'||!g.sourceUid.startsWith(owner+'-')||
+  Object.keys(g).sort().join(',')!=='sourceUid,stamp,turn,upTo')return false;
+ const origin=findOwnedPhysical(s,owner,g.sourceUid);
+ const ability=origin&&card(pack,origin).mainAbility;
+ return !!origin&&ability?.op==='entryTurnGrantUnblockedDraw'&&
+  cardHasTrait(card(pack,target),ability.trait)&&
+  (origin.entryTurn===undefined||origin.entryTurn===s.turn)&&
+  s.mainAbilityUsedUids.includes(origin.uid);
+}
 function namedUnblockedDrawLive(pack,s,attacker){
  const name=card(pack,attacker).unblockedIfName;
  return !!name&&!originalEffectsDisabled(s,attacker)&&
@@ -10068,8 +10083,7 @@ function unblockedBeforeDamage(pack,s,attacker){
    min:printedDraw,zone:'field',excludeSelf:true,trait:'魔法少女'},
    c=>card(pack,c),()=>calcEnergy(pack,s,s.active),c=>bp(pack,s,c)))
   jobs.push({op:'draw',owner:s.active,count:1,sourceUid:attacker.uid});
- const g=attacker.unblockedDrawGranted;
- if(g&&g.turn===s.turn&&g.stamp===attacker.fieldEntryStamp)
+ for(const g of unblockedDrawGrants(attacker))if(g&&g.turn===s.turn&&g.stamp===attacker.fieldEntryStamp)
   jobs.push(g.upTo===1
    ?{op:'optionalDrawOne',owner:s.active,sourceUid:attacker.uid}
    :{op:'draw',owner:s.active,count:1,sourceUid:attacker.uid});
@@ -10458,7 +10472,7 @@ function bounceToHand(pack,s,p,uid,sourceUid=uid,{reason='own-effect',controller
   delete next.ownEffectFront;delete next.attackDamageGranted;delete next.attackDamagePlus;delete next.gainedMains;delete next.traitLeaveDraw;delete next.bpDownEcho;delete next.zeroBpToRemoved;
   delete next.impactNullGranted;delete next.impactGranted;
   delete next.frontAuraGranted;delete next.stayWard;
-  delete next.unblockedDrawGranted;delete next.energyPlusUntil;
+  clearUnblockedDrawGrants(next);delete next.energyPlusUntil;
   delete next.frontEnergyUntil;delete next.doubleBlockGranted;
  delete next.doubleBlockUntil;delete next.impactNullUntil;delete next.blockAtLeastUntil;delete next.bpDownImmuneUntil;
   delete next.loseBattleReady;delete next.attackBanned;delete next.blockBannedUntil;delete next.raidLockedTurn;delete next.attackDrawGranted;delete next.belowPrintedBlock;delete next.eventAttackDrawGranted;
@@ -10589,7 +10603,7 @@ function vacate(pack,s,p,line,slot,destination='outside'){
   delete next.ownEffectFront;delete next.attackDamageGranted;delete next.attackDamagePlus;delete next.gainedMains;delete next.traitLeaveDraw;delete next.bpDownEcho;delete next.zeroBpToRemoved;
   delete next.impactNullGranted;delete next.impactGranted;
   delete next.frontAuraGranted;delete next.stayWard;
-  delete next.unblockedDrawGranted;delete next.energyPlusUntil;
+  clearUnblockedDrawGrants(next);delete next.energyPlusUntil;
   delete next.frontEnergyUntil;delete next.doubleBlockGranted;
  delete next.doubleBlockUntil;delete next.impactNullUntil;delete next.blockAtLeastUntil;delete next.bpDownImmuneUntil;
   delete next.loseBattleReady;delete next.attackBanned;delete next.blockBannedUntil;delete next.raidLockedTurn;delete next.attackDrawGranted;delete next.belowPrintedBlock;delete next.eventAttackDrawGranted;
@@ -10628,7 +10642,7 @@ function removeFrontPile(pack,s,p,slot,sourceUid){
   delete c.ownEffectFront;delete c.attackDamageGranted;
   delete c.impactNullGranted;delete c.impactGranted;
   delete c.frontAuraGranted;delete c.stayWard;
-  delete c.unblockedDrawGranted;delete c.energyPlusUntil;
+  clearUnblockedDrawGrants(c);delete c.energyPlusUntil;
   delete c.frontEnergyUntil;delete c.doubleBlockGranted;
   delete c.doubleBlockUntil;delete c.impactNullUntil;delete c.blockAtLeastUntil;delete c.bpDownImmuneUntil;
   delete c.loseBattleReady;delete c.attackBanned;delete c.attackDrawGranted;delete c.belowPrintedBlock;delete c.eventAttackDrawGranted;
@@ -14397,7 +14411,7 @@ function resolveChoice(s,a,pack){
   if(!target||!q.choices.includes(a.uid)||card(pack,target).type!=='character'||!named||
    !Number.isInteger(target.fieldEntryStamp))
    throw Error('Illegal named unblocked-draw grant');
-  target.unblockedDrawGranted={turn:s.turn,stamp:target.fieldEntryStamp,upTo:1,sourceUid:q.sourceUid};
+  appendUnblockedDrawGrant(target,{turn:s.turn,stamp:target.fieldEntryStamp,upTo:1,sourceUid:q.sourceUid});
   s.pending=null;continueEffectQueue(pack,s);return;
  }
  if(q.kind==='effect-suppress-own-turn'){
@@ -15784,7 +15798,7 @@ function resolveChoice(s,a,pack){
     !Number.isInteger(target.fieldEntryStamp)||src.entryTurn!==s.turn)
     throw Error('Illegal trait draw grant');
    s.mainAbilityUsedUids.push(src.uid);
-   target.unblockedDrawGranted={turn:s.turn,stamp:target.fieldEntryStamp,upTo:1,sourceUid:src.uid};
+   appendUnblockedDrawGrant(target,{turn:s.turn,stamp:target.fieldEntryStamp,upTo:1,sourceUid:src.uid});
    s.pending=null;continueEffectQueue(pack,s);return;
   }
   if(q.kind==='effect-triggerless-pair'){
@@ -24531,7 +24545,7 @@ function clearLeavingFieldMemory(c){
  delete c.ownEffectFront;delete c.attackDamageGranted;delete c.attackDamagePlus;
  delete c.impactNullGranted;delete c.impactGranted;
   delete c.frontAuraGranted;delete c.stayWard;
- delete c.unblockedDrawGranted;delete c.energyPlusUntil;
+ clearUnblockedDrawGrants(c);delete c.energyPlusUntil;
  delete c.frontEnergyUntil;delete c.doubleBlockGranted;
  delete c.doubleBlockUntil;delete c.impactNullUntil;delete c.blockAtLeastUntil;delete c.bpDownImmuneUntil;
  delete c.loseBattleReady;delete c.attackBanned;delete c.attackDrawGranted;
@@ -31126,14 +31140,11 @@ export function assertUniversalMatch(pack,s){
    s.mainReadyOnceByName[q.player].includes(printed.name+'|raidFrontOtherRetireDraw');
   const replayDraw=!!src&&!originalEffectsDisabled(s,src)&&
    (printed.effects?.onPlay||[]).some(e=>e.op==='mayDrawOne'&&Object.keys(e).length===1);
-  const kmr080=!!src&&printed.id==='KMR-1-080'&&faceUpRaid(pack,src)&&
-   src.unblockedDrawGranted?.turn===s.turn&&
-   src.unblockedDrawGranted.stamp===src.fieldEntryStamp&&
-   src.unblockedDrawGranted.upTo===1;
-  const namedGrant=!!src&&src.unblockedDrawGranted?.turn===s.turn&&
-   src.unblockedDrawGranted.stamp===src.fieldEntryStamp&&
-   src.unblockedDrawGranted.upTo===1&&(()=>{
-    const owner=s.players[q.player],mark=src.unblockedDrawGranted;
+  const marks=unblockedDrawGrants(src).filter(g=>g?.turn===s.turn&&
+   g.stamp===src.fieldEntryStamp&&g.upTo===1);
+  const kmr080=!!src&&printed.id==='KMR-1-080'&&faceUpRaid(pack,src)&&marks.length>0;
+  const namedGrant=!!src&&marks.some(mark=>{
+    const owner=s.players[q.player];
     const origin=[...field(owner),...owner.outside,...(owner.removed||[]),...owner.hand]
      .find(x=>x?.uid===mark.sourceUid);
     return !!origin&&origin.uid!==src.uid&&!originalEffectsDisabled(s,origin)&&
@@ -31142,20 +31153,9 @@ export function assertUniversalMatch(pack,s){
       cardHasName(printed,e.name,originalEffectsDisabled(s,src)))&&
      (s.zoneMoveEvents||[]).some(e=>e.turn===s.turn&&e.uid===origin.uid&&
       e.from==='hand'&&(e.to==='front'||e.to==='energy')&&e.reason==='rule');
-   })();
-  const kmr079=copiedRodUnblockedDraw(pack,s,q.player,src,src?.unblockedDrawGranted);
-  const traitGrant=!!src&&src.unblockedDrawGranted?.turn===s.turn&&
-   src.unblockedDrawGranted.stamp===src.fieldEntryStamp&&
-   src.unblockedDrawGranted.upTo===1&&(()=>{
-    const owner=s.players[q.player],mark=src.unblockedDrawGranted;
-    const origin=[...field(owner),...owner.outside,...(owner.removed||[]),...owner.hand]
-     .find(x=>x?.uid===mark.sourceUid);
-    const rule=origin&&card(pack,origin).mainAbility;
-    return !!origin&&!originalEffectsDisabled(s,origin)&&
-     rule?.op==='entryTurnGrantUnblockedDraw'&&
-     cardHasTrait(printed,rule.trait)&&origin.entryTurn===s.turn&&
-     s.mainAbilityUsedUids.includes(origin.uid);
-   })();
+   });
+  const kmr079=marks.some(g=>copiedRodUnblockedDraw(pack,s,q.player,src,g));
+  const traitGrant=marks.some(g=>traitUnblockedDrawProved(pack,s,q.player,src,g));
   const attackDraw=!!src&&!originalEffectsDisabled(s,src)&&
    (printed.effects?.onAttack||[]).some(e=>e.op==='oncePerTurnGate'&&e.optional===false&&
     e.scope==='card'&&(e.then||[]).some(step=>step.op==='optionalDrawOne'))&&
@@ -35110,6 +35110,7 @@ export function assertUniversalMatch(pack,s){
    if(!bounce&&!removed)throw Error('Forged or orphaned in-flight EVENT');
   }
   for(const c of field(pl))visit(c);
+  const usedTraitDrawSources=new Set();
   // Printed source provenance is checked even after JSON restoration.
   // A departed grantor may still have earned a valid temporary keyword;
   // the target's exact field entry incarnation remains mandatory.
@@ -35384,8 +35385,18 @@ export function assertUniversalMatch(pack,s){
      keys!=='sourceUid,stamp,turn'||typeof g.sourceUid!=='string'||!g.sourceUid.startsWith(p+'-')||!proved)
      throw Error('Forged own-turn text suppression');
    }
-   if(c.unblockedDrawGranted!==undefined){
-    const g=c.unblockedDrawGranted,live=field(pl).includes(c),printedCard=card(pack,c);
+   if(c.unblockedDrawAdditionalGrants!==undefined&&
+    (c.unblockedDrawGranted===undefined||!Array.isArray(c.unblockedDrawAdditionalGrants)||
+     !c.unblockedDrawAdditionalGrants.length))
+    throw Error('Invalid additional unblocked draw grants');
+   const drawGrantKeys=new Set();
+   for(const g of unblockedDrawGrants(c)){
+    if(!g||typeof g!=='object'||Array.isArray(g))
+     throw Error('Forged unblocked-attack draw grant');
+    const key=unblockedDrawGrantKey(g);
+    if(drawGrantKeys.has(key))throw Error('Duplicate unblocked-attack draw grant');
+    drawGrantKeys.add(key);
+    const live=field(pl).includes(c),printedCard=card(pack,c);
     const granted=printedCard.effects?.onPlay?.some(e=>e.op==='raidBaseNameThen'&&
      e.branches?.some(b=>b.then?.some(t=>t.op==='grantUnblockedDrawThisTurn')));
     const kmrDraw=printedCard.id==='KMR-1-080'&&faceUpRaid(pack,c);
@@ -35404,9 +35415,6 @@ export function assertUniversalMatch(pack,s){
     const upTo=kmrDraw&&keys==='stamp,turn,upTo'&&g.upTo===1;
     const namedUpTo=namedGrant&&keys==='sourceUid,stamp,turn,upTo'&&g.upTo===1&&
      typeof g.sourceUid==='string'&&g.sourceUid.startsWith(p+'-');
-    const traitOrigin=g?.sourceUid&&[...field(pl),...pl.outside,...(pl.removed||[]),...pl.hand]
-     .find(src=>src?.uid===g.sourceUid);
-    const traitRule=traitOrigin&&card(pack,traitOrigin).mainAbility;
     const mainRule=namedOrigin&&card(pack,namedOrigin).mainAbility;
     const mainGrant=!!namedOrigin&&namedOrigin.uid!==c.uid&&
      mainRule?.op==='restNameLockChoose'&&
@@ -35415,12 +35423,11 @@ export function assertUniversalMatch(pack,s){
       String(printedCard.name||'').includes(t.nameIncludes)))&&
      s.mainAbilityUsedUids.includes(namedOrigin.uid)&&
      keys==='sourceUid,stamp,turn,upTo'&&g.upTo===1;
-    const traitGrant=!!traitOrigin&&!originalEffectsDisabled(s,traitOrigin)&&
-     traitRule?.op==='entryTurnGrantUnblockedDraw'&&
-     cardHasTrait(printedCard,traitRule.trait)&&traitOrigin.entryTurn===s.turn&&
-     s.mainAbilityUsedUids.includes(traitOrigin.uid)&&
-     keys==='sourceUid,stamp,turn,upTo'&&g.upTo===1&&
-     typeof g.sourceUid==='string'&&g.sourceUid.startsWith(p+'-');
+    const traitGrant=traitUnblockedDrawProved(pack,s,p,c,g);
+    if(traitGrant){
+     if(usedTraitDrawSources.has(g.sourceUid))throw Error('Duplicate entry-turn draw grant source');
+     usedTraitDrawSources.add(g.sourceUid);
+    }
     if(!live||!g||g.turn!==s.turn||g.stamp!==c.fieldEntryStamp||!(granted||kmrDraw||copied||namedGrant||traitGrant||mainGrant)||
      !(plain||upTo||copied||namedUpTo||traitGrant||mainGrant))
      throw Error('Forged unblocked-attack draw grant');
