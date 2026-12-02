@@ -298,6 +298,56 @@ function rememberPlay(s,eventUid,sourceUid){
  s.printMorePlayedBy.push({turn:s.turn,eventUid,byName:'神田ユウ',sourceUid});
 }
 
+// Q2456: an attack-end window is evaluated after the battle / LIFE
+// trigger, not when the defender first chooses whether to block. Cache the
+// immutable owner's pack profiles so unrelated titles do not scan their zones.
+const outsideChainProfiles=new WeakMap();
+function chainProfiles(api,pack,owner){
+ const own=api.playerPack(pack,owner);
+ if(!outsideChainProfiles.has(own))
+  outsideChainProfiles.set(own,Object.values(own.cards).filter(d=>d.outsideChainRaid)
+   .map(d=>d.outsideChainRaid));
+ return outsideChainProfiles.get(own);
+}
+function sameChainRule(a,b){
+ return !!a&&!!b&&a.name===b.name&&a.min===b.min&&a.watchName===b.watchName;
+}
+function liveChainAttacker(api,pack,s,owner,uid,stamp,rule){
+ const attacker=api.location(s,owner,uid)?.c;
+ return attacker&&attacker.fieldEntryStamp===stamp&&named(api,pack,s,attacker,rule.name)&&
+  attacker.stack?.length===1&&attacker.stack[0].faceDown!==true&&
+  (api.card(pack,attacker).raidName||api.card(pack,attacker).raidTrait)?attacker:null;
+}
+function chainSources(api,pack,s,owner,attacker,rule){
+ if(!attacker||nameKey(s,owner,rule.watchName+'|chain'))return [];
+ const outside=s.players[owner].outside;
+ if(outside.filter(c=>c.faceDown!==true&&api.card(pack,c).name===rule.watchName).length<rule.min)
+  return [];
+ return outside.filter(c=>c.faceDown!==true&&sameChainRule(api.card(pack,c).outsideChainRaid,rule)&&
+  api.validRaidBase(pack,s,owner,attacker.stack[0],api.card(pack,c)));
+}
+export function assertChainRaidJob(api,pack,s,job){
+ const attacker=api.findOwnedPhysical(s,job.owner,job.attackerUid);
+ if(!s.effectQueue.includes(job)||job.owner!==s.active||s.phase!=='attack'||!attacker||
+  !Number.isInteger(job.attackerStamp)||job.attackerStamp<1||
+  !(s.attacksByUid[job.attackerUid]>=1)||
+  !api.cardHasName(api.card(pack,attacker),job.name,false)||
+  !chainProfiles(api,pack,job.owner).some(rule=>sameChainRule(rule,job))||
+  Object.keys(job).length!==7||
+  Object.keys(job).some(k=>!['op','owner','attackerUid','attackerStamp','name','min','watchName'].includes(k)))
+  throw Error('Unproven outside chain Raid continuation');
+}
+export function assertChainRaidPending(api,pack,s,q){
+ const source=s.players[q.player].outside.find(c=>c.uid===q.sourceUid);
+ const rule=source&&api.card(pack,source).outsideChainRaid;
+ const attacker=rule&&liveChainAttacker(api,pack,s,q.player,q.attackerUid,
+  q.attackerStamp??api.location(s,q.player,q.attackerUid)?.c?.fieldEntryStamp,rule);
+ if(q.player!==s.active||s.phase!=='attack'||q.optional!==true||!rule||
+  q.watchName!==rule.watchName||!(s.attacksByUid[q.attackerUid]>=1)||
+  !chainSources(api,pack,s,q.player,attacker,rule).some(c=>c.uid===q.sourceUid))
+  throw Error('Unproven outside chain Raid choice');
+}
+
 export function queuePrintMoreAttackEnd(api,pack,s,attacker){
  const owner=s.active,printed=api.card(pack,attacker);
  const live=!api.originalEffectsDisabled(s,attacker)&&
@@ -308,14 +358,10 @@ export function queuePrintMoreAttackEnd(api,pack,s,attacker){
  }
  const raided=!!(printed.raidName||printed.raidTrait)&&(attacker.stack||[]).some(x=>x.faceDown!==true);
  if(!raided)return;
- for(const card of s.players[owner].outside){
-  const rule=api.card(pack,card).outsideChainRaid;
-  if(!rule||!named(api,pack,s,attacker,rule.name))continue;
-  if(nameKey(s,owner,rule.watchName+'|chain'))continue;
-  const count=s.players[owner].outside.filter(c=>api.card(pack,c).name===rule.watchName).length;
-  if(count<rule.min)continue;
-  s.effectQueue.push({op:'chainRaidOffer',owner,sourceUid:card.uid,attackerUid:attacker.uid,
-   name:rule.name,min:rule.min,watchName:rule.watchName});
+ for(const rule of chainProfiles(api,pack,owner)){
+  if(!named(api,pack,s,attacker,rule.name)||nameKey(s,owner,rule.watchName+'|chain'))continue;
+  s.effectQueue.push({op:'chainRaidOffer',owner,attackerUid:attacker.uid,
+   attackerStamp:attacker.fieldEntryStamp,name:rule.name,min:rule.min,watchName:rule.watchName});
   break;
  }
 }
@@ -454,9 +500,11 @@ export function runSharedPrintMoreJob(api,pack,s,job){
  }
  if(job.op==='lockBlockerUntilLeaveFront')return true;
  if(job.op==='chainRaidOffer'){
-  if(nameKey(s,owner,job.watchName+'|chain'))return true;
-  s.pending={kind:'effect-print',player:owner,sourceUid:job.sourceUid,step:'chain',
-   attackerUid:job.attackerUid,watchName:job.watchName,optional:true};
+  const attacker=liveChainAttacker(api,pack,s,owner,job.attackerUid,job.attackerStamp,job);
+  const source=chainSources(api,pack,s,owner,attacker,job)[0];
+  if(!source)return true;
+  s.pending={kind:'effect-print',player:owner,sourceUid:source.uid,step:'chain',
+   attackerUid:job.attackerUid,attackerStamp:job.attackerStamp,watchName:job.watchName,optional:true};
   return true;
  }
  if(job.op==='attackEndDrawBase'){
@@ -915,12 +963,13 @@ export function resolveSharedPrintMorePending(api,pack,s,action){
   return true;
  }
  if(q.step==='chain'){
-  if(action.mode==='skip'){markName(s,q.player,q.watchName+'|chain');finish(api,pack,s);return true;}
+  if(action.mode==='skip'){finish(api,pack,s);return true;}
   if(action.mode!=='yes')throw Error('Illegal chain raid');
+  assertChainRaidPending(api,pack,s,q);
   markName(s,q.player,q.watchName+'|chain');
   const attacker=api.location(s,q.player,q.attackerUid);
   if(!attacker)throw Error('Raider left');
-  const origin=api.stripRaidTop(pack,s,q.player,attacker.c);
+  const origin=api.stripRaidTop(pack,s,q.player,attacker.c,q.sourceUid);
   const card=pl.outside.find(c=>c.uid===q.sourceUid);
   const pos=origin&&api.location(s,q.player,origin.uid);
   if(!card||!pos)throw Error('Chain raid lost its base');

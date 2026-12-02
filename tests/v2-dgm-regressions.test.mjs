@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {onlinePendingDisplay} from '../server/domain.mjs';
+import {uiActionLabel} from '../dist/universal-v2/preview-actions.mjs';
 import {createDgmV2Pack} from '../dist/universal-v2/dgm-pack.mjs';
 import {dispatchUniversalAction as dispatch,legalUniversalActions as legal,newUniversalMatch as fresh,
- universalBp,assertUniversalMatch,universalPublicView} from '../dist/universal-v2/engine.mjs';
+ universalBp,universalImpact,assertUniversalMatch,universalPublicView} from '../dist/universal-v2/engine.mjs';
 
 const pack=createDgmV2Pack(),packs=[pack,pack],id=n=>'DGM-1-'+n;
 function fixture(extra=[]){
@@ -302,4 +304,148 @@ test('032 waits for the opposing 009 LIFE RAID and both nested effects; the same
   next=act(next,a=>a.uid===cost.uid);
   assert.equal(next.players[0].front.find(c=>c?.uid===src.uid).ready,true);
  }
+});
+
+test('Q2451–Q2456 Allen 047 may Raid from outside after a Nea battle',()=>{
+ let s=fixture(['047','047','043','043','043','043','044','044','067','068','029','029']);
+ const nea=sit(s,0,'067','front'),base=take(s,0,'043');
+ nea.stack=[base];
+ nea.raidBaseUid=base.uid;
+ const allen=take(s,0,'047','outside');
+ for(const n of ['047','043','043','043','044'])take(s,0,n,'outside');
+ const block=sit(s,1,'029','front');
+ const ap=s.players[0].apCards.filter(c=>c.ready).length;
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=act(s,a=>a.type==='attack'&&a.uid===nea.uid);
+ assert.equal(s.pending.kind,'effect-discard');
+ s=act(s,a=>a.uid);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===block.uid);
+ assert.equal(s.pending?.step,'chain');
+ assert.equal(onlinePendingDisplay(packs,s,0,null).effectSource.cardId,id('047'));
+ const chainAction=legal(packs,s).find(a=>a.type==='choosePrintMore'&&a.mode==='yes');
+ assert.match(uiActionLabel(chainAction,{pack:packs,state:s}),/場外突襲/);
+ s=act(s,a=>a.type==='choosePrintMore'&&a.mode==='yes');
+ const top=s.players[0].front[0];
+ assert.equal(top.uid,allen.uid);
+ assert.equal(top.stack[0].uid,base.uid);
+ assert.equal(top.ready,true);
+ assert.equal(universalBp(pack,s,top),5000);
+ assert.equal(universalImpact(pack,s,top),1);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,ap);
+ assert.equal(s.players[0].outside.some(c=>c.uid===allen.uid),false);
+ assert.ok(s.players[0].outside.some(c=>c.uid===nea.uid));
+ assert.ok(s.zoneMoveEvents.some(e=>e.uid===nea.uid&&e.from==='front'&&e.to==='outside'&&e.sourceUid===allen.uid));
+ assertUniversalMatch(packs,s);
+});
+
+test('Q2456 Allen after unblocked attack waits for LIFE trigger',()=>{
+ let s=fixture(['047','043','043','043','043','044','044','067','068','029']);
+ const nea=sit(s,0,'068','front'),base=take(s,0,'043');
+ nea.stack=[base];nea.raidBaseUid=base.uid;
+ const allen=take(s,0,'047','outside');
+ for(const n of ['043','043','043','044','044'])take(s,0,n,'outside');
+ // Give opponent a draw-trigger LIFE.
+ const life=take(s,1,'043');
+ s.players[1].life.unshift(life);
+ // Keep exactly the original life count by returning its last card to deck.
+ if(s.players[1].life.length>7)s.players[1].deck.push(s.players[1].life.pop());
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=act(s,a=>a.type==='attack'&&a.uid===nea.uid);
+ s=act(s,a=>a.uid);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
+ while(s.pending?.kind==='attack-life-target')s=act(s,a=>a.type==='chooseAttackLifeTarget');
+ assert.equal(s.pending?.kind,'life-trigger');
+ const queued=s.effectQueue.find(e=>e.op==='chainRaidOffer');
+ assert.ok(queued);
+ const forged=structuredClone(s);
+ forged.effectQueue.find(e=>e.op==='chainRaidOffer').min=5;
+ assert.throws(()=>assertUniversalMatch(packs,forged),/Unproven outside chain Raid continuation/);
+ s=act(s,a=>a.mode==='activate'||a.mode==='draw'||a.mode==='skip');
+ assert.equal(s.pending?.step,'chain');
+ s=act(s,a=>a.mode==='yes');
+ assert.equal(s.players[0].front[0].uid,allen.uid);
+ assertUniversalMatch(packs,s);
+});
+
+function raidedNea(s,n,baseNumber){
+ const nea=sit(s,0,n,'front'),base=take(s,0,baseNumber);
+ nea.stack=[base];nea.raidBaseUid=base.uid;
+ return nea;
+}
+function declareNea(s,nea){
+ s=act(s,a=>a.type==='attack'&&a.uid===nea.uid);
+ return act(s,a=>a.uid&&s.players[0].hand.some(c=>c.uid===a.uid&&
+  pack.cards[c.cardId].name!=='アレン・ウォーカー'));
+}
+function placeLife(s,n){
+ const top=take(s,1,n);
+ s.players[1].life.unshift(top);
+ if(s.players[1].life.length>7)s.players[1].deck.push(s.players[1].life.pop());
+}
+function directNea(s,nea){
+ s=declareNea(s,nea);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null);
+ while(s.pending?.kind==='attack-life-target')s=act(s,a=>a.type==='chooseAttackLifeTarget');
+ return s;
+}
+test('Q2451 declining a chain is not activation; only one successful Allen chain per name per turn',()=>{
+ let s=fixture(['047','047','043','043','043','043','044','044','045','067','067','068','029','029','029']);
+ const attackers=[raidedNea(s,'067','043'),raidedNea(s,'068','043'),raidedNea(s,'067','045')];
+ for(const n of ['047','047','043','043','044','044'])take(s,0,n,'outside');
+ const walls=[sit(s,1,'029','front'),sit(s,1,'029','front'),sit(s,1,'029','front')];
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ for(let i=0;i<3;i++){
+  s=declareNea(s,attackers[i]);
+  s=act(s,a=>a.type==='chooseBlock'&&a.uid===walls[i].uid);
+  if(i===2){assert.equal(s.pending,null);break;}
+  assert.equal(s.pending?.step,'chain');
+  s=act(s,a=>a.type==='choosePrintMore'&&a.mode===(i===0?'skip':'yes'));
+ }
+ assert.equal(s.players[0].front.filter(c=>c?.cardId===id('047')).length,1);
+ assert.equal(s.players[0].outside.filter(c=>c.cardId===id('047')).length,1);
+ assertUniversalMatch(packs,s);
+});
+test('Q2456 evaluate Allen count and physical source only after the LIFE check',()=>{
+ let s=fixture(['047','043','043','043','043','044','044','045','067','078','029']);
+ const nea=raidedNea(s,'067','043'),allen=sit(s,0,'047','front');
+ for(const n of ['043','043','043','044','044'])take(s,0,n,'outside');
+ placeLife(s,'078');
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=directNea(s,nea);
+ assert.equal(s.pending?.kind,'life-trigger');
+ s=act(s,a=>a.mode==='special'&&a.uid===allen.uid);
+ assert.equal(s.pending?.step,'chain');
+ assert.equal(s.pending.sourceUid,allen.uid);
+ const forged=structuredClone(s);
+ forged.pending.sourceUid=forged.players[0].outside.find(c=>c.cardId===id('043')).uid;
+ assert.throws(()=>assertUniversalMatch(packs,forged),/Unproven outside chain Raid choice/);
+ s=act(s,a=>a.type==='choosePrintMore'&&a.mode==='yes');
+ assert.equal(s.players[0].front[0].uid,allen.uid);
+ assertUniversalMatch(packs,s);
+});
+test('Q2456 do not offer a stale chain if a SPECIAL LIFE trigger retired the attacking Nea',()=>{
+ let s=fixture(['047','043','043','043','043','044','044','067','078','029']);
+ const nea=raidedNea(s,'067','043');
+ for(const n of ['047','043','043','043','044','044'])take(s,0,n,'outside');
+ placeLife(s,'078');
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=directNea(s,nea);
+ assert.equal(s.pending?.kind,'life-trigger');
+ s=act(s,a=>a.mode==='special'&&a.uid===nea.uid);
+ assert.equal(s.pending,null);
+ assert.ok(s.players[0].outside.some(c=>c.uid===nea.uid));
+ assert.equal(s.players[0].front[0],null);
+ assertUniversalMatch(packs,s);
+});
+for(const mode of ['only-five','not-raided'])test('047 does not offer a chain: '+mode,()=>{
+ let s=fixture(['047','043','043','043','043','044','044','067','029']);
+ const nea=mode==='not-raided'?sit(s,0,'067','front'):raidedNea(s,'067','043');
+ for(const n of ['047','043','043','043','044',...(mode==='not-raided'?['044']:[])])take(s,0,n,'outside');
+ const wall=sit(s,1,'029','front');
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=declareNea(s,nea);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===wall.uid);
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].front[0].uid,nea.uid);
+ assertUniversalMatch(packs,s);
 });
