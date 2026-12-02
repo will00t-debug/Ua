@@ -217,12 +217,13 @@ def make_model(env, schema, kind: str, seed: int, hyper: dict):
     )
 
 
-def make_env(seed_base: int):
+def make_env(seed_base: int, entity_version: int = 2):
     def _init():
         th.set_num_threads(1)
         return LegalActionGuard(UnionArenaSingleDeckEnv(
             opponent="official-v2",
             representation="entity",
+            entity_version=int(entity_version),
             randomize_first=True,
             randomize_seat=True,
             max_steps=600,
@@ -290,14 +291,18 @@ def match_bases(n_envs: int) -> dict:
     return found
 
 
-def open_vec(bases: list):
-    return SubprocVecEnv([make_env(base) for base in bases], start_method="spawn")
+def open_vec(bases: list, entity_version: int = 2):
+    return SubprocVecEnv(
+        [make_env(base, entity_version) for base in bases], start_method="spawn"
+    )
 
 
 class Trace(BaseCallback):
     def __init__(self, line_dir: Path, wall_cap_s: float, journal: SegmentJournal | None = None,
                  seeds: list | None = None, program: str = "unrecorded", rollout_steps: int = 0,
-                 origin: float | None = None, history_complete: bool = False):
+                 origin: float | None = None, history_complete: bool = False,
+                 games_path: Path | None = None, segment_id: int = 0,
+                 valid_total: int = 0, discarded_total: int = 0, interaction_base: int = 0):
         super().__init__()
         self.line_dir = line_dir
         self.wall_cap_s = wall_cap_s
@@ -319,9 +324,19 @@ class Trace(BaseCallback):
         self._rollout_ended = None
         self.stopped = None
         self.interaction = 0
+        self.games_path = None if games_path is None else Path(games_path)
+        self.segment_id = int(segment_id)
+        self.valid_total = int(valid_total)
+        self.discarded_total = int(discarded_total)
+        self.interaction_base = int(interaction_base)
+        self._logged_interaction = 0
+        self._logged_steps = 0
+        self._logged_at = self.origin
+        self.games = []
 
     def _on_training_start(self) -> None:
         self.started = time.perf_counter()
+        self._logged_at = self.started
 
     def _on_rollout_start(self) -> None:
         now = time.perf_counter()
@@ -336,8 +351,13 @@ class Trace(BaseCallback):
         infos = self.locals["infos"]
         dones = self.locals["dones"]
         self.interaction += len(infos)
-        for info, done in zip(infos, dones):
+        rewards = self.locals.get("rewards")
+        for index, (info, done) in enumerate(zip(infos, dones)):
             if done:
+                reward = None
+                if rewards is not None and index < len(rewards):
+                    reward = float(rewards[index])
+                self._append_game(info, reward)
                 reason = info.get("end_reason") or "unknown"
                 if sample_disposition(reason, bool(info.get("fault"))) == "exclude":
                     self.stopped = f"fault:{reason}"
@@ -380,6 +400,15 @@ class Trace(BaseCallback):
         if self.journal is not None:
             now = time.perf_counter()
             process_s = now - self.origin
+            delta_model = int(row["timesteps"]) - self._logged_steps
+            delta_interaction = self.interaction - self._logged_interaction
+            valid_delta = delta_model if delta_model == delta_interaction and delta_model >= 0 else "unrecorded"
+            if valid_delta == "unrecorded":
+                valid_total = "unrecorded"
+            else:
+                self.valid_total += int(valid_delta)
+                valid_total = self.valid_total
+            self.segment_id += 1
             self.journal.append(update_record(
                 learner_steps=row["timesteps"],
                 interaction_steps=self.interaction,
@@ -389,7 +418,20 @@ class Trace(BaseCallback):
                 elapsed_s=now - self.started,
                 process_s=process_s,
                 cumulative_s=process_s if self.history_complete else "unrecorded",
+                segment_id=self.segment_id,
+                valid_samples_delta=valid_delta,
+                model_steps_delta=delta_model,
+                discarded_steps_delta=0,
+                interaction_delta=delta_interaction,
+                elapsed_delta=now - self._logged_at,
+                valid_samples_total=valid_total,
+                model_steps_total=int(row["timesteps"]),
+                discarded_steps_total=self.discarded_total,
+                interaction_total=self.interaction_base + self.interaction,
             ))
+            self._logged_steps = int(row["timesteps"])
+            self._logged_interaction = self.interaction
+            self._logged_at = now
 
     def _save_if_needed(self) -> None:
         step = int(self.model.num_timesteps)
@@ -398,6 +440,46 @@ class Trace(BaseCallback):
         path = self.line_dir / f"step-{step}.zip"
         self.model.save(str(path))
         self.saved.add(step)
+
+    def _append_game(self, info: dict, reward) -> None:
+        reason = info.get("end_reason") or "unrecorded"
+        seat = info.get("seat")
+        winner = info.get("winner")
+        first = info.get("first")
+        if reason == "normal" and seat in (0, 1) and winner in (0, 1):
+            result = "win" if winner == seat else "loss"
+        elif reason == "unrecorded":
+            result = "unrecorded"
+        else:
+            result = "unscored"
+        row = {
+            "match_seed": info.get("match_seed") if info.get("match_seed") is not None else "unrecorded",
+            "seat": int(seat) if seat in (0, 1) else "unrecorded",
+            "first": int(first) if first in (0, 1) else "unrecorded",
+            "end_reason": reason,
+            "result": result,
+            "reward": None if reward is None else round(float(reward), 1),
+            "learner_steps": int(self.model.num_timesteps),
+        }
+        self.games.append(row)
+        if self.games_path is None:
+            return
+        self.games_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.games_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+            handle.flush()
+
+    def discard_view(self) -> dict:
+        """Steps since the last completed update. They are not a training sample."""
+        return {
+            "segment_id": self.segment_id + 1,
+            "interaction_delta": self.interaction - self._logged_interaction,
+            "discarded_steps_delta": self.interaction - self._logged_interaction,
+            "valid_samples_total": self.valid_total,
+            "model_steps_total": self._logged_steps,
+            "discarded_steps_total": self.discarded_total + (self.interaction - self._logged_interaction),
+            "interaction_total": self.interaction_base + self.interaction,
+        }
 
 
 def hyper_of(choice: dict) -> dict:
@@ -415,11 +497,12 @@ def project_seconds(rollout_s: float, update_s: float, rollout: int) -> float:
     return (STEPS / rollout) * (rollout_s + update_s)
 
 
-def run_rollout(schema, kind: str, line: int, hyper: dict, bases: list, seed: int) -> dict:
+def run_rollout(schema, kind: str, line: int, hyper: dict, bases: list, seed: int,
+                entity_version: int = 2, probe_root: Path | None = None) -> dict:
     path = bc_path(kind, line)
     blob = load_bc(path)
-    envs = open_vec(bases)
-    zip_path = ROUND / "probe" / f"{kind}-line-{line}-{hyper['n_envs']}x{hyper['n_steps']}.zip"
+    envs = open_vec(bases, entity_version)
+    zip_path = (probe_root or (ROUND / "probe")) / f"{kind}-line-{line}-{hyper['n_envs']}x{hyper['n_steps']}.zip"
     zip_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         model = make_model(envs, schema, kind, seed, hyper)

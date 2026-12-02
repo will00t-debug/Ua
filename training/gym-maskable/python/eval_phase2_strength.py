@@ -159,12 +159,12 @@ def absorb_reserved(node, ranges: list, points: set) -> None:
                 absorb_reserved(value, ranges, points)
 
 
-def reserved_seeds():
+def reserved_seeds(skip_parts=("phase2-round3",)):
     ranges = []
     points = set()
     root = REPO / "training" / "gym-maskable" / "runs"
     for path in root.rglob("*.json"):
-        if path.name not in PLAN_NAMES or "phase2-round3" in path.parts:
+        if path.name not in PLAN_NAMES or any(part in path.parts for part in skip_parts):
             continue
         if path.stat().st_size > 1_000_000:
             continue
@@ -375,10 +375,12 @@ def freeze(schema: dict) -> tuple[dict, dict]:
     }
 
 
-def make_env(representation: str) -> UnionArenaSingleDeckEnv:
+def make_env(representation: str, entity_version: int = 2) -> UnionArenaSingleDeckEnv:
+    version = int(entity_version) if representation == "entity" else 2
     return UnionArenaSingleDeckEnv(
         opponent="official-v2", coverage=True, randomize_first=False,
         max_steps=600, timeout_s=180, debug=True, representation=representation,
+        entity_version=version,
     )
 
 
@@ -500,8 +502,11 @@ def record_game(task, reason, reward, info, tally, cover, steps, digest, infer, 
     }
 
 
-def play(tasks, policy, representation: str):
-    envs = [make_env(representation) for _ in range(WIDTH)]
+def play(tasks, policy, representation: str, entity_version: int = 2):
+    def spawn():
+        return make_env(representation, entity_version)
+
+    envs = [spawn() for _ in range(WIDTH)]
     results = []
     infer_all = []
     e2e_all = []
@@ -525,7 +530,7 @@ def play(tasks, policy, representation: str):
                         DecisionTally(), GameCover(), 0, None, [], [],
                     ))
                     envs[slot].close()
-                    envs[slot] = make_env(representation)
+                    envs[slot] = spawn()
                     continue
                 digest = (info or {}).get("digest")
                 if not digest:
@@ -587,7 +592,7 @@ def play(tasks, policy, representation: str):
                     ))
                     if slot in dead:
                         envs[slot].close()
-                        envs[slot] = make_env(representation)
+                        envs[slot] = spawn()
                     active[slot] = None
                     continue
                 ok, outcome, wall_ms, reason = stepped[slot]
@@ -599,7 +604,7 @@ def play(tasks, policy, representation: str):
                         item["steps"], item["digest"], item["infer"], item["e2e"],
                     ))
                     envs[slot].close()
-                    envs[slot] = make_env(representation)
+                    envs[slot] = spawn()
                     active[slot] = None
                     continue
                 obs, reward, terminated, truncated, info = outcome
