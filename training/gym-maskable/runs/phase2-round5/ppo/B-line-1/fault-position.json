@@ -1,0 +1,17 @@
+{
+  "reason": "engine_error",
+  "detail": "Unproven front rest lock",
+  "match_seed": 782088,
+  "seat": 0,
+  "first": 1,
+  "policy_seed": 2779663021,
+  "steps": 120,
+  "engine_steps": 5,
+  "error": "Unproven front rest lock",
+  "shapes": [
+    "chooseLifeEffect [key,type]",
+    "chooseLifeEffect [key,type]"
+  ],
+  "decision": "life-batch-order",
+  "last_choice": "chooseLifeEffect [key,type]"
+}

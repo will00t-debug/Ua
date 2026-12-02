@@ -1,0 +1,9 @@
+{
+  "reason": "engine_error",
+  "diagnostic": "training/gym-maskable/runs/phase2-round5/ppo/B-line-1/fault-position.json",
+  "match_seed": 782088,
+  "seat": 0,
+  "first": 1,
+  "error": "Unproven front rest lock",
+  "resumable": false
+}

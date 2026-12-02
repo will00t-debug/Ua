@@ -98,15 +98,8 @@ def training_summary() -> dict:
     return found
 
 
-def require_endpoints() -> None:
-    missing = [spec["name"] for spec in endpoints() if spec["stage"] == "ppo" and not spec["path"].is_file()]
-    if missing:
-        (ROUND / "eval-status.json").write_text(json.dumps({
-            "accepted": False,
-            "missing_endpoints": missing,
-            "note": "A line without step 32768 is not replaced by an intermediate snapshot.",
-        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        raise SystemExit(f"missing PPO endpoints: {missing}")
+def missing_endpoints() -> list[str]:
+    return [spec["name"] for spec in endpoints() if spec["stage"] == "ppo" and not spec["path"].is_file()]
 
 
 def load_policy(spec, schema, registered):
@@ -118,22 +111,24 @@ def load_policy(spec, schema, registered):
     return model.policy
 
 
-def project(samples: dict) -> float:
+def project(samples: dict, b_lines: int, c_lines: int) -> float:
     per_game = {key: value / 4 for key, value in samples.items()}
     return (
         3 * 64 * per_game["B-bc"] + 3 * 64 * per_game["C-bc"]
-        + 3 * 64 * per_game["B-ppo"] + 3 * 64 * per_game["C-ppo"]
+        + b_lines * 64 * per_game["B-ppo"] + c_lines * 64 * per_game["C-ppo"]
         + 64 * per_game["mirror"]
     )
 
 
-def cost_probe(schema, registered) -> dict:
+def cost_probe(schema, registered, missing: list[str]) -> dict:
     by_id = {row["id"]: row for row in endpoints()}
+    b_ppo = next(f"B-line-{line}" for line in (1, 2, 3) if f"B-line-{line}" not in missing)
+    c_ppo = next(f"C-line-{line}" for line in (1, 2, 3) if f"C-line-{line}" not in missing)
     specs = [
         ("B-bc", by_id["B-line-1-bc"]),
         ("C-bc", by_id["C-line-1-bc"]),
-        ("B-ppo", by_id["B-line-1-ppo"]),
-        ("C-ppo", by_id["C-line-1-ppo"]),
+        ("B-ppo", by_id[f"{b_ppo}-ppo"]),
+        ("C-ppo", by_id[f"{c_ppo}-ppo"]),
         ("mirror", MIRROR),
     ]
     walls = {}
@@ -160,7 +155,9 @@ def cost_probe(schema, registered) -> dict:
         peak = max(peak, tree_rss_kb(), int(played["peak_tree_rss_mb"] * 1024))
         if any(row["reason"] != "normal" for row in games):
             raise SystemExit(f"probe {label} did not finish four normal games")
-    projected = project(walls)
+    b_lines = sum(f"B-line-{line}" not in missing for line in (1, 2, 3))
+    c_lines = sum(f"C-line-{line}" not in missing for line in (1, 2, 3))
+    projected = project(walls, b_lines, c_lines)
     return {
         "seed": EVAL_PROBE,
         "schema_version": SCHEMA_VERSION,
@@ -178,19 +175,30 @@ def write_report(probe, result, training) -> None:
     rows = []
     for kind in ("B", "C"):
         item = improvement[kind]
+        if item.get("incomplete"):
+            rows.append(f"| {kind} | 未完成 | 未完成 | 未完成 | 未計算 | False |")
+            continue
+        holm = "未計算" if item.get("holm") is None else f"{item['holm']:.6f}"
         rows.append(
             f"| {kind} | {fmt_rate(item['bc'])} | {fmt_rate(item['ppo'])} | {fmt_gap(item['difference'])} "
-            f"| {item['holm']:.6f} | {item['reliable']} |"
+            f"| {holm} | {item['reliable']} |"
         )
     line_rows = []
     for name, item in result["lines"].items():
+        if item.get("incomplete"):
+            line_rows.append(f"| {name} | 未完成 | 沒有 32768 終點 | 未計算 |")
+            continue
         line_rows.append(
             f"| {name} | {fmt_rate(item['bc'])} | {fmt_rate(item['ppo'])} | {fmt_gap(item['difference'])} |"
         )
     beat_rows = []
     for key, item in result["beats_v2"]["kinds"].items():
+        if item.get("incomplete"):
+            beat_rows.append(f"| {key} PPO | 未完成 | 未計算 | False |")
+            continue
+        holm = "未計算" if item.get("holm") is None else f"{item['holm']:.6f}"
         beat_rows.append(
-            f"| {key} PPO | {fmt_rate(item['rate'])} | {item['holm']:.6f} | {item['reliable']} |"
+            f"| {key} PPO | {fmt_rate(item['rate'])} | {holm} | {item['reliable']} |"
         )
     train_rows = []
     for name, item in training.items():
@@ -198,24 +206,38 @@ def write_report(probe, result, training) -> None:
             train_rows.append(f"| {name} | 未記錄 | 未記錄 | 未記錄 | 未記錄 | 未記錄 | 未記錄 |")
             continue
         train_rows.append(
-            f"| {name} | {item['steps']} | {item['games']} | {item['valid_samples']} | "
-            f"{item['discarded_steps']} | {item['interaction_steps']} | {item['wall_s']} |"
+            f"| {name} | {item['steps']} | {item['games']} | {item.get('wins')}／{item.get('losses')} | "
+            f"{item['valid_samples']} | {item['discarded_steps']} | {item['interaction_steps']} | {item['wall_s']} |"
         )
+    stopped_notes = []
+    for name, item in training.items():
+        if not item.get("stopped"):
+            continue
+        detail = ""
+        stopped_path = ROUND / "ppo" / name / "stopped.json"
+        if stopped_path.is_file():
+            detail = json.loads(stopped_path.read_text(encoding="utf-8")).get("error") or ""
+        reason = f"{item.get('stopped')}：{detail}" if detail else str(item.get("stopped"))
+        stopped_notes.append(
+            f"{name} 停在模型步 {item.get('steps')}，有效樣本 {item.get('valid_samples')}，"
+            f"丟棄 {item.get('discarded_steps')}，原因 {reason}。"
+        )
+    stopped_text = " ".join(stopped_notes) if stopped_notes else "六條線都沒有中途故障。"
     text = f"""# 白劍第二階段第五輪：修正後的 v3 MaskablePPO
 
 這一輪回答的是修正後的流程能否改善各自的 BC 起點。六條線都從 #649 的 BC 快照重新開始，schema 固定為 v3，對手是 official-v2，獎勵只有學習者座位的正常終局 +1／−1。每條最多 {STEPS} 步。正式 v2、Hard Search 2、規則、歷史權重與網站沒有改。沒有合併、部署、搜尋或對手池。
 
-第四輪的原判定維持不變。這一輪的種子和表示版本都不同，跨輪勝率差不能整段歸因於 outside-cap 的修正。
+第四輪的原判定維持不變：B 的 PPO−BC 是 +0.0104（−0.0671 到 +0.0880，Holm p 0.778565），C 是 +0.0625（−0.0327 到 +0.1577，Holm p 0.364442）。兩邊都沒有可靠高於自己的 BC 起點。這一輪的種子和表示版本都不同，跨輪勝率差不能整段歸因於 outside-cap 的修正。
 
 ## 鎖定
 
 超參數沿用第四輪已鎖定的值：環境數 4、`n_steps` 128、batch 128、學習率 0.0001、gamma 0.995、gae_lambda 0.95、clip 0.2、epoch 4、entropy 0.01、value 係數 0.5、target KL 0.02。PPO 種子仍是 194491、194492、194493，optimizer 從 BC 快照重新建立。訓練對局種子 782000–973999。正式評估種子 580016–580031。
 
-評估探針種子 {probe['seed']}，每個標籤四局。牆鐘秒：B-BC {probe['walls_s']['B-bc']}、C-BC {probe['walls_s']['C-bc']}、B-PPO {probe['walls_s']['B-ppo']}、C-PPO {probe['walls_s']['C-ppo']}、v2 鏡像 {probe['walls_s']['mirror']}。832 局投影 {probe['projected_s']} 秒，上限 {probe['budget_s']} 秒。峰值 RSS {probe['rss_mb']} MB。實際評估 {result['started']} 到 {result['finished']}，牆鐘 {result['wall_min']} 分鐘。
+評估探針種子 {probe['seed']}，每個標籤四局。牆鐘秒：B-BC {probe['walls_s']['B-bc']}、C-BC {probe['walls_s']['C-bc']}、B-PPO {probe['walls_s']['B-ppo']}、C-PPO {probe['walls_s']['C-ppo']}、v2 鏡像 {probe['walls_s']['mirror']}。這次對局投影 {probe['projected_s']} 秒，上限 {probe['budget_s']} 秒。峰值 RSS {probe['rss_mb']} MB。實際評估 {result['started']} 到 {result['finished']}，牆鐘 {result['wall_min']} 分鐘。缺少 32768 終點的線是 {result['missing_endpoints'] or '無'}。沒有用中途快照補上。
 
 ## 1. 修正後的 PPO 是否比各自的 BC 起點更強？
 
-同一對局種子裡先把三條線與四種座位合在一起，再對 16 個種子做配對差。差是 PPO 對 v2 的勝率減去該組 BC 起點對同一個 v2 的勝率。B 與 C 做 Holm 校正。可靠改善要 95% 區間整個高於 0，而且校正後 p < {ALPHA}。
+同一對局種子裡先把三條線與四種座位合在一起，再對 16 個種子做配對差。差是 PPO 對 v2 的勝率減去該組 BC 起點對同一個 v2 的勝率。B 與 C 都有 32768 終點時才組成 Holm 家族。只有一邊有終點時，不把剩下的線重算成該組，也不做單邊校正。可靠改善要 95% 區間整個高於 0，而且校正後 p < {ALPHA}。
 
 | 組 | BC 對 v2 | PPO 對 v2 | PPO−BC | Holm p | 可靠改善 |
 | --- | --- | --- | --- | ---: | --- |
@@ -245,10 +267,12 @@ v2 鏡像的種子勝率是 {fmt_rate(result['mirror'])}。開局摘要衝突 {r
 
 結果不清楚就停在 32768。這一輪沒有加步、沒有加對手池、沒有接搜尋。
 
+{stopped_text}這不是表示上限。已完成的訓練對局沒有 representation_cap。停下來的線沒有改截斷、容量或獎勵，也沒有用中途快照補成 32768。故障局面留在該線的 `fault-position.json`。
+
 ## 訓練場次與成本
 
-| 線 | 模型步 | 場次 | 有效樣本 | 丟棄步 | 互動步 | 牆鐘秒 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 線 | 模型步 | 場次 | 勝／敗 | 有效樣本 | 丟棄步 | 互動步 | 牆鐘秒 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 {chr(10).join(train_rows)}
 
 評估推論延遲 p50／p95：BC {result['latency']['bc']}，PPO {result['latency']['ppo']}。端到端 p50／p95：BC {result['latency']['bc_e2e']}，PPO {result['latency']['ppo_e2e']}。
@@ -259,26 +283,40 @@ git `{result['git']}`。
 
 
 def answers_from(improvement, line_stats, beat) -> dict:
-    reliable_kinds = [kind for kind, item in improvement.items() if item["reliable"]]
-    if len(reliable_kinds) == 2:
-        improvement_text = "B 與 C 的匯總都比自己的 BC 起點可靠更高。"
-    elif len(reliable_kinds) == 1:
-        improvement_text = f"只有 {reliable_kinds[0]} 的匯總比自己的 BC 起點可靠更高。另一組尚無法區分。"
+    if any(item.get("incomplete") for item in improvement.values()):
+        improvement_text = "有組別缺少 32768 終點，B／C 的 Holm 家族沒有成立。缺少終點的組別不另用兩條線重算。"
     else:
-        improvement_text = "B 與 C 都沒有可靠高於自己的 BC 起點。區間含 0 或校正後不顯著的，標成尚無法區分。停在 32768。"
+        reliable_kinds = [kind for kind, item in improvement.items() if item.get("reliable")]
+        if len(reliable_kinds) == 2:
+            improvement_text = "B 與 C 的匯總都比自己的 BC 起點可靠更高。"
+        elif len(reliable_kinds) == 1:
+            improvement_text = f"只有 {reliable_kinds[0]} 的匯總比自己的 BC 起點可靠更高。另一組尚無法區分。"
+        else:
+            improvement_text = "B 與 C 都沒有可靠高於自己的 BC 起點。區間含 0 或校正後不顯著的，標成尚無法區分。停在 32768。"
+    scope = "有終點的線" if any(item.get("incomplete") for item in line_stats.values()) else "六條線"
     signs = []
     for _name, item in line_stats.items():
+        if item.get("incomplete"):
+            continue
         mean = item["difference"]["mean"]
         signs.append(0 if mean is None else (1 if mean > 0 else (-1 if mean < 0 else 0)))
     if signs and all(sign > 0 for sign in signs):
-        line_text = "六條線的點估計都是 PPO 高於自己的 BC 起點。"
+        line_text = f"{scope}的點估計都是 PPO 高於自己的 BC 起點。"
     elif signs and all(sign < 0 for sign in signs):
-        line_text = "六條線的點估計都是 PPO 低於自己的 BC 起點。"
+        line_text = f"{scope}的點估計都是 PPO 低於自己的 BC 起點。"
     elif signs and all(sign == 0 for sign in signs):
-        line_text = "六條線的配對差點估計都是 0。"
+        line_text = f"{scope}的配對差點估計都是 0。"
     else:
-        line_text = "六條線的配對差方向不一致。"
-    if any(item["reliable"] for item in beat["kinds"].values()):
+        line_text = f"{scope}的配對差方向不一致。"
+    excluded = [
+        name for name, item in line_stats.items()
+        if not item.get("incomplete") and item.get("difference", {}).get("excludes_zero")
+    ]
+    if excluded:
+        line_text += "區間整個不含 0 的是 " + "、".join(excluded) + "。這個單線區間不取代整組，也不納入 Holm 家族。"
+    if any(item.get("incomplete") for item in beat["kinds"].values()):
+        beat_text = "有組別沒有 32768 終點，超越 v2 的 Holm 家族沒有成立。"
+    elif any(item.get("reliable") for item in beat["kinds"].values()):
         beat_text = "有匯總配置的區間整個高於 0.5，而且 Holm 校正後仍然顯著。"
     else:
         beat_text = "沒有匯總配置可靠超越正式 v2。"
@@ -287,14 +325,14 @@ def answers_from(improvement, line_stats, beat) -> dict:
 
 def main() -> None:
     schema = schema_v3()
-    require_endpoints()
+    missing = missing_endpoints()
     for spec in endpoints():
         if spec["stage"] == "bc" and sha256(spec["path"]) != json.loads(
             (ROUND / "train-lock.json").read_text(encoding="utf-8")
         )["bc_sha256"][spec["name"]]:
             raise SystemExit(f"{spec['name']} BC hash changed")
     registered = registered_lines()
-    probe = cost_probe(schema, registered)
+    probe = cost_probe(schema, registered, missing)
     (ROUND / "eval-probe.json").write_text(json.dumps(probe, indent=2) + "\n", encoding="utf-8")
     if not probe["fits"]:
         (ROUND / "eval-cost.json").write_text(json.dumps({
@@ -312,12 +350,16 @@ def main() -> None:
         "budget_s": BUDGET_S,
         "projected_s": probe["projected_s"],
         "locked_before_games": True,
+        "missing_endpoints": missing,
     }, indent=2) + "\n", encoding="utf-8")
     started = time.perf_counter()
     started_at = taipei_now()
     games = []
     peak = tree_rss_kb()
     for spec in endpoints():
+        if spec["stage"] == "ppo" and spec["name"] in missing:
+            print(f"skip {spec['id']}; no 32768 endpoint", flush=True)
+            continue
         policy = load_policy(spec, schema, registered)
         played = play(tasks_for(spec, OFFICIAL_SEEDS), policy, "entity", SCHEMA_VERSION)["games"]
         for row in played:
@@ -341,37 +383,64 @@ def main() -> None:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     model_games = [row for row in games if row["stage"] in ("bc", "ppo")]
     improvement = {}
-    raw_p = []
+    computed = []
     for kind in ("B", "C"):
+        names = [f"{kind}-line-{line}" for line in (1, 2, 3)]
+        absent = [name for name in names if name in missing]
+        if absent:
+            improvement[kind] = {"incomplete": True, "missing": absent, "reliable": False, "holm": None}
+            continue
         summary = summarize_pair(pool(model_games, kind, "bc"), pool(model_games, kind, "ppo"), 12)
         improvement[kind] = summary
-        raw_p.append(1.0 if summary["difference"]["p"] is None else float(summary["difference"]["p"]))
-    adjusted = holm(raw_p)
-    for kind, corrected in zip(("B", "C"), adjusted):
-        improvement[kind]["holm"] = round(float(corrected), 6)
-        improvement[kind]["reliable"] = bool(
-            reliable(improvement[kind]["difference"], improvement[kind]["bc_skipped"] or improvement[kind]["ppo_skipped"])
-            and corrected < ALPHA
-        )
+        computed.append(kind)
+    if len(computed) == 2:
+        adjusted = holm([
+            1.0 if improvement[kind]["difference"]["p"] is None else float(improvement[kind]["difference"]["p"])
+            for kind in computed
+        ])
+        for kind, corrected in zip(computed, adjusted):
+            improvement[kind]["holm"] = round(float(corrected), 6)
+            improvement[kind]["reliable"] = bool(
+                reliable(improvement[kind]["difference"], improvement[kind]["bc_skipped"] or improvement[kind]["ppo_skipped"])
+                and corrected < ALPHA
+            )
+    else:
+        for kind in computed:
+            improvement[kind]["holm"] = None
+            improvement[kind]["reliable"] = False
     line_stats = {}
     for kind, line in LINES:
         name = f"{kind}-line-{line}"
+        if name in missing:
+            line_stats[name] = {"incomplete": True}
+            continue
         line_stats[name] = summarize_pair(
             [row for row in model_games if row["model"] == f"{name}-bc"],
             [row for row in model_games if row["model"] == f"{name}-ppo"],
             4,
         )
     beat_kinds = {}
-    beat_raw = []
+    beat_computed = []
     for kind in ("B", "C"):
+        if improvement[kind].get("incomplete"):
+            beat_kinds[kind] = {"incomplete": True, "reliable": False, "holm": None}
+            continue
         beat_kinds[kind] = {"rate": improvement[kind]["ppo"], "skipped": improvement[kind]["ppo_skipped"]}
-        probability = improvement[kind]["ppo"]["p"]
-        beat_raw.append(1.0 if probability is None else float(probability))
-    for kind, corrected in zip(("B", "C"), holm(beat_raw)):
-        beat_kinds[kind]["holm"] = round(float(corrected), 6)
-        beat_kinds[kind]["reliable"] = bool(
-            beats(beat_kinds[kind]["rate"], beat_kinds[kind]["skipped"]) and corrected < ALPHA
-        )
+        beat_computed.append(kind)
+    if len(beat_computed) == 2:
+        beat_holm = holm([
+            1.0 if beat_kinds[kind]["rate"]["p"] is None else float(beat_kinds[kind]["rate"]["p"])
+            for kind in beat_computed
+        ])
+        for kind, corrected in zip(beat_computed, beat_holm):
+            beat_kinds[kind]["holm"] = round(float(corrected), 6)
+            beat_kinds[kind]["reliable"] = bool(
+                beats(beat_kinds[kind]["rate"], beat_kinds[kind]["skipped"]) and corrected < ALPHA
+            )
+    else:
+        for kind in beat_computed:
+            beat_kinds[kind]["holm"] = None
+            beat_kinds[kind]["reliable"] = False
     mirror_rates, _skipped = versus_half_rates(mirror_games)
     block = {"legal_blocker_opportunities": 0, "assigned": 0, "passed": 0, "other": 0, "unrecorded": 0}
     for row in model_games:
@@ -397,6 +466,7 @@ def main() -> None:
         "latency": {"bc": bc_infer, "ppo": ppo_infer, "bc_e2e": bc_e2e, "ppo_e2e": ppo_e2e},
         "rss_mb": round(peak / 1024, 1),
         "opening_conflicts": opening_conflicts(games),
+        "missing_endpoints": missing,
         "answers": {},
     }
     result["answers"] = answers_from(improvement, line_stats, result["beats_v2"])
