@@ -7828,15 +7828,13 @@ function continueEffectQueue(pack,s){
     throw Error('Unproven this-turn attack damage');
    source.attackDamageGranted={turn:s.turn,stamp:source.fieldEntryStamp,amount:2};
   }else if(job.op==='restOppFrontLockActive'){
-   const source=field(pl).find(c=>c.uid===job.sourceUid);
-   const printed=source&&card(pack,source);
-   const effect=printed?.effects.onPlay?.find(e=>e.op==='restOppFrontLockActive');
-   if(!effect||JSON.stringify(effect.upgrade)!==JSON.stringify(job.upgrade))
-    throw Error('Unproven front rest lock');
+   const source=provenFrontRestLock(pack,s,owner,job.sourceUid,job.upgrade);
+   if(!source)throw Error('Unproven front rest lock');
+   if(originalEffectsDisabled(s,source))continue;
    const foe=1-owner;
    const choices=s.players[foe].front.filter(c=>c&&
     cardEffectTargetPayable(pack,s,owner,c.uid,0,job.sourceUid)).map(c=>c.uid);
-   if(choices.length&&source&&!originalEffectsDisabled(s,source))
+   if(choices.length)
     s.pending={kind:'effect-rest-lock',player:owner,sourceUid:job.sourceUid,
      choices,optional:true,upgrade:{...job.upgrade}};
   }else if(job.op==='restOppFrontApLock'){
@@ -10273,6 +10271,15 @@ function physicalAnywhere(player,uid){
   for(const child of [...(c.stack||[]),...(c.under||[])])push(child);
  }
  return null;
+}
+// Printed on-play rest lock is proven by the physical card, in any zone.
+// A legal removal does not make an already triggered effect unproven.
+// A missing card or a different printed upgrade still fails the guard.
+function provenFrontRestLock(pack,s,owner,sourceUid,upgrade){
+ const physical=physicalAnywhere(s.players[owner],sourceUid);
+ const effect=physical&&card(pack,physical).effects?.onPlay?.find(e=>e.op==='restOppFrontLockActive');
+ if(!physical||!effect||JSON.stringify(effect.upgrade)!==JSON.stringify(upgrade))return null;
+ return physical;
 }
 function invalidCsm061Grant(e){
  const g=e.csm061Grant;
@@ -18813,13 +18820,11 @@ function resolveChoice(s,a,pack){
   continueEffectQueue(pack,s);return;
  }
  if(q.kind==='effect-rest-lock'){
-  const source=location(s,q.player,q.sourceUid);
-  const printed=source&&card(pack,source.c).effects.onPlay?.find(e=>e.op==='restOppFrontLockActive');
-  if(!printed||JSON.stringify(printed.upgrade)!==JSON.stringify(q.upgrade))
-   throw Error('Unproven front rest lock choice');
+  const source=provenFrontRestLock(pack,s,q.player,q.sourceUid,q.upgrade);
+  if(!source)throw Error('Unproven front rest lock choice');
   if(a.uid===null){s.pending=null;continueEffectQueue(pack,s);return;}
   const foe=1-q.player,slot=s.players[foe].front.findIndex(c=>c?.uid===a.uid);
-  if(slot<0||!q.choices.includes(a.uid)||originalEffectsDisabled(s,source.c))
+  if(slot<0||!q.choices.includes(a.uid)||originalEffectsDisabled(s,source))
    throw Error('Illegal front rest lock target');
   restAndLockActive(pack,s,q.player,q.sourceUid,foe,s.players[foe].front[slot]);
   if(matchesV2LiveCondition(s,q.player,q.sourceUid,{

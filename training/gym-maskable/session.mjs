@@ -10,7 +10,7 @@ import {BLEND_HARD_CAP,BLEND_SCALE} from '../../dist/universal-v2/white-sword-ai
 import {getDeck} from '../../dist/universal-v2/white-sword-ai/deck.mjs';
 import {observeActor} from '../../dist/universal-v2/white-sword-ai/observe.mjs';
 import {matchRules,newComparedMatch} from '../../dist/universal-v2/ai-v3/opening.mjs';
-import {dispatchUniversalAction,universalEnergyByColor} from '../../dist/universal-v2/engine.mjs';
+import {UNIVERSAL_V2_VERSION,dispatchUniversalAction,universalEnergyByColor} from '../../dist/universal-v2/engine.mjs';
 import {LOOP_LIMIT,MAX_STEPS} from '../white-sword-nn/constants.mjs';
 import {encodeDecision,visibleIndex} from '../white-sword-nn/encode.mjs';
 import {digest,noteProgress,positionSlice} from '../white-sword-nn/loop.mjs';
@@ -38,12 +38,15 @@ const RANK=new Map([
 
 function mulberry32(seed){
  let value=seed>>>0;
- return function rng(){
+ function rng(){
   value|=0;value=value+0x6D2B79F5|0;
   let next=Math.imul(value^value>>>15,1|value);
   next=next+Math.imul(next^next>>>7,61|next)^next;
+  rng.state=value>>>0;
   return ((next^next>>>14)>>>0)/4294967296;
- };
+ }
+ rng.state=value>>>0;
+ return rng;
 }
 function ruleRank(action){
  if(action.type==='chooseBlock'&&action.uid)return 7;
@@ -208,6 +211,7 @@ export class GymSession{
   return this.applyAction(action,mapped.actor);
  }
  applyAction(action,actor){
+  this.attemptedAction=action;
   this.decisionKind=this.state.pending?.kind||this.state.phase||'';
   this.lastChoice=publicShape(action);
   this.lastType=(action.type||'')+(action.mode?'/'+action.mode:'');
@@ -550,10 +554,58 @@ export class GymSession{
    lastType:this.lastType||'',
    lastLine:this.lastLine||''
   };
-  if(this.fault)body.shapes=this.shapes;
+  if(this.fault){
+   body.shapes=this.shapes;
+   body.debug=faultDebug(this);
+  }
   if(this.debug&&this.state)body.digest=digest(positionSlice(this.state));
   return body;
  }
+}
+
+function cardBrief(card){
+ const row={uid:card.uid,cardId:card.cardId||'',ready:card.ready===true,faceDown:card.faceDown===true};
+ if(card.stack?.length)row.stack=card.stack.map(child=>child.uid);
+ return row;
+}
+function zoneBrief(list){
+ return (list||[]).filter(Boolean).map(cardBrief);
+}
+function faultDebug(session){
+ const state=session.state;
+ const action=session.attemptedAction||'unrecorded';
+ const policyRng=session.rng?.state??'unrecorded';
+ if(!state)return {
+  engineVersion:UNIVERSAL_V2_VERSION,engineBehavior:'front-rest-lock-any-zone',
+  action,pending:'unrecorded',effectQueue:'unrecorded',rng:'unrecorded',policyRng
+ };
+ return {
+  engineVersion:UNIVERSAL_V2_VERSION,
+  engineBehavior:'front-rest-lock-any-zone',
+  matchSeed:session.matchSeed,
+  policySeed:session.policySeed,
+  first:session.first,
+  seat:session.seat,
+  rng:Number.isInteger(state.rng)?state.rng:'unrecorded',
+  policyRng,
+  action,
+  pending:state.pending??null,
+  effectQueue:Array.isArray(state.effectQueue)?state.effectQueue:'unrecorded',
+  lifeRevealBatch:state.lifeRevealBatch??null,
+  turn:state.turn??null,
+  phase:state.phase||'',
+  active:state.active??null,
+  players:(state.players||[]).map(player=>({
+   hand:zoneBrief(player.hand),
+   deck:zoneBrief(player.deck),
+   life:zoneBrief(player.life),
+   lifeRevealed:zoneBrief(player.lifeRevealed),
+   outside:zoneBrief(player.outside),
+   removed:zoneBrief(player.removed),
+   front:(player.front||[]).map(card=>card?cardBrief(card):null),
+   energy:(player.energy||[]).map(card=>card?cardBrief(card):null)
+  }))
+ };
 }
 
 function linePublic(zone){

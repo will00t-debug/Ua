@@ -28,6 +28,57 @@ DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
 FAULTS = ("engine_error", "timeout", "illegal", "representation", "representation_cap")
 BOOTSTRAP = ("step_cap", "repeated_position")
+DEBUG_FIELDS = ("engineVersion", "engineBehavior", "action", "pending", "effectQueue", "rng", "policyRng")
+_PROGRAM = None
+
+
+def program_version() -> str:
+    global _PROGRAM
+    if _PROGRAM is None:
+        try:
+            text = subprocess.check_output(
+                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, stderr=subprocess.DEVNULL,
+            ).strip()
+            _PROGRAM = text or "unrecorded"
+        except (OSError, subprocess.CalledProcessError):
+            _PROGRAM = "unrecorded"
+    return _PROGRAM
+
+
+def build_fault_record(view: dict, reason: str, detail: str, context: dict) -> dict:
+    """Fault file. The debug snapshot is not a model observation."""
+    raw = view.get("debug")
+    if isinstance(raw, dict):
+        debug = dict(raw)
+        for key in DEBUG_FIELDS:
+            debug.setdefault(key, "unrecorded")
+        engine = debug.get("engineVersion") or "unrecorded"
+    else:
+        debug = "unrecorded"
+        engine = "unrecorded"
+    summary = {
+        "reason": reason,
+        "detail": detail or "",
+        "program": context.get("program") or "unrecorded",
+        "engine_version": engine,
+        "engine_behavior": debug.get("engineBehavior") if isinstance(debug, dict) else "unrecorded",
+        "match_seed": context.get("match_seed"),
+        "seat": context.get("seat"),
+        "first": context.get("first"),
+        "policy_seed": context.get("policy_seed"),
+        "steps": view.get("steps"),
+        "engine_steps": view.get("engineSteps"),
+        "error": view.get("error"),
+        "shapes": view.get("shapes") or [],
+        "decision": view.get("decision"),
+        "last_choice": view.get("lastChoice"),
+        "replay": "debug snapshot is not a model observation",
+    }
+    text = json.dumps(summary, ensure_ascii=False)
+    text = re.sub(r"[01]-\d+", "#", text)
+    body = json.loads(text)
+    body["debug"] = debug
+    return body
 
 
 def sample_disposition(end_reason, fault=False) -> str:
@@ -222,23 +273,14 @@ class UnionArenaSingleDeckEnv(gym.Env):
         stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
         path = DIAGNOSTICS / f"{stamp}-{reason}-{os.getpid()}.json"
         view = self._view or {}
-        payload = {
-            "reason": reason,
-            "detail": detail,
+        payload = build_fault_record(view, reason, detail, {
+            "program": program_version(),
             "match_seed": getattr(self, "match_seed", None),
             "seat": self.seat,
             "first": getattr(self, "first", None),
             "policy_seed": getattr(self, "policy_seed", None),
-            "steps": view.get("steps"),
-            "engine_steps": view.get("engineSteps"),
-            "error": view.get("error"),
-            "shapes": view.get("shapes") or [],
-            "decision": view.get("decision"),
-            "last_choice": view.get("lastChoice"),
-        }
-        text = json.dumps(payload, ensure_ascii=False, indent=2)
-        text = re.sub(r"[01]-\d+", "#", text)
-        path.write_text(text, encoding="utf-8")
+        })
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         return str(path)
 
     def _abort(self, reason: str, detail: str) -> None:

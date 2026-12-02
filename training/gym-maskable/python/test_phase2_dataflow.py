@@ -23,6 +23,7 @@ from gym_union_arena.env import (  # noqa: E402
     LegalActionGuard,
     TrainingAbort,
     UnionArenaSingleDeckEnv,
+    build_fault_record,
 )
 from gym_union_arena.paired_data import schema_from_node  # noqa: E402
 from gym_union_arena.segment_journal import (  # noqa: E402
@@ -240,7 +241,43 @@ def test_real_transitions_and_transfer():
                 pass
 
 
+def test_fault_record_keeps_hidden_cards_out_of_the_summary():
+    view = {
+        "error": "Unproven front rest lock",
+        "steps": 120,
+        "engineSteps": 5,
+        "shapes": ["chooseLifeEffect [key,type]"],
+        "decision": "life-batch-order",
+        "lastChoice": "chooseLifeEffect [key,type]",
+        "obs": "model-observation",
+        "debug": {
+            "engineVersion": "ua-v2.0",
+            "engineBehavior": "front-rest-lock-any-zone",
+            "action": {"type": "chooseLifeEffect", "key": "1-36:entry:12"},
+            "pending": {"kind": "life-batch-order"},
+            "effectQueue": [],
+            "rng": 17,
+            "policyRng": 9,
+            "players": [{"deck": [{"uid": "1-36", "cardId": "UA08BT/BLC-1-085"}]}],
+        },
+    }
+    record = build_fault_record(view, "engine_error", view["error"], {})
+    assert record["program"] == "unrecorded"
+    assert record["engine_version"] == "ua-v2.0"
+    assert record["debug"]["action"]["key"] == "1-36:entry:12"
+    assert record["debug"]["rng"] == 17
+    assert record["debug"]["players"][0]["deck"][0]["uid"] == "1-36"
+    assert "obs" not in record
+    summary = json.dumps({key: value for key, value in record.items() if key != "debug"})
+    assert "1-36" not in summary
+    bare = build_fault_record({}, "engine_error", "", {"program": "abc"})
+    assert bare["debug"] == "unrecorded"
+    assert bare["program"] == "abc"
+    assert bare["engine_version"] == "unrecorded"
+
+
 if __name__ == "__main__":
     test_journal_labels_gaps_and_appends()
     test_real_transitions_and_transfer()
+    test_fault_record_keeps_hidden_cards_out_of_the_summary()
     print("phase2 dataflow ok")
