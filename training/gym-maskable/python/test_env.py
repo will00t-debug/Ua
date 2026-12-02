@@ -86,11 +86,19 @@ def test_illegal_index_is_not_a_win():
         env.step(illegal)
     except TrainingAbort as error:
         assert error.reason == "illegal"
-        text = open(error.path, encoding="utf-8").read()
-        assert "illegal" in text
-        assert "0-" not in text and "1-" not in text
+        record = json.loads(open(error.path, encoding="utf-8").read())
+        assert record["reason"] == "illegal"
+        summary = json.dumps({key: value for key, value in record.items() if key != "debug"})
+        assert "0-" not in summary and "1-" not in summary
+        debug = record["debug"]
+        assert debug["engineVersion"] == "ua-v2.0"
+        assert "pending" in debug and "effectQueue" in debug
+        assert isinstance(debug["rng"], int)
     else:
         raise AssertionError("illegal action was returned as a transition")
+    info = json.dumps(env._info())
+    assert "debug" not in env._info()
+    assert "0-" not in info and "1-" not in info
     assert env._view.get("digest") == before["digest"]
     env.close()
 
