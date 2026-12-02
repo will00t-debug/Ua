@@ -27,6 +27,22 @@ SESSION = ROOT / "training" / "gym-maskable" / "session.mjs"
 DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
 FAULTS = ("engine_error", "timeout", "illegal")
+BOOTSTRAP = ("step_cap", "repeated_position")
+
+
+def sample_disposition(end_reason, fault=False) -> str:
+    """How a finished episode may enter a rollout.
+
+    A fault is excluded. A normal ending is a terminal +1/-1.
+    A step cap or repeated position bootstraps the value and is not a loss.
+    """
+    if fault or end_reason in FAULTS or end_reason == "communication":
+        return "exclude"
+    if end_reason == "normal":
+        return "terminal"
+    if end_reason in BOOTSTRAP:
+        return "bootstrap"
+    return "unknown"
 
 
 class TrainingAbort(RuntimeError):
@@ -71,6 +87,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         opponent_model=None,
         seat=0,
         randomize_first=True,
+        randomize_seat=False,
         max_steps=600,
         timeout_s=10.0,
         debug=False,
@@ -97,6 +114,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.opponent = opponent
         self.seat = seat
         self.randomize_first = randomize_first
+        self.randomize_seat = bool(randomize_seat)
         self.max_steps = max_steps
         self.timeout_s = timeout_s
         self.debug = debug
@@ -323,7 +341,14 @@ class UnionArenaSingleDeckEnv(gym.Env):
             first = int(self.np_random.integers(0, 2))
         else:
             first = 0
-        seat = int(options.get("seat", self.seat))
+        if "seat" in options:
+            seat = int(options["seat"])
+        elif self.randomize_seat:
+            seat = int(self.np_random.integers(0, 2))
+        else:
+            seat = int(self.seat)
+        if seat not in (0, 1):
+            raise ValueError("seat must be 0 or 1")
         self.seat = seat
         policy_seed = int(options.get("policy_seed", (match_seed ^ 0xA5A5A5A5) & 0xFFFFFFFF))
         self.policy_seed = policy_seed
@@ -426,6 +451,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "engine_total": view.get("engineTotal"),
             "opportunity": view.get("opportunity"),
             "learner_choice": view.get("learnerChoice") or "",
+            "learner_block": view.get("learnerBlock") or "",
             "learner_line": view.get("learnerLine") or "",
             "learner_decision": view.get("learnerDecision") or "",
             "coverage": view.get("coverage"),
