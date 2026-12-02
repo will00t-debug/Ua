@@ -142,13 +142,14 @@ def cost_probe(schema, registered) -> dict:
             finally:
                 env.close()
         started = time.perf_counter()
-        games = play(tasks_for({
+        played = play(tasks_for({
             "id": spec["id"], "kind": spec["kind"], "line": spec["line"],
         }, [PROBE_SEED]), policy, "entity")
+        games = played["games"]
         walls[label] = round(time.perf_counter() - started, 3)
-        peak = max(peak, tree_rss_kb())
+        peak = max(peak, tree_rss_kb(), int(played["peak_tree_rss_mb"] * 1024))
         if any(row["reason"] != "normal" for row in games):
-            raise SystemExit(f"probe {label} did not finish four normal games")
+            raise SystemExit(f"probe {label} did not finish four normal games: {[row['reason'] for row in games]}")
     projected = project(walls)
     return {
         "seed": PROBE_SEED,
@@ -222,12 +223,14 @@ def train_diagnostics() -> dict:
         update = row.get("update_s") or []
         steps = int(row.get("steps") or 0)
         wall = float(row.get("wall_s") or 0)
+        resumed = int(row.get("resumed_from") or 0)
         found[name] = {
             "complete": row.get("complete"),
             "steps": steps,
             "wall_s": wall,
-            "steps_per_s": round(steps / wall, 3) if wall else None,
-            "fault": row.get("fault"),
+            "steps_per_s": round((steps - resumed) / wall, 3) if wall else None,
+            "faults": len(row.get("faults") or []),
+            "resumed_from": row.get("resumed_from"),
             "stopped": row.get("stopped"),
             "endings": row.get("endings"),
             "normal_games": row.get("normal_games"),
@@ -287,7 +290,7 @@ def write_report(lock, probe, result) -> None:
     for name, item in diag.items():
         diag_rows.append(
             f"| {name} | {item['steps_per_s']} | {item['rss_mb']} | {item['normal_games']} | "
-            f"{item['bootstrap_games']} | {item['fault']} | "
+            f"{item['bootstrap_games']} | {item['faults']} | "
             f"{None if not item['kl'] else item['kl']['last']} | "
             f"{None if not item['entropy'] else item['entropy']['last']} | "
             f"{None if not item['value_loss'] else item['value_loss']['last']} |"
@@ -335,7 +338,7 @@ BC 檔案維持唯讀。比較點是 0 步的原快照與 {STEPS} 步的 PPO 終
 | --- | --- | ---: | --- |
 {chr(10).join(beat_rows)}
 
-v2 鏡像的種子勝率是 {fmt_rate(result['mirror'])}。
+v2 鏡像的種子勝率是 {fmt_rate(result['mirror'])}。同一種子、座位與先後手的開局摘要衝突 {result['opening_conflicts']} 組。正常終局 {result['normal']}／{result['games']}。
 
 {answers['beats']}
 
@@ -351,7 +354,7 @@ v2 鏡像的種子勝率是 {fmt_rate(result['mirror'])}。
 
 ## 訓練診斷
 
-Value loss 是訓練紀錄。探針或早期很小的 value loss 不表示估值已經學成。
+Value loss 是訓練紀錄。探針或早期很小的 value loss 不表示估值已經學成。B-line-1 與 B-line-2 中途各有一次 `outside-cap` 讓環境子程序退出；那一步沒有寫進 rollout。訓練從最後一個已完成更新的快照接回，總學習者步仍停在 32768，沒有加步。之後同一個表示上限改成 `representation_cap`：獎勵 0、截斷並引導 value，不算勝也不算敗。表上的步／秒是這段紀錄實際涵蓋的步數。
 
 | 線 | 步／秒 | RSS MB | 正常終局 | 截斷後引導 | 故障 | 最後 KL | 最後 entropy | 最後 value loss |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
@@ -401,6 +404,14 @@ def answers_from(improvement, line_stats, beat) -> dict:
     }
 
 
+def opening_conflicts(games) -> int:
+    groups = {}
+    for row in games:
+        key = (int(row["seed"]), int(row["seat"]), int(row["first"]))
+        groups.setdefault(key, set()).add(row.get("opening_digest"))
+    return sum(len(digests) > 1 for digests in groups.values())
+
+
 def latency(games, stage: str) -> str:
     chosen = [row for row in games if row.get("stage") == stage]
     infer = [row["infer_ms"]["p50"] for row in chosen if row.get("infer_ms", {}).get("p50") is not None]
@@ -448,14 +459,14 @@ def main() -> None:
     peak = tree_rss_kb()
     for spec in endpoints():
         policy = load_policy(spec, schema, registered)
-        played = play(tasks_for(spec, OFFICIAL_SEEDS), policy, "entity")
+        played = play(tasks_for(spec, OFFICIAL_SEEDS), policy, "entity")["games"]
         for row in played:
             row["stage"] = spec["stage"]
             row["model"] = spec["id"]
         games.extend(played)
         peak = max(peak, tree_rss_kb())
         print(spec["id"], len(played), flush=True)
-    mirror_games = play(tasks_for(MIRROR, OFFICIAL_SEEDS), None, "entity")
+    mirror_games = play(tasks_for(MIRROR, OFFICIAL_SEEDS), None, "entity")["games"]
     for row in mirror_games:
         row["stage"] = "mirror"
         row["model"] = "v2-mirror"
@@ -524,6 +535,7 @@ def main() -> None:
         "diagnostics": train_diagnostics(),
         "latency": {"bc": bc_infer, "ppo": ppo_infer, "bc_e2e": bc_e2e, "ppo_e2e": ppo_e2e},
         "rss_mb": round(peak / 1024, 1),
+        "opening_conflicts": opening_conflicts(games),
         "answers": {},
     }
     result["answers"] = answers_from(improvement, line_stats, result["beats_v2"])

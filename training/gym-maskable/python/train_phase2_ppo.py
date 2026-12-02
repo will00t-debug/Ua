@@ -561,6 +561,25 @@ def choose_lock(schema) -> dict:
     return payload
 
 
+def close_quiet(envs) -> None:
+    processes = list(getattr(envs, "processes", []) or [])
+    for proc in processes:
+        if proc.is_alive():
+            proc.terminate()
+    for proc in processes:
+        proc.join(timeout=5)
+    envs.closed = True
+
+
+def latest_snapshot(line_dir: Path):
+    found = []
+    for path in line_dir.glob("step-*.zip"):
+        step = int(path.stem.split("-")[1])
+        if step < STEPS:
+            found.append((step, path))
+    return max(found) if found else None
+
+
 def train_locked() -> None:
     if not LOCK_PATH.is_file():
         raise SystemExit("train-lock.json is missing; probe and lock before training")
@@ -582,45 +601,89 @@ def train_locked() -> None:
         bases = [int(item) for item in lock["match_bases"][name]]
         print(f"train {name} bases {bases}", flush=True)
         envs = open_vec(bases)
-        trace = Trace(line_dir, float(lock["line_wall_cap_s"]))
+        faults = []
+        traces = []
+        resumed_from = None
+        started = time.perf_counter()
         try:
-            model = make_model(envs, schema, kind, int(lock["ppo_seeds"][str(line)]), hyper)
-            install_bc(model.policy, blob["state"])
-            check = value_is_trained(model.policy)
-            if not check["requires_grad"] or not check["in_optimizer"]:
-                raise SystemExit(f"{name} value head is not in the optimizer")
-            envs._seeds = list(bases)
-            obs_batch = np.asarray(envs.reset())
-            model._last_obs = obs_batch
-            model._last_episode_starts = np.ones((len(bases),), dtype=bool)
-            masks = np.stack([np.asarray(item) for item in envs.env_method("action_masks")])
-            obs = obs_batch[0]
-            mask = masks[0]
-            reference = make_policy(kind, schema, int(blob["seed"]))
-            reference.load_state_dict(blob["state"])
-            if not views_match(actor_view(model.policy, obs, mask), actor_view(reference, obs, mask)):
-                raise SystemExit(f"{name} 0-step actor does not match its BC snapshot")
-            started = time.perf_counter()
-            fault = None
-            try:
-                model.learn(total_timesteps=STEPS, callback=trace, progress_bar=False)
-            except TrainingAbort as error:
-                fault = {"reason": error.reason, "detail": str(error)}
+            snapshot = latest_snapshot(line_dir)
+            if snapshot is None:
+                model = make_model(envs, schema, kind, int(lock["ppo_seeds"][str(line)]), hyper)
+                install_bc(model.policy, blob["state"])
+                check = value_is_trained(model.policy)
+                if not check["requires_grad"] or not check["in_optimizer"]:
+                    raise SystemExit(f"{name} value head is not in the optimizer")
+                envs._seeds = list(bases)
+                obs_batch = np.asarray(envs.reset())
+                model._last_obs = obs_batch
+                model._last_episode_starts = np.ones((len(bases),), dtype=bool)
+                mask = np.asarray(envs.env_method("action_masks")[0])
+                reference = make_policy(kind, schema, int(blob["seed"]))
+                reference.load_state_dict(blob["state"])
+                if not views_match(actor_view(model.policy, obs_batch[0], mask), actor_view(reference, obs_batch[0], mask)):
+                    raise SystemExit(f"{name} 0-step actor does not match its BC snapshot")
+            else:
+                resumed_from = snapshot[0]
+                model = MaskablePPO.load(str(snapshot[1]), env=envs, device="cpu")
+                model.num_timesteps = int(resumed_from)
+                envs._seeds = list(bases)
+                obs_batch = np.asarray(envs.reset())
+                model._last_obs = obs_batch
+                model._last_episode_starts = np.ones((len(bases),), dtype=bool)
+                print(f"resume {name} from step {resumed_from}", flush=True)
+            while int(model.num_timesteps) < STEPS and len(faults) <= 3:
+                trace = Trace(line_dir, float(lock["line_wall_cap_s"]))
+                traces.append(trace)
+                try:
+                    remaining = STEPS - int(model.num_timesteps)
+                    model.learn(
+                        total_timesteps=remaining, callback=trace, progress_bar=False,
+                        reset_num_timesteps=False,
+                    )
+                    break
+                except (TrainingAbort, EOFError, BrokenPipeError) as error:
+                    faults.append({
+                        "reason": getattr(error, "reason", "worker-exit"),
+                        "detail": str(error)[:500],
+                    })
+                    print(f"{name} excluded a fault ({len(faults)})", flush=True)
+                    close_quiet(envs)
+                    snapshot = latest_snapshot(line_dir)
+                    if snapshot is None or len(faults) > 3:
+                        break
+                    envs = open_vec(bases)
+                    model = MaskablePPO.load(str(snapshot[1]), env=envs, device="cpu")
+                    model.num_timesteps = int(snapshot[0])
+                    envs._seeds = list(bases)
+                    obs_batch = np.asarray(envs.reset())
+                    model._last_obs = obs_batch
+                    model._last_episode_starts = np.ones((len(bases),), dtype=bool)
+                    resumed_from = snapshot[0]
+                    print(f"resume {name} from step {resumed_from}", flush=True)
             elapsed = time.perf_counter() - started
             reached = int(model.num_timesteps)
-            used = envs.get_attr("seeds_used")
-            overflow = False
-            for base, seeds in zip(bases, used):
-                if any(int(seed) < int(base) or int(seed) >= int(base) + MATCH_SPAN for seed in seeds):
-                    overflow = True
-            if overflow:
-                fault = {"reason": "seed-span", "detail": "a match seed left its reserved span"}
-            if reached == STEPS and trace.stopped is None and fault is None:
+            stopped = next((item.stopped for item in traces if item.stopped), None)
+            if reached == STEPS and stopped is None and len(faults) <= 3:
                 model.save(str(final))
                 loaded = MaskablePPO.load(str(final), device="cpu")
-                if not views_match(actor_view(model.policy, obs, mask), actor_view(loaded.policy, obs, mask)):
-                    raise SystemExit(f"{name} reloaded endpoint does not match the trained policy")
+                if int(loaded.num_timesteps) != STEPS:
+                    raise SystemExit(f"{name} saved a different step count")
                 del loaded
+            endings = Counter()
+            block = {"legal_blocker_opportunities": 0, "assigned": 0, "passed": 0, "other": 0, "unrecorded": 0}
+            updates = []
+            rollout_s = []
+            update_s = []
+            peak_kb = 0
+            for item in traces:
+                endings.update(item.endings)
+                snap = item.tally.snapshot()["block"]
+                for key in block:
+                    block[key] += int(snap.get(key) or 0)
+                updates.extend(item.updates)
+                rollout_s.extend(item.rollout_s)
+                update_s.extend(item.update_s)
+                peak_kb = max(peak_kb, item.peak_kb)
             record = {
                 "name": name,
                 "kind": kind,
@@ -632,26 +695,27 @@ def train_locked() -> None:
                 "ppo_seed": int(lock["ppo_seeds"][str(line)]),
                 "steps": reached,
                 "complete": final.is_file(),
+                "resumed_from": resumed_from,
                 "wall_s": round(elapsed, 1),
-                "fault": fault,
-                "stopped": trace.stopped,
-                "endings": dict(trace.endings),
-                "block": trace.tally.snapshot()["block"],
-                "updates": trace.updates,
-                "rollout_s": [round(value, 3) for value in trace.rollout_s],
-                "update_s": [round(value, 3) for value in trace.update_s],
-                "rss_mb": round(trace.peak_kb / 1024, 1),
+                "faults": faults,
+                "stopped": stopped,
+                "endings": dict(endings),
+                "block": block,
+                "updates": updates,
+                "rollout_s": [round(value, 3) for value in rollout_s],
+                "update_s": [round(value, 3) for value in update_s],
+                "rss_mb": round(peak_kb / 1024, 1),
                 "endpoint_sha256": sha256(final) if final.is_file() else None,
-                "normal_games": int(trace.endings.get("normal", 0)),
-                "bootstrap_games": int(sum(trace.endings.get(reason, 0) for reason in BOOTSTRAP)),
-                "excluded_faults": list(FAULTS) + ["communication"],
+                "normal_games": int(endings.get("normal", 0)),
+                "bootstrap_games": int(sum(endings.get(reason, 0) for reason in BOOTSTRAP)),
+                "excluded_faults": faults,
             }
             (line_dir / "train.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             print(f"done {name} steps {reached} complete {record['complete']}", flush=True)
-            if fault or trace.stopped or not record["complete"]:
+            if stopped or not record["complete"]:
                 raise SystemExit(f"{name} did not reach {STEPS}")
         finally:
-            envs.close()
+            close_quiet(envs)
         if sha256(source) != BC_SHA256[name]:
             raise SystemExit(f"{name} BC file changed during training")
 

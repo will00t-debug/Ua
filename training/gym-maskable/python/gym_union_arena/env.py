@@ -27,7 +27,7 @@ SESSION = ROOT / "training" / "gym-maskable" / "session.mjs"
 DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
 FAULTS = ("engine_error", "timeout", "illegal")
-BOOTSTRAP = ("step_cap", "repeated_position")
+BOOTSTRAP = ("step_cap", "repeated_position", "representation_cap")
 
 
 def sample_disposition(end_reason, fault=False) -> str:
@@ -225,6 +225,19 @@ class UnionArenaSingleDeckEnv(gym.Env):
         raise TrainingAbort(reason, path)
 
     def _require_clean(self, view: dict) -> dict:
+        error = str(view.get("error") or "")
+        # The outside pile can exceed the fixed observation slots. That is a
+        # representation limit, so the episode is cut and the value bootstraps.
+        # It is not stored as a win, a loss, or an engine-fault sample.
+        if "outside-cap" in error:
+            view = dict(view)
+            view["endReason"] = "representation_cap"
+            view["fault"] = False
+            view["winner"] = None
+            if getattr(self, "_obs", None) is not None:
+                view["obs"] = base64.b64encode(np.ascontiguousarray(self._obs, dtype=np.float32).tobytes()).decode("ascii")
+            self._remember(view)
+            return view
         reason = view.get("endReason")
         if view.get("fault") or reason in FAULTS:
             self._remember(view)
@@ -434,7 +447,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
 
     def _truncated(self) -> bool:
         reason = (self._view or {}).get("endReason")
-        return reason in ("step_cap", "repeated_position", "engine_error", "timeout", "illegal")
+        return reason in ("step_cap", "repeated_position", "representation_cap", "engine_error", "timeout", "illegal")
 
     def _info(self) -> dict:
         view = self._view or {}
