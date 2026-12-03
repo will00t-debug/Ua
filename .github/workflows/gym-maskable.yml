@@ -6,12 +6,14 @@ on:
       - 'training/gym-maskable/**'
       - 'tests/gym-maskable-feasibility.test.mjs'
       - 'tests/entity-candidate.test.mjs'
+      - 'tests/order-cap-fault.test.mjs'
       - '.github/workflows/gym-maskable.yml'
   push:
     paths:
       - 'training/gym-maskable/**'
       - 'tests/gym-maskable-feasibility.test.mjs'
       - 'tests/entity-candidate.test.mjs'
+      - 'tests/order-cap-fault.test.mjs'
       - '.github/workflows/gym-maskable.yml'
 
 permissions:
@@ -37,6 +39,7 @@ jobs:
         run: |
           node --test tests/gym-maskable-feasibility.test.mjs
           node --test tests/entity-candidate.test.mjs
+          node --test tests/order-cap-fault.test.mjs
       - name: Action mask, SubprocVecEnv, and a tiny MaskablePPO learn
         env:
           PYTHONPATH: training/gym-maskable/python
@@ -51,3 +54,4 @@ jobs:
           python training/gym-maskable/python/test_phase2_c1_seeds.py
           python training/gym-maskable/python/test_phase2_c1_confirm.py
           python training/gym-maskable/python/test_phase2_c1_v2_accept.py
+          python training/gym-maskable/python/test_phase2_c1_order_cap.py

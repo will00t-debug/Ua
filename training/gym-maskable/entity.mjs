@@ -36,6 +36,18 @@ const WINDOW_TYPES=new Set(['chooseTopOrder','chooseTopFiltered','chooseTopFilte
 const ORDER_TYPES=new Set([
  'chooseLifeOrder','chooseLifeEffect','choosePhaseOrder','chooseRetirementOrder','chooseMoveEffectOrder'
 ]);
+// pending.choices is an ordered list only while lives are being ordered.
+// Every other choices array is a pool of single-card candidates.
+const ORDER_CHOICE_KINDS=new Set(['life-batch-order']);
+
+export function assertOrderLists(pending){
+ const entries=Array.isArray(pending?.entries)?pending.entries:[];
+ const choices=Array.isArray(pending?.choices)?pending.choices:[];
+ if(entries.length>ORDER_CAP)throw new ContractError('order-cap',String(entries.length));
+ if(ORDER_CHOICE_KINDS.has(pending?.kind)&&choices.length>ORDER_CAP)
+  throw new ContractError('order-cap',String(choices.length));
+ return {entries,choices};
+}
  const ACTION_KEYS=new Set([
  'type','mode','uid','baseUid','targetUid','replaceUid','uids','indices','key','line','slot','from'
 ]);
@@ -510,10 +522,8 @@ export function encodePosition(pack,state,actor,history,first,mapped=null,versio
  const orderEntities=[];
  const choiceEntities=[];
  if(state.pending?.player===actor){
-  const entries=Array.isArray(state.pending.entries)?state.pending.entries:[];
-  const choices=Array.isArray(state.pending.choices)?state.pending.choices:[];
-  if(entries.length>ORDER_CAP)throw new ContractError('order-cap',String(entries.length));
-  if(choices.length>ORDER_CAP)throw new ContractError('order-cap',String(choices.length));
+  // An entry list is the sequence being ordered. A long candidate pool is not.
+  const {entries,choices}=assertOrderLists(state.pending);
   entries.forEach((entry,index)=>{
    orderEntities.push(add({
     role:'orderEntry',owner:actor,occupied:1,order:index,cardId:entryCardId(view,actor,entry)||''

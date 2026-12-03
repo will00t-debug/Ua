@@ -23,12 +23,11 @@ from c1_v2_accept_decision import (  # noqa: E402
     choose_seeds,
     deadline_action,
     label_from_bounds,
-    occupied,
     versus_half,
 )
 
 
-def test_preferred_block_is_free_and_the_rule_is_one_sided_bound():
+def test_seed_choice_uses_an_isolated_fixture():
     source = (PYTHON / "c1_v2_accept_decision.py").read_text(encoding="utf-8")
     player = (PYTHON / "eval_phase2_c1_v2_accept.py").read_text(encoding="utf-8")
     assert "T_CRIT" not in source
@@ -38,15 +37,10 @@ def test_preferred_block_is_free_and_the_rule_is_one_sided_bound():
     assert V2_SHA256 == "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
     assert PREFERRED_SEEDS == tuple(range(1230000, 1230064))
     assert REQUIRED_N == 64 and DEGREES == 63 and WALL_S == 2400
-    lock = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept/lock.json").read_text(encoding="utf-8"))
-    assert lock["seed_reason"] == "preferred"
-    assert lock["eval_seeds"] == list(PREFERRED_SEEDS)
-    ranges, points = occupied()
-    before = set(points) - set(PREFERRED_SEEDS)
-    seeds, reason = choose_seeds(ranges, before)
-    assert reason == "preferred"
-    assert seeds == PREFERRED_SEEDS
-    spent, spent_reason = choose_seeds(ranges, points)
+    free, free_reason = choose_seeds([], set())
+    assert free_reason == "preferred"
+    assert free == PREFERRED_SEEDS
+    spent, spent_reason = choose_seeds([(1230000, 1230063)], set())
     assert spent_reason == "replacement"
     assert spent == tuple(range(1230080, 1230144))
     assert set(spent).isdisjoint(PREFERRED_SEEDS)
@@ -55,6 +49,15 @@ def test_preferred_block_is_free_and_the_rule_is_one_sided_bound():
     assert deadline_action(10, 10, True) == "abort-active"
     assert deadline_action(10, 10, False) == "stop"
     assert deadline_action(9.9, 10, True) == "continue"
+
+
+def test_acceptance_lock_records_the_used_block():
+    lock = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept/lock.json").read_text(encoding="utf-8"))
+    result = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept/result.json").read_text(encoding="utf-8"))
+    assert lock["seed_reason"] == "preferred"
+    assert lock["eval_seeds"] == list(PREFERRED_SEEDS)
+    assert lock["program"] == "3d0b8cf2d8f154209cabb2b0151ae069876aa81c"
+    assert result["status"] == "未完成"
 
 
 def test_unrounded_lower_bound_is_the_only_pass():
@@ -75,6 +78,7 @@ def test_unrounded_lower_bound_is_the_only_pass():
 
 
 if __name__ == "__main__":
-    test_preferred_block_is_free_and_the_rule_is_one_sided_bound()
+    test_seed_choice_uses_an_isolated_fixture()
+    test_acceptance_lock_records_the_used_block()
     test_unrounded_lower_bound_is_the_only_pass()
     print("c1 v2 accept ok")
