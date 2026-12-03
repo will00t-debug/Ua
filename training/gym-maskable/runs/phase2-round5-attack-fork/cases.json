@@ -1,0 +1,808 @@
+[
+  {
+    "driver": "C-line-1-bc",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 18,
+    "phase": "attack",
+    "turn": 5,
+    "legal_count": 3,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 119
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 118
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 36,
+    "phase": "attack",
+    "turn": 7,
+    "legal_count": 2,
+    "attack_index": 222,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 99
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 98
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 18,
+    "phase": "attack",
+    "turn": 5,
+    "legal_count": 3,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 119
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 117
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 44,
+    "phase": "attack",
+    "turn": 11,
+    "legal_count": 3,
+    "attack_index": 223,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 118
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 138
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 46,
+    "phase": "attack",
+    "turn": 11,
+    "legal_count": 2,
+    "attack_index": 222,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 118
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 118
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 22,
+    "phase": "attack",
+    "turn": 5,
+    "legal_count": 2,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 215
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 240
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 41,
+    "phase": "attack",
+    "turn": 9,
+    "legal_count": 4,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 218
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 240
+    },
+    "label": "next 較好"
+  },
+  {
+    "driver": "C-line-1-bc",
+    "seed": 580048,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 18,
+    "phase": "attack",
+    "turn": 4,
+    "legal_count": 2,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 186
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 197
+    },
+    "label": "next 較好"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 20,
+    "phase": "attack",
+    "turn": 6,
+    "legal_count": 3,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 159
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 216
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 16,
+    "phase": "attack",
+    "turn": 4,
+    "legal_count": 2,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 171
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 191
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 25,
+    "phase": "attack",
+    "turn": 6,
+    "legal_count": 3,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 170
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 191
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 36,
+    "phase": "attack",
+    "turn": 8,
+    "legal_count": 2,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 201
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 191
+    },
+    "label": "next 較好"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 47,
+    "phase": "attack",
+    "turn": 10,
+    "legal_count": 3,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 191
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 191
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580048,
+    "seat": 1,
+    "first": 0,
+    "learner_turn": "後手",
+    "decision_index": 39,
+    "phase": "attack",
+    "turn": 8,
+    "legal_count": 2,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 150
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 155
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580048,
+    "seat": 1,
+    "first": 1,
+    "learner_turn": "先手",
+    "decision_index": 65,
+    "phase": "attack",
+    "turn": 13,
+    "legal_count": 2,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 141
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 137
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 20,
+    "phase": "attack",
+    "turn": 5,
+    "legal_count": 2,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 149
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 215
+    },
+    "label": "攻擊較好"
+  },
+  {
+    "driver": "C-line-1-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 50,
+    "phase": "attack",
+    "turn": 11,
+    "legal_count": 4,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 179
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 171
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 52,
+    "phase": "attack",
+    "turn": 11,
+    "legal_count": 3,
+    "attack_index": 223,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 165
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 179
+    },
+    "label": "攻擊較好"
+  },
+  {
+    "driver": "C-line-1-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 54,
+    "phase": "attack",
+    "turn": 11,
+    "legal_count": 2,
+    "attack_index": 222,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 143
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 165
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 43,
+    "phase": "attack",
+    "turn": 9,
+    "legal_count": 4,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 132
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 167
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 31,
+    "phase": "attack",
+    "turn": 7,
+    "legal_count": 5,
+    "attack_index": 223,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 155
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 172
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 62,
+    "phase": "attack",
+    "turn": 13,
+    "legal_count": 3,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 179
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 142
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 64,
+    "phase": "attack",
+    "turn": 13,
+    "legal_count": 2,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 142
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 179
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 0,
+    "learner_turn": "先手",
+    "decision_index": 57,
+    "phase": "attack",
+    "turn": 11,
+    "legal_count": 3,
+    "attack_index": 222,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 128
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 128
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 43,
+    "phase": "attack",
+    "turn": 8,
+    "legal_count": 3,
+    "attack_index": 222,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 213
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 195
+    },
+    "label": "攻擊較好"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 59,
+    "phase": "attack",
+    "turn": 10,
+    "legal_count": 3,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 189
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 190
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-1-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 61,
+    "phase": "attack",
+    "turn": 10,
+    "legal_count": 2,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 183
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 151
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 33,
+    "phase": "attack",
+    "turn": 8,
+    "legal_count": 3,
+    "attack_index": 220,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 207
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 215
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-bc",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 35,
+    "phase": "attack",
+    "turn": 8,
+    "legal_count": 2,
+    "attack_index": 221,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 204
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 207
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 45,
+    "phase": "attack",
+    "turn": 10,
+    "legal_count": 3,
+    "attack_index": 223,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 194
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 192
+    },
+    "label": "相同"
+  },
+  {
+    "driver": "C-line-3-ppo",
+    "seed": 580049,
+    "seat": 0,
+    "first": 1,
+    "learner_turn": "後手",
+    "decision_index": 63,
+    "phase": "attack",
+    "turn": 12,
+    "legal_count": 3,
+    "attack_index": 223,
+    "next_index": 0,
+    "attack": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 194
+    },
+    "next": {
+      "status": "normal",
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 192
+    },
+    "label": "相同"
+  }
+]

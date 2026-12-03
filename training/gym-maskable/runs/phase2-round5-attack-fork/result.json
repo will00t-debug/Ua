@@ -1,0 +1,17 @@
+{
+  "started": "2026-12-03 11:15 台北時間",
+  "finished": "2026-12-03 11:18 台北時間",
+  "wall_min": 3.19,
+  "completed_pairs": 31,
+  "recorded_pairs": 31,
+  "stop_reason": "complete",
+  "stop_text": "31 對完成",
+  "status": "完成",
+  "consistency": {
+    "matched": true,
+    "end_reason": "normal",
+    "steps": 119,
+    "winner": 0
+  },
+  "weights_updated": false
+}
