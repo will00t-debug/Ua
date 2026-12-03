@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -37,15 +38,18 @@ def test_preferred_block_is_free_and_the_rule_is_one_sided_bound():
     assert V2_SHA256 == "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
     assert PREFERRED_SEEDS == tuple(range(1230000, 1230064))
     assert REQUIRED_N == 64 and DEGREES == 63 and WALL_S == 2400
+    lock = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept/lock.json").read_text(encoding="utf-8"))
+    assert lock["seed_reason"] == "preferred"
+    assert lock["eval_seeds"] == list(PREFERRED_SEEDS)
     ranges, points = occupied()
-    seeds, reason = choose_seeds(ranges, points)
+    before = set(points) - set(PREFERRED_SEEDS)
+    seeds, reason = choose_seeds(ranges, before)
     assert reason == "preferred"
     assert seeds == PREFERRED_SEEDS
-    blocked = set(points)
-    blocked.update(range(1230000, 1230064))
-    replacement, why = choose_seeds(ranges, blocked)
-    assert why == "replacement"
-    assert replacement == tuple(range(1230080, 1230144))
+    spent, spent_reason = choose_seeds(ranges, points)
+    assert spent_reason == "replacement"
+    assert spent == tuple(range(1230080, 1230144))
+    assert set(spent).isdisjoint(PREFERRED_SEEDS)
     assert "deadline_action" in player
     assert "timeout_s" in player
     assert deadline_action(10, 10, True) == "abort-active"
