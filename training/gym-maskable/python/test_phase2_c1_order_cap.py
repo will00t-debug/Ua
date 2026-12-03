@@ -58,15 +58,78 @@ def positions():
     return json.loads(raw)
 
 
+def ordered_float32(value) -> int:
+    bits = int(np.float32(value).view(np.uint32))
+    if bits & 0x80000000:
+        return (~bits) & 0xFFFFFFFF
+    return bits | 0x80000000
+
+
+def ulp_distance(actual, expected) -> int:
+    return abs(ordered_float32(actual) - ordered_float32(expected))
+
+
+def value_line(name: str, actual, expected) -> str:
+    got = np.float32(actual)
+    want = np.float32(expected)
+    got_bits = int(got.view(np.uint32))
+    want_bits = int(want.view(np.uint32))
+    return (
+        f"value {name} actual={float(got)!r} bits={got_bits:08x} bytes={got.tobytes().hex()} "
+        f"expected={float(want)!r} bits={want_bits:08x} bytes={want.tobytes().hex()} "
+        f"abs={abs(float(got) - float(want))!r} ulp={ulp_distance(got, want)}"
+    )
+
+
+def runtime_line() -> str:
+    cpu = "unknown"
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        for line in cpuinfo.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.lower().startswith("model name"):
+                cpu = line.split(":", 1)[1].strip()
+                break
+    return (
+        f"runtime torch={torch.__version__} cpu={cpu} "
+        f"threads={torch.get_num_threads()} interop={torch.get_num_interop_threads()} "
+        f"omp={os.environ.get('OMP_NUM_THREADS')} mkl={os.environ.get('MKL_NUM_THREADS')}"
+    )
+
+
+def observation_and_mask(row: dict, width: int):
+    obs = np.frombuffer(base64.b64decode(row["obs"]), dtype=np.float32).copy()
+    assert obs.shape == (107778,)
+    mask = np.zeros(width, dtype=bool)
+    mask[np.asarray(row["indices"], dtype=int)] = True
+    return obs, mask
+
+
+def score_once(policy, obs, mask):
+    """One forward. Logits and value come from that same pass."""
+    obs_t = torch.as_tensor(obs).unsqueeze(0)
+    mask_t = torch.as_tensor(mask).unsqueeze(0)
+    with torch.no_grad():
+        logits, value = policy.score_observation(obs_t, mask_t)
+        distribution = policy._distribution(logits, mask_t)
+        action = int(np.asarray(distribution.get_actions(deterministic=True)).reshape(-1)[0])
+        logit_np = distribution.distribution.logits.detach().cpu().numpy().reshape(-1).astype(np.float32, copy=False)
+        value_np = np.float32(value.detach().cpu().numpy().reshape(-1)[0])
+        probs = distribution.distribution.probs.detach().cpu().numpy().reshape(-1).astype(np.float32, copy=False)
+    return action, logit_np, value_np, probs
+
+
 def test_frozen_retrain_reads_the_same_action_logits_and_value():
     from eval_phase2_round5 import load_policy
     from eval_phase2_strength import registered_lines
     from train_phase2_c1_seeds import schema_v3
 
+    print(runtime_line())
     schema = schema_v3()
     assert schema["version"] == 3
     assert schema["obsDim"] == 107778
     assert schema["actionDim"] == 4257
+    report = positions()
+    assert report["prerepair"] == "87a415b401e38279aa46dfd0fe79eac199c83cbf"
     policy = load_policy({
         "id": "retrain-1-ppo",
         "kind": "C",
@@ -76,27 +139,50 @@ def test_frozen_retrain_reads_the_same_action_logits_and_value():
     }, schema, registered_lines())
     policy.set_training_mode(False)
     width = int(schema["actionDim"])
-    for row in positions():
-        expected = FROZEN[row["name"]]
-        obs = np.frombuffer(base64.b64decode(row["obs"]), dtype=np.float32).copy()
-        assert obs.shape == (107778,)
-        mask = np.zeros(width, dtype=bool)
-        mask[np.asarray(row["indices"], dtype=int)] = True
-        with torch.no_grad():
-            distribution = policy.get_distribution(
-                torch.as_tensor(obs).unsqueeze(0),
-                torch.as_tensor(mask).unsqueeze(0),
-            )
-            action = int(np.asarray(distribution.get_actions(deterministic=True)).reshape(-1)[0])
-            logits = distribution.distribution.logits.detach().cpu().numpy().reshape(-1).astype(np.float32)
-            value = policy.predict_values(torch.as_tensor(obs).unsqueeze(0)).detach().cpu().numpy().reshape(-1)
-        assert action == expected["action"]
-        assert bool(mask[action])
-        assert hashlib.sha256(logits.tobytes()).hexdigest() == expected["logits_sha"]
-        # The actor is bit-stable. The value head can differ in the last bits across CPUs.
-        want = np.frombuffer(bytes.fromhex(expected["value_bits"]), dtype="<f4")[0]
-        got = np.float32(value[0])
-        assert abs(float(got) - float(want)) <= 1e-5, (row["name"], float(got), float(want))
+    for row in report["rows"]:
+        reference = FROZEN[row["name"]]
+        assert row["equal"] is True
+        assert row["mismatch"] == 0
+        assert row["obsSha"] == row["beforeObsSha"]
+        assert row["maskSha"] == row["beforeMaskSha"]
+        obs, mask = observation_and_mask(row, width)
+        assert hashlib.sha256(obs.tobytes()).hexdigest() == row["obsSha"]
+        # The repaired observation is the pre-repair observation. Score each copy.
+        before_action, before_logits, before_value, _before_probs = score_once(policy, obs, mask)
+        after_action, after_logits, after_value, _after_probs = score_once(policy, obs.copy(), mask.copy())
+        same_value = value_line(f"{row['name']} same-environment", after_value, before_value)
+        print(same_value)
+        assert before_action == after_action, row["name"]
+        assert before_logits.tobytes() == after_logits.tobytes(), row["name"]
+        assert before_value.tobytes() == after_value.tobytes(), same_value
+        assert after_action == reference["action"], row["name"]
+        assert bool(mask[after_action])
+        assert hashlib.sha256(after_logits.tobytes()).hexdigest() == reference["logits_sha"]
+        # Run 47152210492 failed the exact value bits. Run 47155047044 then showed
+        # the absolute gap is at most 1e-5. The value head is Linear(64)-Tanh-Linear(1),
+        # so a cross-CPU reduction of that size is the measured envelope, not a wider guess.
+        # This process still prints the real bits and ULP. The same-environment check stays exact.
+        stored = np.frombuffer(bytes.fromhex(reference["value_bits"]), dtype="<f4")[0]
+        other = value_line(f"{row['name']} other-machine-reference", after_value, stored)
+        print(other)
+        assert abs(float(after_value) - float(stored)) <= 1e-5, other
+    nine = report["nine"]
+    assert nine["oldError"] == "order-cap: 9"
+    assert nine["orderChoices"] == 9
+    obs, mask = observation_and_mask(nine, width)
+    action, logits, value, probs = score_once(policy, obs, mask)
+    assert np.isfinite(logits).all()
+    assert np.isfinite(value)
+    assert np.isfinite(probs).all()
+    assert np.all(probs >= 0)
+    assert abs(float(probs.sum()) - 1.0) < 1e-6
+    assert float(probs[~mask].sum()) == 0.0
+    assert bool(mask[action])
+    print(
+        f"nine-candidate action={action} value={float(value)!r} "
+        f"bits={int(np.float32(value).view(np.uint32)):08x} "
+        f"prob_sum={float(probs.sum())!r} legal={int(mask.sum())}"
+    )
 
 
 def saved(directory: Path, now, case: dict) -> dict:

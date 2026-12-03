@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import {ORDER_CAP} from '../training/gym-maskable/encode.mjs';
 import {
- encodeNine,replayFault,representableCases,schemaShape,stillCapped
+ compareWithPrerepair,encodeNine,replayFault,representableCases,schemaShape,stillCapped
 } from '../training/gym-maskable/order-cap-case.mjs';
 
 const GOLDEN={
@@ -69,4 +69,23 @@ test('positions that already encoded keep their observation and mask',()=>{
  const nine=encodeNine();
  assert.equal(nine.orderChoices,9);
  assert.notEqual(nine.obsSha,GOLDEN.boundary8.obsSha);
+});
+
+test('the pre-repair encoder matches the repaired encoder on the three representable positions',async()=>{
+ const report=await compareWithPrerepair();
+ assert.equal(report.prerepair,'87a415b401e38279aa46dfd0fe79eac199c83cbf');
+ assert.equal(fs.existsSync('training/gym-maskable/entity-prerepair.mjs'),false);
+ assert.equal(report.rows.length,3);
+ for(const row of report.rows){
+  const expected=GOLDEN[row.name];
+  assert.equal(row.equal,true,row.name);
+  assert.equal(row.mismatch,0);
+  assert.equal(row.obsSha,expected.obsSha);
+  assert.equal(row.beforeObsSha,expected.obsSha);
+  assert.equal(row.maskSha,expected.maskSha);
+  assert.equal(row.beforeMaskSha,expected.maskSha);
+ }
+ assert.equal(report.nine.oldError,'order-cap: 9');
+ assert.equal(report.nine.orderChoices,9);
+ assert.equal(report.nine.indices.length,10);
 });
