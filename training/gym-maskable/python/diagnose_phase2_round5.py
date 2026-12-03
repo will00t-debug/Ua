@@ -41,6 +41,33 @@ def load_train(name):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def median(values):
+    ordered = sorted(values)
+    count = len(ordered)
+    if count == 0:
+        return None
+    if count % 2:
+        return ordered[count // 2]
+    return (ordered[count // 2 - 1] + ordered[count // 2]) / 2
+
+
+def kl_updates(updates):
+    values = [row["train/approx_kl"] for row in updates if row.get("train/approx_kl") is not None]
+    above = [
+        {"timesteps": row["timesteps"], "train/approx_kl": row["train/approx_kl"]}
+        for row in updates
+        if row.get("train/approx_kl") is not None and row["train/approx_kl"] > TARGET_KL
+    ]
+    return {
+        "updates": len(values),
+        "min": round4(min(values) if values else None),
+        "median": round4(median(values)),
+        "max": round4(max(values) if values else None),
+        "above_0_02": above,
+        "bin_mean_hides_the_maximum": True,
+    }
+
+
 def window(updates, predicate):
     rows = [row for row in updates if predicate(row)]
     out = {}
@@ -88,6 +115,7 @@ def training_view(name):
         "bins_8192": bins,
         "explained_variance_negative_updates": negative_ev,
         "approx_kl_above_0_02": over_target,
+        "approx_kl_per_update": kl_updates(updates),
         "advantage": "unrecorded",
         "value_prediction": "unrecorded",
         "action_probabilities": "unrecorded",
