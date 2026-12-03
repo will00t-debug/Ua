@@ -69,6 +69,36 @@ def ulp_distance(actual, expected) -> int:
     return abs(ordered_float32(actual) - ordered_float32(expected))
 
 
+def ordered_array(values: np.ndarray) -> np.ndarray:
+    bits = np.ascontiguousarray(values, dtype=np.float32).view(np.uint32)
+    negative = (bits & np.uint32(0x80000000)) != 0
+    ordered = np.where(
+        negative,
+        np.bitwise_xor(bits, np.uint32(0xFFFFFFFF)),
+        np.bitwise_or(bits, np.uint32(0x80000000)),
+    )
+    return ordered.astype(np.int64)
+
+
+def worst_gap(actual, expected) -> dict:
+    left = np.ascontiguousarray(actual, dtype=np.float32).reshape(-1)
+    right = np.ascontiguousarray(expected, dtype=np.float32).reshape(-1)
+    assert left.shape == right.shape
+    ulps = np.abs(ordered_array(left) - ordered_array(right))
+    index = int(np.argmax(ulps))
+    return {
+        "differing": int(np.count_nonzero(ulps)),
+        "max_abs": float(np.max(np.abs(left.astype(np.float64) - right.astype(np.float64)))),
+        "max_ulp": int(ulps[index]),
+        "worst": f"index={index} {value_line('worst', left[index], right[index])}",
+    }
+
+
+# Run 47158486656 measured a 1 ULP value gap on AMD EPYC 7763. Same-environment
+# scores stayed exact. Cross-environment comparisons use that measured gap.
+CROSS_ENV_ULP = 1
+
+
 def value_line(name: str, actual, expected) -> str:
     got = np.float32(actual)
     want = np.float32(expected)
@@ -139,6 +169,8 @@ def test_frozen_retrain_reads_the_same_action_logits_and_value():
     }, schema, registered_lines())
     policy.set_training_mode(False)
     width = int(schema["actionDim"])
+    stored_logits = json.loads((PYTHON / "order-cap-logits-ref.json").read_text(encoding="utf-8"))
+    problems = []
     for row in report["rows"]:
         reference = FROZEN[row["name"]]
         assert row["equal"] is True
@@ -157,15 +189,22 @@ def test_frozen_retrain_reads_the_same_action_logits_and_value():
         assert before_value.tobytes() == after_value.tobytes(), same_value
         assert after_action == reference["action"], row["name"]
         assert bool(mask[after_action])
-        assert hashlib.sha256(after_logits.tobytes()).hexdigest() == reference["logits_sha"]
-        # Run 47152210492 failed the exact value bits. Run 47155047044 then showed
-        # the absolute gap is at most 1e-5. The value head is Linear(64)-Tanh-Linear(1),
-        # so a cross-CPU reduction of that size is the measured envelope, not a wider guess.
-        # This process still prints the real bits and ULP. The same-environment check stays exact.
+        logit_sha = hashlib.sha256(after_logits.tobytes()).hexdigest()
         stored = np.frombuffer(bytes.fromhex(reference["value_bits"]), dtype="<f4")[0]
         other = value_line(f"{row['name']} other-machine-reference", after_value, stored)
         print(other)
-        assert abs(float(after_value) - float(stored)) <= 1e-5, other
+        if ulp_distance(after_value, stored) > CROSS_ENV_ULP:
+            problems.append(other)
+        reference_logits = np.frombuffer(base64.b64decode(stored_logits[row["name"]]), dtype=np.float32)
+        gap = worst_gap(after_logits, reference_logits)
+        logit_line = (
+            f"logits {row['name']} other-machine-reference sha={logit_sha} "
+            f"expected_sha={reference['logits_sha']} differing={gap['differing']} "
+            f"max_abs={gap['max_abs']!r} max_ulp={gap['max_ulp']} {gap['worst']}"
+        )
+        print(logit_line)
+        if gap["max_ulp"] > CROSS_ENV_ULP:
+            problems.append(logit_line)
     nine = report["nine"]
     assert nine["oldError"] == "order-cap: 9"
     assert nine["orderChoices"] == 9
@@ -183,6 +222,7 @@ def test_frozen_retrain_reads_the_same_action_logits_and_value():
         f"bits={int(np.float32(value).view(np.uint32)):08x} "
         f"prob_sum={float(probs.sum())!r} legal={int(mask.sum())}"
     )
+    assert not problems, "\n".join(problems)
 
 
 def saved(directory: Path, now, case: dict) -> dict:
