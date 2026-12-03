@@ -94,10 +94,11 @@ def worst_gap(actual, expected) -> dict:
     }
 
 
-# Measured on run 47160047616, AMD EPYC 7763, torch 2.15.0+cpu, 1 thread.
-# Same-environment scores were exact. Value ULP was 1, 2, and 1. Logit ULP was
-# 0, 14, and 0; the worst logit moved by 1.6689300537109375e-06. These bounds
-# are that measurement, not a wider allowance.
+# Cross-environment bounds are the measured gap, not a wider allowance.
+# Run 47160047616 (AMD EPYC 7763) and run 47160865231 (AMD EPYC 9V74), both
+# torch 2.15.0+cpu with 1 thread, produced the same bits: value ULP 1, 2, 1
+# and logit ULP 0, 14, 0. The worst logit moved by 1.6689300537109375e-06.
+# Same-environment scores were exact on both runners.
 CROSS_ENV_VALUE_ULP = 2
 CROSS_ENV_LOGIT_ULP = 14
 

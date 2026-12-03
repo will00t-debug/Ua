@@ -77,10 +77,10 @@ function positions(){
 
 function showPrerepair(){
  try{
-  return execFileSync('git',['show',`${PREREPAIR}:training/gym-maskable/entity.mjs`],{encoding:'utf8'});
+  return execFileSync('git',['show',`${PREREPAIR}:training/gym-maskable/entity.mjs`],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
  }catch{
   execFileSync('git',['fetch','--depth','1','origin',PREREPAIR],{stdio:['ignore','ignore','inherit']});
-  return execFileSync('git',['show',`${PREREPAIR}:training/gym-maskable/entity.mjs`],{encoding:'utf8'});
+  return execFileSync('git',['show',`${PREREPAIR}:training/gym-maskable/entity.mjs`],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
  }
 }
 
