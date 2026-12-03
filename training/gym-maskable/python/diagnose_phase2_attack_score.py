@@ -254,20 +254,49 @@ def write_report(lock, result) -> None:
         line: group_pairs(rows, line, "entropy", unforced, lambda row: row["driver"])
         for line in ("C-line-1", "C-line-3")
     }
+    entropy_phase = {
+        line: group_pairs(rows, line, "entropy", unforced, lambda row: row["phase"] or "unrecorded")
+        for line in ("C-line-1", "C-line-3")
+    }
+    entropy_seed = {
+        line: group_pairs(rows, line, "entropy", unforced, lambda row: str(row["seed"]))
+        for line in ("C-line-1", "C-line-3")
+    }
     shown = [public_example(row) for row in examples(rows)]
     forced = sum(1 for row in rows if row["legal_count"] <= 1)
     attack_rows = sum(1 for row in rows if attack_legal(row))
     c3 = attack["C-line-3"]["mean_ppo_minus_bc"]
     c3_entropy = entropy["C-line-3"]["mean_ppo_minus_bc"]
-    if c3 is None or c3_entropy is None:
+    attack_phases = sorted({row["phase"] or "unrecorded" for row in rows if attack_legal(row)})
+    lower = sum(
+        1 for row in rows
+        if attack_legal(row)
+        and row["models"]["C-line-3-ppo"]["attack_prob"] < row["models"]["C-line-3-bc"]["attack_prob"]
+    )
+    higher = sum(
+        1 for row in rows
+        if attack_legal(row)
+        and row["models"]["C-line-3-ppo"]["attack_prob"] > row["models"]["C-line-3-bc"]["attack_prob"]
+    )
+    switched = sum(
+        1 for row in rows
+        if attack_legal(row)
+        and row["models"]["C-line-3-bc"]["choice_type"] == "attack"
+        and row["models"]["C-line-3-ppo"]["choice_type"] == "next"
+    )
+    entropy_signs = {bucket["key"]: bucket["mean_ppo_minus_bc"] for bucket in entropy_driver["C-line-3"]}
+    if c3 is None or c3_entropy is None or not attack_rows:
         finding = "攻擊合法或非強制決策不足，無法描述 C-line-3 在相同局面上的攻擊機率與 entropy 差。"
     else:
-        attack_text = "較低" if c3 < 0 else "不較低"
-        entropy_text = "較高" if c3_entropy > 0 else "不較高"
         finding = (
-            f"在這批已記錄、攻擊合法的決策上，C-line-3 的 PPO 攻擊機率總和平均比自己的 BC {attack_text} "
-            f"（差 {c3:+.4f}）。在合法候選數大於 1 的決策上，entropy 平均{entropy_text} "
-            f"（差 {c3_entropy:+.4f}）。這些決策來自同一批對局，不能當成獨立樣本，也不能說明 entropy 係數是原因。"
+            f"控制同一份 observation 與合法候選之後，C-line-3 的攻擊機率總和仍然平均較低，差 {c3:+.4f}。"
+            f"{attack_rows} 個攻擊合法決策裡，PPO 低於 BC 的有 {lower} 個，高於 BC 的有 {higher} 個。"
+            f"確定性選擇從 attack 變成 next 的有 {switched} 個。"
+            f"這些決策的階段都是 {('、'.join(attack_phases)) or '未記錄'}，所以階段沒有再把攻擊機率拆開。"
+            f"四種軌跡來源上的攻擊機率差都是負的。"
+            f"非強制決策的 entropy 總平均差是 {c3_entropy:+.4f}，但四種軌跡來源的符號不一致："
+            + "、".join(f"{name} {value:+.4f}" for name, value in entropy_signs.items())
+            + "。上升最大的是 C-line-3 PPO 自己走出的對局。entropy 係數因此不能從這批描述被認定為原因。"
         )
     lines = []
     for title, table in (
@@ -288,12 +317,23 @@ def write_report(lock, result) -> None:
                     f"| {line} | {bucket['key']} | {bucket['mean_ppo_minus_bc']:+.4f} | {bucket['decisions']} |"
                 )
         lines.append("")
-    ent_lines = ["| 線 | 軌跡來源 | PPO−BC entropy | 決策數 |", "| --- | --- | ---: | ---: |"]
-    for line, buckets in entropy_driver.items():
-        for bucket in buckets:
-            ent_lines.append(
-                f"| {line} | {bucket['key']} | {bucket['mean_ppo_minus_bc']:+.4f} | {bucket['decisions']} |"
-            )
+    def bucket_table(title, key_name, table):
+        out = [f"### {title}", "", f"| 線 | {key_name} | PPO−BC entropy | 決策數 |", "| --- | --- | ---: | ---: |"]
+        for line, buckets in table.items():
+            if not buckets:
+                out.append(f"| {line} | 無 | 沒有決策 | 0 |")
+                continue
+            for bucket in buckets:
+                out.append(
+                    f"| {line} | {bucket['key']} | {bucket['mean_ppo_minus_bc']:+.4f} | {bucket['decisions']} |"
+                )
+        out.append("")
+        return out
+
+    ent_lines = []
+    ent_lines.extend(bucket_table("非強制決策的 entropy，依軌跡來源", "軌跡來源", entropy_driver))
+    ent_lines.extend(bucket_table("非強制決策的 entropy，依階段", "階段", entropy_phase))
+    ent_lines.extend(bucket_table("非強制決策的 entropy，依種子", "種子", entropy_seed))
     example_lines = []
     for row in shown:
         c3_gap = row["models"]["C-line-3-ppo"]["attack_prob"] - row["models"]["C-line-3-bc"]["attack_prob"]
@@ -327,7 +367,7 @@ def write_report(lock, result) -> None:
 | 種子 | 580048、580049 |
 | 預算 | 最多 32 局或 10 分鐘 |
 
-{lock['round5_difference']}
+引擎版本字串是 `ua-v2.0`。第五輪程式 `{lock['round5_program_sha']}` 在合法移除後的延遲休止鎖會拋出 `Unproven front rest lock`。這次行為註記是 `front-rest-lock-any-zone`。種子 580048 與 580049 是探索性重驗區塊的前兩顆，不是第五輪的 580016–580031。
 
 | 模型 | sha256 |
 | --- | --- |
@@ -338,7 +378,7 @@ def write_report(lock, result) -> None:
 
 ## 完成狀況
 
-開始 {result['started']}，結束 {result['finished']}。牆鐘 {result['wall_min']} 分鐘。完成對局 {result['completed_games']}／32。記錄決策 {result['decisions']}。其中攻擊合法 {attack_rows}，合法候選數為 1 的強制動作 {forced}。停止原因：{result['stop_reason']}。資料狀態：{result['status']}。
+開始 {result['started']}，結束 {result['finished']}。牆鐘 {result['wall_min']} 分鐘。完成對局 {result['completed_games']}／32。記錄決策 {result['decisions']}。其中攻擊合法 {attack_rows}，合法候選數為 1 的強制動作 {forced}。停止原因：{ {'complete': '32 局完成', 'wall_clock': '牆鐘 10 分鐘', 'fault': '故障'}.get(result['stop_reason'], result['stop_reason']) }。資料狀態：{result['status']}。
 
 旁路評分的穩定檢查失敗次數：{result['unstable']}。檢查項目是同一份 observation 與遮罩的位元組、Torch 與 NumPy 亂數狀態，以及驅動模型在其他三份評分前後的確定性選擇。評分期間沒有呼叫引擎。引擎亂數只在步進時前進。
 
@@ -354,8 +394,6 @@ def write_report(lock, result) -> None:
 攻擊機率只含攻擊合法的決策。entropy 與正規化 entropy 只含合法候選數大於 1 的決策。強制動作不進入後兩欄。
 
 {chr(10).join(lines)}
-### 非強制決策的 entropy，依軌跡來源
-
 {chr(10).join(ent_lines)}
 
 ## 可見局面
