@@ -598,8 +598,9 @@ export class GymSession{
   this.first=snapshot.first;
   this.policySeed=snapshot.policySeed;
   this.matchSeed=snapshot.matchSeed;
-  this.rng=mulberry32(0);
-  this.rng.state=snapshot.policyRng>>>0;
+  // policyRng is the current internal value. The generator keeps that value in
+  // its closure, so writing the state property does not resume the stream.
+  this.rng=mulberry32(snapshot.policyRng>>>0);
   this.maxSteps=snapshot.maxSteps;
   this.debug=snapshot.debug===true;
   this.lastChoice=snapshot.lastChoice||'';

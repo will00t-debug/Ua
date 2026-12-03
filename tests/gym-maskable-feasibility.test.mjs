@@ -481,6 +481,45 @@ test('live energy, AP, phase and board cards match the observation',()=>{
  assert.equal(sawDrop,true);
 });
 
+test('bridge restore resumes the consumed mulberry32 stream and random legal choices',()=>{
+ const session=new GymSession();
+ const policySeed=0xC0FFEE;
+ session.reset({
+  seed:194211,first:0,seat:0,policySeed,maxSteps:600,debug:true,entity:true,entityVersion:3
+ });
+ assert.notEqual(policySeed,0);
+ for(let i=0;i<5;i++)session.rng();
+ const snapshot=session.capture();
+ assert.notEqual(snapshot.policyRng,0);
+ assert.notEqual(snapshot.policyRng,policySeed);
+ const drawn=[];
+ for(let i=0;i<8;i++)drawn.push(session.rng());
+ assert.notEqual(drawn[0],drawn[1]);
+ session.restore(snapshot);
+ const once=[];
+ for(let i=0;i<8;i++)once.push(session.rng());
+ assert.deepEqual(once,drawn);
+ session.restore(snapshot);
+ const twice=[];
+ for(let i=0;i<8;i++)twice.push(session.rng());
+ assert.deepEqual(twice,drawn);
+ session.restore(snapshot);
+ const mapped=session.mapLegal();
+ assert.ok(mapped.byIndex.size>1);
+ const choices=[];
+ for(let i=0;i<16;i++)choices.push(session.choose('random',mapped));
+ assert.equal(choices.every(index=>mapped.byIndex.has(index)),true);
+ assert.ok(new Set(choices).size>1);
+ session.restore(snapshot);
+ const choicesOnce=[];
+ for(let i=0;i<16;i++)choicesOnce.push(session.choose('random',mapped));
+ assert.deepEqual(choicesOnce,choices);
+ session.restore(snapshot);
+ const choicesTwice=[];
+ for(let i=0;i<16;i++)choicesTwice.push(session.choose('random',mapped));
+ assert.deepEqual(choicesTwice,choices);
+});
+
 function generatorEnergyIndex(state,mapped){
  const actor=state.pending?.player??state.active;
  for(const [index,action] of mapped.byIndex){
