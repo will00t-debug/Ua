@@ -1,0 +1,871 @@
+{
+  "games": 1280,
+  "expected": 1280,
+  "played": [
+    "C-line-1-bc",
+    "retrain-1-ppo",
+    "retrain-2-ppo",
+    "retrain-3-ppo",
+    "v2-mirror"
+  ],
+  "clocks": {
+    "started": {
+      "utc": "2026-12-03T08:00:22+00:00",
+      "taipei": "2026-12-03 16:00:22 台北時間"
+    },
+    "finished": {
+      "utc": "2026-12-03T09:23:54+00:00",
+      "taipei": "2026-12-03 17:23:54 台北時間"
+    }
+  },
+  "monotonic_s": 4717.8,
+  "clock_disagreement_s": 294.2,
+  "program": "7a8a35c48d53cd8bf41a104eace64f8aafaa98cd",
+  "deterministic_actor": true,
+  "opening_conflicts": 0,
+  "comparisons": [
+    {
+      "name": "retrain-1",
+      "n": 64,
+      "df": 63,
+      "mean": 0.1796875,
+      "low": 0.10803609405818651,
+      "high": 0.2513389059418135,
+      "t_critical": 1.9983405425207308,
+      "t": 5.011441318064185,
+      "p": 4.654896403965077e-06,
+      "complete": true,
+      "seeds_higher": 39,
+      "seeds_lower": 10,
+      "seeds_tie": 15,
+      "ppo_seed": 194511,
+      "ppo_rate": 0.58203125,
+      "bc_rate": 0.40234375,
+      "holm": 1.3964689211895231e-05,
+      "label": "通過"
+    },
+    {
+      "name": "retrain-2",
+      "n": 64,
+      "df": 63,
+      "mean": 0.04296875,
+      "low": -0.016488244208491307,
+      "high": 0.1024257442084913,
+      "t_critical": 1.9983405425207308,
+      "t": 1.4441731596007041,
+      "p": 0.1536453038399085,
+      "complete": true,
+      "seeds_higher": 19,
+      "seeds_lower": 14,
+      "seeds_tie": 31,
+      "ppo_seed": 194512,
+      "ppo_rate": 0.4453125,
+      "bc_rate": 0.40234375,
+      "holm": 0.307290607679817,
+      "label": "未定"
+    },
+    {
+      "name": "retrain-3",
+      "n": 64,
+      "df": 63,
+      "mean": 0.046875,
+      "low": -0.03403262156697434,
+      "high": 0.12778262156697434,
+      "t_critical": 1.9983405425207308,
+      "t": 1.1577674774819398,
+      "p": 0.25132944483116026,
+      "complete": true,
+      "seeds_higher": 27,
+      "seeds_lower": 20,
+      "seeds_tie": 17,
+      "ppo_seed": 194513,
+      "ppo_rate": 0.44921875,
+      "bc_rate": 0.40234375,
+      "holm": 0.307290607679817,
+      "label": "未定"
+    }
+  ],
+  "diffs": {
+    "retrain-1": [
+      {
+        "seed": 1220000,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220001,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220002,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220003,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220004,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220005,
+        "difference": 0.75
+      },
+      {
+        "seed": 1220006,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220007,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220008,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220009,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220010,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220011,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220012,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220013,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220014,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220015,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220016,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220017,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220018,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220019,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220020,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220021,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220022,
+        "difference": 1.0
+      },
+      {
+        "seed": 1220023,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220024,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220025,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220026,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220027,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220028,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220029,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220030,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220031,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220032,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220033,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220034,
+        "difference": -0.5
+      },
+      {
+        "seed": 1220035,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220036,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220037,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220038,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220039,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220040,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220041,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220042,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220043,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220044,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220045,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220046,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220047,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220048,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220049,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220050,
+        "difference": 0.75
+      },
+      {
+        "seed": 1220051,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220052,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220053,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220054,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220055,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220056,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220057,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220058,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220059,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220060,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220061,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220062,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220063,
+        "difference": 0.0
+      }
+    ],
+    "retrain-2": [
+      {
+        "seed": 1220000,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220001,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220002,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220003,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220004,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220005,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220006,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220007,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220008,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220009,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220010,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220011,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220012,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220013,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220014,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220015,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220016,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220017,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220018,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220019,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220020,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220021,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220022,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220023,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220024,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220025,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220026,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220027,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220028,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220029,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220030,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220031,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220032,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220033,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220034,
+        "difference": -0.5
+      },
+      {
+        "seed": 1220035,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220036,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220037,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220038,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220039,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220040,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220041,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220042,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220043,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220044,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220045,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220046,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220047,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220048,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220049,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220050,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220051,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220052,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220053,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220054,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220055,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220056,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220057,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220058,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220059,
+        "difference": 0.75
+      },
+      {
+        "seed": 1220060,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220061,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220062,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220063,
+        "difference": 0.25
+      }
+    ],
+    "retrain-3": [
+      {
+        "seed": 1220000,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220001,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220002,
+        "difference": -0.5
+      },
+      {
+        "seed": 1220003,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220004,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220005,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220006,
+        "difference": -0.5
+      },
+      {
+        "seed": 1220007,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220008,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220009,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220010,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220011,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220012,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220013,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220014,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220015,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220016,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220017,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220018,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220019,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220020,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220021,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220022,
+        "difference": 0.75
+      },
+      {
+        "seed": 1220023,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220024,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220025,
+        "difference": 0.75
+      },
+      {
+        "seed": 1220026,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220027,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220028,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220029,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220030,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220031,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220032,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220033,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220034,
+        "difference": -0.75
+      },
+      {
+        "seed": 1220035,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220036,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220037,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220038,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220039,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220040,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220041,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220042,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220043,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220044,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220045,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220046,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220047,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220048,
+        "difference": -0.75
+      },
+      {
+        "seed": 1220049,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220050,
+        "difference": 0.75
+      },
+      {
+        "seed": 1220051,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220052,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220053,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220054,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220055,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220056,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220057,
+        "difference": -0.25
+      },
+      {
+        "seed": 1220058,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220059,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220060,
+        "difference": 0.25
+      },
+      {
+        "seed": 1220061,
+        "difference": 0.5
+      },
+      {
+        "seed": 1220062,
+        "difference": 0.0
+      },
+      {
+        "seed": 1220063,
+        "difference": -0.25
+      }
+    ]
+  },
+  "mirror": {
+    "games": 256,
+    "normal": 256,
+    "complete": true,
+    "wins": 128,
+    "rate": 0.5
+  }
+}
