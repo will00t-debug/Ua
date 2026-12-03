@@ -1,0 +1,150 @@
+{
+  "evaluation_started": true,
+  "training": false,
+  "program": "3d0b8cf2d8f154209cabb2b0151ae069876aa81c",
+  "program_files": {
+    "training/gym-maskable/python/eval_phase2_c1_v2_accept.py": "27c24cd88f0bfcc43337254a21fa32a04bbd735fe903ff1d6bbd0a3d094018d4",
+    "training/gym-maskable/python/c1_v2_accept_decision.py": "2e4f9c4b6bc00b78280262774ea1101c54aac2537d4bd20d5af399d90b9f6ac9",
+    "dist/universal-v2/engine.mjs": "8fa515e9edf9f7ceea16662ea4c2f529a66023d0fc6735849dd6b92bba9d1651",
+    "training/gym-maskable/session.mjs": "4eab133abd727ed46187a52b5e605dd8efe3c124973b0bd8768bc1f4b41cff74",
+    "training/white-sword-nn/constants.mjs": "ca144d69388473d7eaed0160d6757262f80d3f6aa7b09ec270e02c52a407f283",
+    "dist/universal-v2/white-sword-ai/constants.mjs": "8c0be3d7f480fedecd46f8cf78fe79a5f865b20b8305f686c21661a079c7148c",
+    "training/white-sword-ai/weights/v2-capped.json": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+    "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1"
+  },
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "3d0b8cf2d8f154209cabb2b0151ae069876aa81c"
+  },
+  "schema_version": 3,
+  "opponent": "official-v2",
+  "opponent_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+  "opponent_settings": {
+    "mode": "blend",
+    "hard_cap": 7,
+    "scale": 6,
+    "explore": 0,
+    "deck": "white-sword"
+  },
+  "candidate": {
+    "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip",
+    "sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1"
+  },
+  "actor": "deterministic legal action",
+  "pack": {
+    "packVersion": "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+    "packIds": [
+      "bleach",
+      "bleach"
+    ],
+    "packVersions": [
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015"
+    ],
+    "engine_version": "ua-v2.0"
+  },
+  "eval_seeds": [
+    1230000,
+    1230001,
+    1230002,
+    1230003,
+    1230004,
+    1230005,
+    1230006,
+    1230007,
+    1230008,
+    1230009,
+    1230010,
+    1230011,
+    1230012,
+    1230013,
+    1230014,
+    1230015,
+    1230016,
+    1230017,
+    1230018,
+    1230019,
+    1230020,
+    1230021,
+    1230022,
+    1230023,
+    1230024,
+    1230025,
+    1230026,
+    1230027,
+    1230028,
+    1230029,
+    1230030,
+    1230031,
+    1230032,
+    1230033,
+    1230034,
+    1230035,
+    1230036,
+    1230037,
+    1230038,
+    1230039,
+    1230040,
+    1230041,
+    1230042,
+    1230043,
+    1230044,
+    1230045,
+    1230046,
+    1230047,
+    1230048,
+    1230049,
+    1230050,
+    1230051,
+    1230052,
+    1230053,
+    1230054,
+    1230055,
+    1230056,
+    1230057,
+    1230058,
+    1230059,
+    1230060,
+    1230061,
+    1230062,
+    1230063
+  ],
+  "seed_reason": "preferred",
+  "actor_check_seed": 1210000,
+  "seats": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "games": {
+    "candidate": 256,
+    "mirror": 256,
+    "total": 512
+  },
+  "degrees_of_freedom": 63,
+  "wall_s": 2400,
+  "clock": "monotonic",
+  "criterion": "complete 64-seed data and unrounded 95% lower bound strictly above 0.5",
+  "mirror": "process check only",
+  "started": {
+    "utc": "2026-12-03T11:34:49+00:00",
+    "taipei": "2026-12-03 19:34:49 台北時間"
+  }
+}

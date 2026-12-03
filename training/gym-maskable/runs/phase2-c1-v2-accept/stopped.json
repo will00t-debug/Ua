@@ -1,0 +1,12 @@
+{
+  "reason": "representation",
+  "diagnostic": {
+    "path": "/agent/repos/Ua/training/gym-maskable/diagnostics/20261203T114549Z-representation-350878.json",
+    "reason": "representation",
+    "match_seed": 1230052,
+    "seat": 1,
+    "first": 1,
+    "error": "order-cap: 9"
+  },
+  "resumable": false
+}

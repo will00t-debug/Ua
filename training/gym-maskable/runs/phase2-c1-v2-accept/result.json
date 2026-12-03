@@ -1,0 +1,126 @@
+{
+  "status": "未完成",
+  "candidate": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+  "opponent": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+  "scope": "retrain-1 endpoint versus official-v2; no new PPO training",
+  "program": "3d0b8cf2d8f154209cabb2b0151ae069876aa81c",
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "3d0b8cf2d8f154209cabb2b0151ae069876aa81c"
+  },
+  "seeds": [
+    1230000,
+    1230001,
+    1230002,
+    1230003,
+    1230004,
+    1230005,
+    1230006,
+    1230007,
+    1230008,
+    1230009,
+    1230010,
+    1230011,
+    1230012,
+    1230013,
+    1230014,
+    1230015,
+    1230016,
+    1230017,
+    1230018,
+    1230019,
+    1230020,
+    1230021,
+    1230022,
+    1230023,
+    1230024,
+    1230025,
+    1230026,
+    1230027,
+    1230028,
+    1230029,
+    1230030,
+    1230031,
+    1230032,
+    1230033,
+    1230034,
+    1230035,
+    1230036,
+    1230037,
+    1230038,
+    1230039,
+    1230040,
+    1230041,
+    1230042,
+    1230043,
+    1230044,
+    1230045,
+    1230046,
+    1230047,
+    1230048,
+    1230049,
+    1230050,
+    1230051,
+    1230052,
+    1230053,
+    1230054,
+    1230055,
+    1230056,
+    1230057,
+    1230058,
+    1230059,
+    1230060,
+    1230061,
+    1230062,
+    1230063
+  ],
+  "seed_note": "1230000–1230063（preferred）",
+  "pack": {
+    "packVersion": "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+    "packIds": [
+      "bleach",
+      "bleach"
+    ],
+    "packVersions": [
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015"
+    ],
+    "engine_version": "ua-v2.0"
+  },
+  "evaluation": {
+    "games": 215,
+    "expected": 512,
+    "played": [
+      "retrain-1-ppo"
+    ],
+    "clocks": {
+      "started": {
+        "utc": "2026-12-03T11:34:49+00:00",
+        "taipei": "2026-12-03 19:34:49 台北時間"
+      },
+      "finished": {
+        "utc": "2026-12-03T11:45:51+00:00",
+        "taipei": "2026-12-03 19:45:51 台北時間"
+      }
+    },
+    "monotonic_s": 661.2,
+    "clock_disagreement_s": 0.8,
+    "opening_conflicts": 0,
+    "mirror": {
+      "games": 0,
+      "normal": 0,
+      "complete": false
+    },
+    "stopped": "representation",
+    "summary": {
+      "label": "未完成",
+      "n": 0,
+      "complete": false
+    }
+  },
+  "note": "211 局正常結束後，種子 1230052、座位 1、先手 1 發生 representation，錯誤是 order-cap: 9。同一波還有種子 1230053 的三個座位被記成同一故障。鏡像沒有開打。沒有補局，也沒有用未完成的對局計算勝率。"
+}
