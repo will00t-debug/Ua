@@ -77,7 +77,10 @@ from gym_union_arena.env import (  # noqa: E402
     BOOTSTRAP,
     FAULTS,
     TrainingAbort,
+    copy_diagnostics,
+    diagnostic_names,
     sample_disposition,
+    select_diagnostics,
 )
 from gym_union_arena.entity_policy import EntityCandidatePolicy  # noqa: E402
 from gym_union_arena.paired_data import schema_from_node  # noqa: E402
@@ -99,7 +102,6 @@ from train_phase2_ppo import (  # noqa: E402
 )
 from train_phase2_round5 import (  # noqa: E402
     SCHEMA_VERSION,
-    harvest_diagnostic,
     locked_hyper,
     optimizer_tensors,
     stop_line,
@@ -705,6 +707,7 @@ def run_probe(schema, hyper, identity) -> dict:
     directory.mkdir(parents=True)
     started = time.perf_counter()
     started_at = taipei_now()
+    before_diagnostics = diagnostic_names()
     envs = None
     log = None
     fault = None
@@ -720,9 +723,14 @@ def run_probe(schema, hyper, identity) -> dict:
         except Exception as error:
             fault = error
         elapsed = time.perf_counter() - started
-        diagnostic = harvest_diagnostic(started) if fault is not None or (log and log.stopped) else None
-        if diagnostic and diagnostic.get("path") not in (None, "unrecorded"):
-            stop_line(directory, getattr(fault, "reason", None) or (log.stopped if log else "probe"), diagnostic)
+        if fault is not None or (log and log.stopped):
+            selected = select_diagnostics(before_diagnostics, getattr(fault, "path", None))
+            copy_diagnostics(selected["paths"], directory / "diagnostics")
+            stop_line(
+                directory,
+                getattr(fault, "reason", None) or (log.stopped if log else "probe"),
+                selected["record"],
+            )
         samples = int(model.num_timesteps)
         payload = {
             "started_at": started_at,
@@ -757,6 +765,7 @@ def train_one(name, algo_seed, hyper, schema, identity, wall_s: float, reference
     directory.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     started_at = taipei_now()
+    before_diagnostics = diagnostic_names()
     envs = None
     log = None
     fault = None
@@ -823,8 +832,9 @@ def train_one(name, algo_seed, hyper, schema, identity, wall_s: float, reference
         elif not complete:
             reason = "short"
         if not complete:
-            diagnostic = harvest_diagnostic(started)
-            stop_line(directory, reason or "incomplete", diagnostic)
+            selected = select_diagnostics(before_diagnostics, getattr(fault, "path", None) if fault is not None else None)
+            copy_diagnostics(selected["paths"], directory / "diagnostics")
+            stop_line(directory, reason or "incomplete", selected["record"])
         record = {
             "name": name,
             "ppo_seed": int(algo_seed),
