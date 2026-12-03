@@ -11,8 +11,15 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
+
+PYTHON = Path(__file__).resolve().parent
+REPO_ROOT = PYTHON.parents[2]
+os.environ["PYTHONPATH"] = str(PYTHON) + os.pathsep + os.environ.get("PYTHONPATH", "")
+sys.path.insert(0, str(PYTHON))
+os.chdir(REPO_ROOT)
 
 import torch
 
