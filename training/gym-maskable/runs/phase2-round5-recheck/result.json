@@ -1,0 +1,52 @@
+{
+  "started": "2026-12-03 08:41 台北時間",
+  "finished": "2026-12-03 08:59 台北時間",
+  "wall_min": 18.27,
+  "completed_games": 256,
+  "normal_games": 256,
+  "stop_reason": "complete",
+  "status": "完成",
+  "fault_snapshots": [],
+  "weights_updated": false,
+  "hypothesis_declared": false,
+  "round5_conclusion_changed": false,
+  "lines": {
+    "C-line-1": {
+      "n": 16,
+      "mean": 0.2031,
+      "low": 0.0818,
+      "high": 0.3244,
+      "p": 0.002797,
+      "seeds_higher": 10,
+      "seeds_lower": 1,
+      "seeds_tie": 5,
+      "label": "區間不含 0",
+      "hypothesis_declared": false
+    },
+    "C-line-3": {
+      "n": 16,
+      "mean": 0.0312,
+      "low": -0.1137,
+      "high": 0.1762,
+      "p": 0.652367,
+      "seeds_higher": 5,
+      "seeds_lower": 4,
+      "seeds_tie": 7,
+      "label": "未定",
+      "hypothesis_declared": false
+    }
+  },
+  "gap": {
+    "n": 16,
+    "mean": 0.1719,
+    "low": 0.0054,
+    "high": 0.3384,
+    "p": 0.043896,
+    "seeds_higher": 11,
+    "seeds_lower": 3,
+    "seeds_tie": 2,
+    "label": "區間不含 0",
+    "hypothesis_declared": false
+  },
+  "complete": true
+}

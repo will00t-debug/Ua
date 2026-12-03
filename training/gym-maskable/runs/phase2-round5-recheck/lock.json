@@ -1,0 +1,47 @@
+{
+  "locked_before_games": true,
+  "locked_at": "2026-12-03 08:41 台北時間",
+  "program_sha": "5c6a38d4ea53e0bc1a77d266e525737884208604",
+  "eval_program_sha": "5c6a38d4ea53e0bc1a77d266e525737884208604",
+  "eval_program_path": "training/gym-maskable/python/eval_phase2_round5_recheck.py",
+  "schema_version": 3,
+  "opponent": "official-v2",
+  "actor": "deterministic",
+  "seeds": [
+    580048,
+    580063
+  ],
+  "n_seeds": 16,
+  "cells": 4,
+  "planned_games": 256,
+  "budget_s": 2400,
+  "weights_updated": false,
+  "weights": {
+    "C-line-1": {
+      "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "bc_expected": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "ppo_sha256": "46335d9321cdac2d9b371396fc9fb390a300ba2e9def65fd0dbd6efc2c5fff52",
+      "ppo_path": "training/gym-maskable/runs/phase2-round5/ppo/C-line-1/step-32768.zip",
+      "bc_path": "training/gym-maskable/runs/phase2-round2/bc/C-line-1.pt"
+    },
+    "C-line-3": {
+      "bc_sha256": "e7af9fe5449658a1956e7beebf8741030687ecbd40055dfe02c6b431380c84af",
+      "bc_expected": "e7af9fe5449658a1956e7beebf8741030687ecbd40055dfe02c6b431380c84af",
+      "ppo_sha256": "5c3461ad43d231873834351a77a50e04e12a4b586097133b433d9d3a74ec1a21",
+      "ppo_path": "training/gym-maskable/runs/phase2-round5/ppo/C-line-3/step-32768.zip",
+      "bc_path": "training/gym-maskable/runs/phase2-round2/bc/C-line-3.pt"
+    }
+  },
+  "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+  "round5_program_sha": "65cb4935623019c4c2c8ca4c46157e453edddd94",
+  "engine_version": "ua-v2.0",
+  "engine_behavior": "front-rest-lock-any-zone",
+  "round5_engine_version": "ua-v2.0",
+  "round5_engine_behavior": "unrecorded",
+  "round5_difference": "第五輪程式在合法移除後的延遲休止鎖拋出 Unproven front rest lock。這次重驗的引擎版本字串仍是 ua-v2.0，行為註記是 front-rest-lock-any-zone，來源在合法移除後仍可結算。種子區塊也從 580016–580031 改為 580048–580063。這不是只改種子的重驗。",
+  "engine_blobs_match_spec": true,
+  "engine_blobs": {
+    "dist/universal-v2/engine.mjs": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "training/gym-maskable/session.mjs": "319c5d14a12a241655e83ecff49b7e729f0721f9"
+  }
+}
