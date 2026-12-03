@@ -1,0 +1,428 @@
+{
+  "games": 512,
+  "expected": 512,
+  "played": [
+    "retrain-1-ppo",
+    "v2-mirror"
+  ],
+  "clocks": {
+    "started": {
+      "utc": "2026-12-03T17:48:42+00:00",
+      "taipei": "2026-12-04 01:48:42 台北時間"
+    },
+    "finished": {
+      "utc": "2026-12-03T18:28:19+00:00",
+      "taipei": "2026-12-04 02:28:19 台北時間"
+    }
+  },
+  "monotonic_s": 2377.3,
+  "clock_disagreement_s": -0.3,
+  "opening_conflicts": 0,
+  "mirror": {
+    "games": 256,
+    "normal": 256,
+    "complete": true,
+    "wins": 128,
+    "rate": 0.5
+  },
+  "stopped": null,
+  "summary": {
+    "n": 64,
+    "df": 63,
+    "mean": 0.5625,
+    "low": 0.5005494607328811,
+    "high": 0.6244505392671189,
+    "t_critical": 1.9983405425207308,
+    "p": 0.04806218450252854,
+    "complete": true,
+    "label": "通過",
+    "rates": [
+      {
+        "seed": 1230080,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230081,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230082,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230083,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230084,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230085,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230086,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230087,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230088,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230089,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230090,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230091,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230092,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230093,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230094,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230095,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230096,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230097,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230098,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230099,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230100,
+        "wins": 0,
+        "games": 4,
+        "rate": 0.0
+      },
+      {
+        "seed": 1230101,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230102,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230103,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230104,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230105,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230106,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230107,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230108,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230109,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230110,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230111,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230112,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230113,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230114,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230115,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230116,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230117,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230118,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230119,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230120,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230121,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230122,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230123,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230124,
+        "wins": 0,
+        "games": 4,
+        "rate": 0.0
+      },
+      {
+        "seed": 1230125,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230126,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230127,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230128,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230129,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230130,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230131,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230132,
+        "wins": 4,
+        "games": 4,
+        "rate": 1.0
+      },
+      {
+        "seed": 1230133,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230134,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230135,
+        "wins": 1,
+        "games": 4,
+        "rate": 0.25
+      },
+      {
+        "seed": 1230136,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230137,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230138,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230139,
+        "wins": 0,
+        "games": 4,
+        "rate": 0.0
+      },
+      {
+        "seed": 1230140,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      },
+      {
+        "seed": 1230141,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230142,
+        "wins": 2,
+        "games": 4,
+        "rate": 0.5
+      },
+      {
+        "seed": 1230143,
+        "wins": 3,
+        "games": 4,
+        "rate": 0.75
+      }
+    ],
+    "wins": 144,
+    "games": 256
+  }
+}

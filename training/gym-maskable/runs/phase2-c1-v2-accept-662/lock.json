@@ -1,0 +1,160 @@
+{
+  "evaluation_started": true,
+  "training": false,
+  "program": "dd4260a232a6b6fcd8557e27b6b34a7312680c00",
+  "program_files": {
+    "training/gym-maskable/python/eval_phase2_c1_v2_accept.py": "d38e2df225cce4aa0f1367b9357b27bcbc83d1ea8683abc123bbf558b9fe9f0e",
+    "training/gym-maskable/python/c1_v2_accept_decision.py": "1d71eb3cf1ebffc48be46b087e0a126bb3e017b6dc1db3f0c986d3a30e1e1b43",
+    "dist/universal-v2/engine.mjs": "8fa515e9edf9f7ceea16662ea4c2f529a66023d0fc6735849dd6b92bba9d1651",
+    "training/gym-maskable/session.mjs": "4eab133abd727ed46187a52b5e605dd8efe3c124973b0bd8768bc1f4b41cff74",
+    "training/white-sword-nn/constants.mjs": "ca144d69388473d7eaed0160d6757262f80d3f6aa7b09ec270e02c52a407f283",
+    "dist/universal-v2/white-sword-ai/constants.mjs": "8c0be3d7f480fedecd46f8cf78fe79a5f865b20b8305f686c21661a079c7148c",
+    "training/gym-maskable/entity.mjs": "90dca1e966d405d9611d80d60ba6e83aa91b481050724eaa2b4697ce68b8c69f",
+    "training/gym-maskable/encode.mjs": "79cd745c9ce2eebc6dd841dd1c1d60c7e06194bdfbbff333d0e60d482f3f3736",
+    "training/white-sword-ai/weights/v2-capped.json": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+    "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1"
+  },
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "dd4260a232a6b6fcd8557e27b6b34a7312680c00"
+  },
+  "schema_version": 3,
+  "opponent": "official-v2",
+  "opponent_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+  "opponent_settings": {
+    "mode": "blend",
+    "hard_cap": 7,
+    "scale": 6,
+    "explore": 0,
+    "deck": "white-sword"
+  },
+  "candidate": {
+    "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip",
+    "sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1"
+  },
+  "actor": "deterministic legal action",
+  "pack": {
+    "packVersion": "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+    "packIds": [
+      "bleach",
+      "bleach"
+    ],
+    "packVersions": [
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015"
+    ],
+    "engine_version": "ua-v2.0"
+  },
+  "eval_seeds": [
+    1230080,
+    1230081,
+    1230082,
+    1230083,
+    1230084,
+    1230085,
+    1230086,
+    1230087,
+    1230088,
+    1230089,
+    1230090,
+    1230091,
+    1230092,
+    1230093,
+    1230094,
+    1230095,
+    1230096,
+    1230097,
+    1230098,
+    1230099,
+    1230100,
+    1230101,
+    1230102,
+    1230103,
+    1230104,
+    1230105,
+    1230106,
+    1230107,
+    1230108,
+    1230109,
+    1230110,
+    1230111,
+    1230112,
+    1230113,
+    1230114,
+    1230115,
+    1230116,
+    1230117,
+    1230118,
+    1230119,
+    1230120,
+    1230121,
+    1230122,
+    1230123,
+    1230124,
+    1230125,
+    1230126,
+    1230127,
+    1230128,
+    1230129,
+    1230130,
+    1230131,
+    1230132,
+    1230133,
+    1230134,
+    1230135,
+    1230136,
+    1230137,
+    1230138,
+    1230139,
+    1230140,
+    1230141,
+    1230142,
+    1230143
+  ],
+  "seed_reason": "replacement",
+  "excluded_block": [
+    1230000,
+    1230063
+  ],
+  "inventory": {
+    "ranges": 64,
+    "points": 3279
+  },
+  "actor_check_seed": 1210000,
+  "seats": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "games": {
+    "candidate": 256,
+    "mirror": 256,
+    "total": 512
+  },
+  "degrees_of_freedom": 63,
+  "wall_s": 2400,
+  "clock": "monotonic",
+  "criterion": "complete 64-seed data and unrounded 95% lower bound strictly above 0.5",
+  "mirror": "process check only",
+  "started": {
+    "utc": "2026-12-03T17:48:42+00:00",
+    "taipei": "2026-12-04 01:48:42 台北時間"
+  }
+}

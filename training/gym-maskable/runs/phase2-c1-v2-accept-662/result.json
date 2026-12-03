@@ -1,0 +1,137 @@
+{
+  "status": "通過",
+  "candidate": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+  "opponent": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+  "scope": "retrain-1 endpoint versus official-v2; no new PPO training",
+  "program": "dd4260a232a6b6fcd8557e27b6b34a7312680c00",
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "dd4260a232a6b6fcd8557e27b6b34a7312680c00"
+  },
+  "seeds": [
+    1230080,
+    1230081,
+    1230082,
+    1230083,
+    1230084,
+    1230085,
+    1230086,
+    1230087,
+    1230088,
+    1230089,
+    1230090,
+    1230091,
+    1230092,
+    1230093,
+    1230094,
+    1230095,
+    1230096,
+    1230097,
+    1230098,
+    1230099,
+    1230100,
+    1230101,
+    1230102,
+    1230103,
+    1230104,
+    1230105,
+    1230106,
+    1230107,
+    1230108,
+    1230109,
+    1230110,
+    1230111,
+    1230112,
+    1230113,
+    1230114,
+    1230115,
+    1230116,
+    1230117,
+    1230118,
+    1230119,
+    1230120,
+    1230121,
+    1230122,
+    1230123,
+    1230124,
+    1230125,
+    1230126,
+    1230127,
+    1230128,
+    1230129,
+    1230130,
+    1230131,
+    1230132,
+    1230133,
+    1230134,
+    1230135,
+    1230136,
+    1230137,
+    1230138,
+    1230139,
+    1230140,
+    1230141,
+    1230142,
+    1230143
+  ],
+  "seed_note": "1230080–1230143（replacement）",
+  "pack": {
+    "packVersion": "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+    "packIds": [
+      "bleach",
+      "bleach"
+    ],
+    "packVersions": [
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015",
+      "v2-pilot-20261014+bleach-reviewed-profiles-20261015"
+    ],
+    "engine_version": "ua-v2.0"
+  },
+  "evaluation": {
+    "games": 512,
+    "expected": 512,
+    "played": [
+      "retrain-1-ppo",
+      "v2-mirror"
+    ],
+    "clocks": {
+      "started": {
+        "utc": "2026-12-03T17:48:42+00:00",
+        "taipei": "2026-12-04 01:48:42 台北時間"
+      },
+      "finished": {
+        "utc": "2026-12-03T18:28:19+00:00",
+        "taipei": "2026-12-04 02:28:19 台北時間"
+      }
+    },
+    "monotonic_s": 2377.3,
+    "clock_disagreement_s": -0.3,
+    "opening_conflicts": 0,
+    "mirror": {
+      "games": 256,
+      "normal": 256,
+      "complete": true,
+      "wins": 128,
+      "rate": 0.5
+    },
+    "stopped": null,
+    "summary": {
+      "n": 64,
+      "df": 63,
+      "mean": 0.5625,
+      "low": 0.5005494607328811,
+      "high": 0.6244505392671189,
+      "t_critical": 1.9983405425207308,
+      "p": 0.04806218450252854,
+      "complete": true,
+      "label": "通過",
+      "wins": 144,
+      "games": 256
+    }
+  },
+  "note": "標示只描述這份 retrain-1 終點在這 64 個種子、這次研究引擎與白劍鏡像條件下對 official-v2 的種子勝率。#659 與 #660 的未定結論沒有改寫，#661 仍是未完成。"
+}

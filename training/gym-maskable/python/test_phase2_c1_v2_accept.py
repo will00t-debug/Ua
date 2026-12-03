@@ -75,6 +75,32 @@ def test_the_repeat_run_stays_out_of_the_first_acceptance_directory():
     assert result["status"] == "未完成"
 
 
+def test_the_repeat_record_stays_separate_from_the_unfinished_run():
+    old = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept/result.json").read_text(encoding="utf-8"))
+    new = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept-662/result.json").read_text(encoding="utf-8"))
+    games = [
+        json.loads(line)
+        for line in (REPO / "training/gym-maskable/runs/phase2-c1-v2-accept-662/games.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert old["status"] == "未完成"
+    assert old["seeds"] == list(range(1230000, 1230064))
+    assert new["status"] == "通過"
+    assert new["seeds"] == list(range(1230080, 1230144))
+    assert set(new["seeds"]).isdisjoint(old["seeds"])
+    assert new["program"] == "dd4260a232a6b6fcd8557e27b6b34a7312680c00"
+    assert len(games) == 512
+    summary = versus_half([
+        sum(float(row.get("reward") or 0) > 0 for row in games if row["model"] == "retrain-1-ppo" and row["seed"] == seed) / 4
+        for seed in new["seeds"]
+    ])
+    assert summary["low"] > 0.5
+    assert summary["label"] == "通過"
+    assert summary["low"] == new["evaluation"]["summary"]["low"]
+    assert new["evaluation"]["mirror"]["wins"] == 128
+    assert new["evaluation"]["mirror"]["games"] == 256
+
+
 def test_unrounded_lower_bound_is_the_only_pass():
     assert label_from_bounds(0.5000001, 0.6, True) == "通過"
     assert label_from_bounds(0.5, 0.6, True) == "未定"
@@ -96,5 +122,6 @@ if __name__ == "__main__":
     test_seed_choice_uses_an_isolated_fixture()
     test_acceptance_lock_records_the_used_block()
     test_the_repeat_run_stays_out_of_the_first_acceptance_directory()
+    test_the_repeat_record_stays_separate_from_the_unfinished_run()
     test_unrounded_lower_bound_is_the_only_pass()
     print("c1 v2 accept ok")
