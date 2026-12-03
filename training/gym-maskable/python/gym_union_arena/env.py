@@ -8,12 +8,14 @@ callable opponent is asked once per decision and must return a legal index.
 from __future__ import annotations
 
 import base64
+import itertools
 import json
 import os
 import re
 import select
 import struct
 import subprocess
+import threading
 import time
 from collections import Counter
 from pathlib import Path
@@ -33,6 +35,8 @@ DEBUG_FIELDS = (
     "action", "pending", "effectQueue", "rng", "policyRng", "before",
 )
 _PROGRAM = None
+_DIAGNOSTIC_LOCK = threading.Lock()
+_DIAGNOSTIC_SEQ = itertools.count(1)
 
 
 def program_version() -> str:
@@ -84,6 +88,27 @@ def build_fault_record(view: dict, reason: str, detail: str, context: dict) -> d
     body = json.loads(text)
     body["debug"] = debug
     return body
+
+
+def diagnostic_filename(reason: str, now=None) -> str:
+    """One name per fault. The same second and process no longer share a file."""
+    moment = time.gmtime() if now is None else now
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", moment)
+    with _DIAGNOSTIC_LOCK:
+        seq = next(_DIAGNOSTIC_SEQ)
+    return f"{stamp}-{reason}-{os.getpid()}-{seq}.json"
+
+
+def write_diagnostic_file(directory: Path, reason: str, payload: dict, now=None) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / diagnostic_filename(reason, now)
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY
+    handle = os.open(path, flags, 0o644)
+    try:
+        os.write(handle, (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    finally:
+        os.close(handle)
+    return path
 
 
 def sample_disposition(end_reason, fault=False) -> str:
@@ -274,9 +299,6 @@ class UnionArenaSingleDeckEnv(gym.Env):
         return view
 
     def _write_diagnostic(self, reason: str, detail: str) -> str:
-        DIAGNOSTICS.mkdir(parents=True, exist_ok=True)
-        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-        path = DIAGNOSTICS / f"{stamp}-{reason}-{os.getpid()}.json"
         view = self._view or {}
         payload = build_fault_record(view, reason, detail, {
             "program": program_version(),
@@ -285,8 +307,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "first": getattr(self, "first", None),
             "policy_seed": getattr(self, "policy_seed", None),
         })
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        return str(path)
+        return str(write_diagnostic_file(DIAGNOSTICS, reason, payload))
 
     def _abort(self, reason: str, detail: str) -> None:
         path = self._write_diagnostic(reason, detail)
