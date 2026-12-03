@@ -1,0 +1,140 @@
+{
+  "started": "2026-12-03 10:42 台北時間",
+  "finished": "2026-12-03 10:43 台北時間",
+  "wall_min": 1.83,
+  "completed_games": 32,
+  "planned_games": 32,
+  "decisions": 2030,
+  "unstable": 0,
+  "stop_reason": "complete",
+  "status": "完成",
+  "weights_updated": false,
+  "examples": [
+    {
+      "driver": "C-line-3-ppo",
+      "seed": 580048,
+      "seat": 1,
+      "first": 0,
+      "phase": "attack",
+      "pending": "",
+      "turn": 8,
+      "decision_index": 39,
+      "legal_count": 2,
+      "attack_legal": 1,
+      "models": {
+        "C-line-1-bc": {
+          "attack_prob": 0.426293,
+          "next_prob": 0.573707,
+          "choice_type": "next",
+          "entropy": 0.682242,
+          "entropy_over_log_legal": 0.984267
+        },
+        "C-line-1-ppo": {
+          "attack_prob": 0.992181,
+          "next_prob": 0.007819,
+          "choice_type": "attack",
+          "entropy": 0.045718,
+          "entropy_over_log_legal": 0.065958
+        },
+        "C-line-3-bc": {
+          "attack_prob": 0.996537,
+          "next_prob": 0.003463,
+          "choice_type": "attack",
+          "entropy": 0.023078,
+          "entropy_over_log_legal": 0.033294
+        },
+        "C-line-3-ppo": {
+          "attack_prob": 0.032161,
+          "next_prob": 0.967839,
+          "choice_type": "next",
+          "entropy": 0.142175,
+          "entropy_over_log_legal": 0.205115
+        }
+      }
+    },
+    {
+      "driver": "C-line-3-bc",
+      "seed": 580048,
+      "seat": 1,
+      "first": 1,
+      "phase": "attack",
+      "pending": "",
+      "turn": 11,
+      "decision_index": 47,
+      "legal_count": 2,
+      "attack_legal": 1,
+      "models": {
+        "C-line-1-bc": {
+          "attack_prob": 0.982934,
+          "next_prob": 0.017066,
+          "choice_type": "attack",
+          "entropy": 0.08639,
+          "entropy_over_log_legal": 0.124634
+        },
+        "C-line-1-ppo": {
+          "attack_prob": 0.999974,
+          "next_prob": 2.6e-05,
+          "choice_type": "attack",
+          "entropy": 0.000303,
+          "entropy_over_log_legal": 0.000437
+        },
+        "C-line-3-bc": {
+          "attack_prob": 0.999815,
+          "next_prob": 0.000185,
+          "choice_type": "attack",
+          "entropy": 0.001778,
+          "entropy_over_log_legal": 0.002565
+        },
+        "C-line-3-ppo": {
+          "attack_prob": 0.978773,
+          "next_prob": 0.021227,
+          "choice_type": "attack",
+          "entropy": 0.102778,
+          "entropy_over_log_legal": 0.148277
+        }
+      }
+    },
+    {
+      "driver": "C-line-1-bc",
+      "seed": 580048,
+      "seat": 0,
+      "first": 1,
+      "phase": "attack",
+      "pending": "",
+      "turn": 6,
+      "decision_index": 31,
+      "legal_count": 2,
+      "attack_legal": 1,
+      "models": {
+        "C-line-1-bc": {
+          "attack_prob": 0.351865,
+          "next_prob": 0.648135,
+          "choice_type": "next",
+          "entropy": 0.648593,
+          "entropy_over_log_legal": 0.935722
+        },
+        "C-line-1-ppo": {
+          "attack_prob": 0.999934,
+          "next_prob": 6.6e-05,
+          "choice_type": "attack",
+          "entropy": 0.000703,
+          "entropy_over_log_legal": 0.001015
+        },
+        "C-line-3-bc": {
+          "attack_prob": 0.338581,
+          "next_prob": 0.661419,
+          "choice_type": "next",
+          "entropy": 0.64009,
+          "entropy_over_log_legal": 0.923454
+        },
+        "C-line-3-ppo": {
+          "attack_prob": 0.804234,
+          "next_prob": 0.195766,
+          "choice_type": "attack",
+          "entropy": 0.494476,
+          "entropy_over_log_legal": 0.713378
+        }
+      }
+    }
+  ]
+}
