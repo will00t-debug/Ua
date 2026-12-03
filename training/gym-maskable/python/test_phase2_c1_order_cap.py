@@ -93,7 +93,10 @@ def test_frozen_retrain_reads_the_same_action_logits_and_value():
         assert action == expected["action"]
         assert bool(mask[action])
         assert hashlib.sha256(logits.tobytes()).hexdigest() == expected["logits_sha"]
-        assert np.float32(value[0]).tobytes().hex() == expected["value_bits"]
+        # The actor is bit-stable. The value head can differ in the last bits across CPUs.
+        want = np.frombuffer(bytes.fromhex(expected["value_bits"]), dtype="<f4")[0]
+        got = np.float32(value[0])
+        assert abs(float(got) - float(want)) <= 1e-5, (row["name"], float(got), float(want))
 
 
 def saved(directory: Path, now, case: dict) -> dict:
