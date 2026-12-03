@@ -1,0 +1,26 @@
+[
+  {
+    "env": 0,
+    "match_seed": 1100000,
+    "seat": 1,
+    "first": 1
+  },
+  {
+    "env": 1,
+    "match_seed": 1120000,
+    "seat": 0,
+    "first": 0
+  },
+  {
+    "env": 2,
+    "match_seed": 1140000,
+    "seat": 1,
+    "first": 0
+  },
+  {
+    "env": 3,
+    "match_seed": 1160000,
+    "seat": 1,
+    "first": 1
+  }
+]

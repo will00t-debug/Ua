@@ -48,3 +48,4 @@ jobs:
           python training/gym-maskable/python/test_phase2_ppo.py
           python training/gym-maskable/python/test_phase2_dataflow.py
           python training/gym-maskable/python/test_phase2_round5.py
+          python training/gym-maskable/python/test_phase2_c1_seeds.py

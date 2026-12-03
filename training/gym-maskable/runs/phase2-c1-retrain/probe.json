@@ -1,0 +1,58 @@
+{
+  "started_at": "2026-12-03 13:31 台北時間",
+  "finished_at": "2026-12-03 13:31 台北時間",
+  "elapsed_s": 29.144,
+  "samples": 512,
+  "effective_samples": 512,
+  "rollout_s": 21.755,
+  "pre_update_s": 0.591,
+  "update_s": 3.154,
+  "opening": [
+    {
+      "env": 0,
+      "match_seed": 1180000,
+      "seat": 0,
+      "first": 0
+    },
+    {
+      "env": 1,
+      "match_seed": 1182000,
+      "seat": 1,
+      "first": 0
+    },
+    {
+      "env": 2,
+      "match_seed": 1184000,
+      "seat": 0,
+      "first": 0
+    },
+    {
+      "env": 3,
+      "match_seed": 1186000,
+      "seat": 0,
+      "first": 1
+    }
+  ],
+  "value": {
+    "names": [
+      "value_head.0.weight",
+      "value_head.0.bias",
+      "value_head.2.weight",
+      "value_head.2.bias"
+    ],
+    "requires_grad": true,
+    "in_optimizer": true,
+    "frozen": [],
+    "missing_from_optimizer": []
+  },
+  "endings": {
+    "normal": 5
+  },
+  "stopped": null,
+  "fault": null,
+  "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+  "weights": "discarded",
+  "records_ready": true,
+  "fits": true,
+  "projected_line_s": 1594.8
+}

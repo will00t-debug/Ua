@@ -1,0 +1,340 @@
+{
+  "status": "未定",
+  "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+  "scope": "C-line-1 only",
+  "finished_at": "2026-12-03 15:24 台北時間",
+  "probe": {
+    "started_at": "2026-12-03 13:31 台北時間",
+    "finished_at": "2026-12-03 13:31 台北時間",
+    "elapsed_s": 29.144,
+    "samples": 512,
+    "effective_samples": 512,
+    "rollout_s": 21.755,
+    "pre_update_s": 0.591,
+    "update_s": 3.154,
+    "opening": [
+      {
+        "env": 0,
+        "match_seed": 1180000,
+        "seat": 0,
+        "first": 0
+      },
+      {
+        "env": 1,
+        "match_seed": 1182000,
+        "seat": 1,
+        "first": 0
+      },
+      {
+        "env": 2,
+        "match_seed": 1184000,
+        "seat": 0,
+        "first": 0
+      },
+      {
+        "env": 3,
+        "match_seed": 1186000,
+        "seat": 0,
+        "first": 1
+      }
+    ],
+    "value": {
+      "names": [
+        "value_head.0.weight",
+        "value_head.0.bias",
+        "value_head.2.weight",
+        "value_head.2.bias"
+      ],
+      "requires_grad": true,
+      "in_optimizer": true,
+      "frozen": [],
+      "missing_from_optimizer": []
+    },
+    "endings": {
+      "normal": 5
+    },
+    "stopped": null,
+    "fault": null,
+    "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+    "weights": "discarded",
+    "records_ready": true,
+    "fits": true,
+    "projected_line_s": 1594.8
+  },
+  "projected_line_s": 1594.8,
+  "lines": [
+    {
+      "name": "retrain-1",
+      "ppo_seed": 194511,
+      "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "bc_algo_seed": 194471,
+      "optimizer": "new-adam",
+      "optimizer_tensors_at_start": 0,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "opening": [
+        {
+          "env": 0,
+          "match_seed": 1100000,
+          "seat": 1,
+          "first": 1
+        },
+        {
+          "env": 1,
+          "match_seed": 1120000,
+          "seat": 0,
+          "first": 0
+        },
+        {
+          "env": 2,
+          "match_seed": 1140000,
+          "seat": 1,
+          "first": 0
+        },
+        {
+          "env": 3,
+          "match_seed": 1160000,
+          "seat": 1,
+          "first": 1
+        }
+      ],
+      "steps": 32768,
+      "effective_samples": 32768,
+      "interaction_steps": 32768,
+      "games": 402,
+      "wins": 161,
+      "losses": 241,
+      "endings": {
+        "normal": 402
+      },
+      "complete": true,
+      "stopped": null,
+      "wall_s": 1541.1,
+      "started_at": "2026-12-03 13:31 台北時間",
+      "finished_at": "2026-12-03 13:57 台北時間",
+      "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+      "endpoint_sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+      "rss_mb": 3387.2
+    },
+    {
+      "name": "retrain-2",
+      "ppo_seed": 194512,
+      "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "bc_algo_seed": 194471,
+      "optimizer": "new-adam",
+      "optimizer_tensors_at_start": 0,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "opening": [
+        {
+          "env": 0,
+          "match_seed": 1100000,
+          "seat": 1,
+          "first": 1
+        },
+        {
+          "env": 1,
+          "match_seed": 1120000,
+          "seat": 0,
+          "first": 0
+        },
+        {
+          "env": 2,
+          "match_seed": 1140000,
+          "seat": 1,
+          "first": 0
+        },
+        {
+          "env": 3,
+          "match_seed": 1160000,
+          "seat": 1,
+          "first": 1
+        }
+      ],
+      "steps": 32768,
+      "effective_samples": 32768,
+      "interaction_steps": 32768,
+      "games": 405,
+      "wins": 164,
+      "losses": 241,
+      "endings": {
+        "normal": 405
+      },
+      "complete": true,
+      "stopped": null,
+      "wall_s": 1510.9,
+      "started_at": "2026-12-03 13:57 台北時間",
+      "finished_at": "2026-12-03 14:39 台北時間",
+      "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+      "endpoint_sha256": "9ef47fd7e513568673cf0329faa6e8fa9947a67247d4c1fbc775b715b42dc0b8",
+      "rss_mb": 3348.4
+    },
+    {
+      "name": "retrain-3",
+      "ppo_seed": 194513,
+      "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "bc_algo_seed": 194471,
+      "optimizer": "new-adam",
+      "optimizer_tensors_at_start": 0,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "opening": [
+        {
+          "env": 0,
+          "match_seed": 1100000,
+          "seat": 1,
+          "first": 1
+        },
+        {
+          "env": 1,
+          "match_seed": 1120000,
+          "seat": 0,
+          "first": 0
+        },
+        {
+          "env": 2,
+          "match_seed": 1140000,
+          "seat": 1,
+          "first": 0
+        },
+        {
+          "env": 3,
+          "match_seed": 1160000,
+          "seat": 1,
+          "first": 1
+        }
+      ],
+      "steps": 32768,
+      "effective_samples": 32768,
+      "interaction_steps": 32768,
+      "games": 403,
+      "wins": 157,
+      "losses": 246,
+      "endings": {
+        "normal": 403
+      },
+      "complete": true,
+      "stopped": null,
+      "wall_s": 1518.4,
+      "started_at": "2026-12-03 14:39 台北時間",
+      "finished_at": "2026-12-03 15:04 台北時間",
+      "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+      "endpoint_sha256": "03e8f6de7197d01fccd6a7966aca36a991e985b1485cec0c0ff3d050fe80acf6",
+      "rss_mb": 3336.2
+    }
+  ],
+  "evaluation": {
+    "complete": true,
+    "reason": null,
+    "games": 320,
+    "expected": 320,
+    "played": [
+      "C-line-1-bc",
+      "retrain-1-ppo",
+      "retrain-2-ppo",
+      "retrain-3-ppo",
+      "v2-mirror"
+    ],
+    "wall_s": 1170.2,
+    "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+    "deterministic_actor": true,
+    "comparisons": [
+      {
+        "name": "retrain-1",
+        "ppo_seed": 194511,
+        "mean": 0.265625,
+        "mean_rounded": 0.2656,
+        "low": 0.1009,
+        "high": 0.4304,
+        "p": 0.003669485552740301,
+        "p_rounded": 0.003669,
+        "n": 16,
+        "complete": true,
+        "seeds_higher": 10,
+        "seeds_lower": 1,
+        "seeds_tie": 5,
+        "ppo_rate": 0.6562,
+        "bc_rate": 0.3906,
+        "holm": 0.011008,
+        "label": "通過"
+      },
+      {
+        "name": "retrain-2",
+        "ppo_seed": 194512,
+        "mean": 0.125,
+        "mean_rounded": 0.125,
+        "low": -0.0037,
+        "high": 0.2537,
+        "p": 0.05610820318855915,
+        "p_rounded": 0.056108,
+        "n": 16,
+        "complete": true,
+        "seeds_higher": 8,
+        "seeds_lower": 1,
+        "seeds_tie": 7,
+        "ppo_rate": 0.5156,
+        "bc_rate": 0.3906,
+        "holm": 0.072702,
+        "label": "未定"
+      },
+      {
+        "name": "retrain-3",
+        "ppo_seed": 194513,
+        "mean": 0.15625,
+        "mean_rounded": 0.1562,
+        "low": 0.0113,
+        "high": 0.3012,
+        "p": 0.03635103314725694,
+        "p_rounded": 0.036351,
+        "n": 16,
+        "complete": true,
+        "seeds_higher": 8,
+        "seeds_lower": 2,
+        "seeds_tie": 6,
+        "ppo_rate": 0.5469,
+        "bc_rate": 0.3906,
+        "holm": 0.072702,
+        "label": "未定"
+      }
+    ],
+    "mirror": {
+      "games": 64,
+      "wins": 32,
+      "rate": 0.5,
+      "complete": true
+    },
+    "recorded_at": "2026-12-03 15:24 台北時間",
+    "clock_note": "原 started_at 是寫入時刻。評估牆鐘 1170.2 秒，第三條於 15:04 台北時間結束，評估接著進行並於 15:24 寫完。"
+  },
+  "note": "三條改善量都為正，但只有 retrain-1 的 Holm 校正低於 0.05。retrain-2 與 retrain-3 的校正後機率是 0.072702，沒有低於 0.05，所以整體是未定。這不是三條平均，也不把 retrain-1 單獨當成這次實驗的結論。對局與 16 個種子差由程式 34d8e0ec 打完。該版把檢定機率讀成不存在的 p_raw，初次標示停在未完成。這裡的 Holm 是用已保存的種子差重算，沒有重打對局、沒有改權重。"
+}

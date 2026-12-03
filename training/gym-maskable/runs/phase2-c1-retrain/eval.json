@@ -1,0 +1,283 @@
+{
+  "complete": true,
+  "reason": null,
+  "games": 320,
+  "expected": 320,
+  "played": [
+    "C-line-1-bc",
+    "retrain-1-ppo",
+    "retrain-2-ppo",
+    "retrain-3-ppo",
+    "v2-mirror"
+  ],
+  "wall_s": 1170.2,
+  "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+  "deterministic_actor": true,
+  "comparisons": [
+    {
+      "name": "retrain-1",
+      "ppo_seed": 194511,
+      "mean": 0.265625,
+      "mean_rounded": 0.2656,
+      "low": 0.1009,
+      "high": 0.4304,
+      "p": 0.003669485552740301,
+      "p_rounded": 0.003669,
+      "n": 16,
+      "complete": true,
+      "seeds_higher": 10,
+      "seeds_lower": 1,
+      "seeds_tie": 5,
+      "ppo_rate": 0.6562,
+      "bc_rate": 0.3906,
+      "holm": 0.011008,
+      "label": "通過"
+    },
+    {
+      "name": "retrain-2",
+      "ppo_seed": 194512,
+      "mean": 0.125,
+      "mean_rounded": 0.125,
+      "low": -0.0037,
+      "high": 0.2537,
+      "p": 0.05610820318855915,
+      "p_rounded": 0.056108,
+      "n": 16,
+      "complete": true,
+      "seeds_higher": 8,
+      "seeds_lower": 1,
+      "seeds_tie": 7,
+      "ppo_rate": 0.5156,
+      "bc_rate": 0.3906,
+      "holm": 0.072702,
+      "label": "未定"
+    },
+    {
+      "name": "retrain-3",
+      "ppo_seed": 194513,
+      "mean": 0.15625,
+      "mean_rounded": 0.1562,
+      "low": 0.0113,
+      "high": 0.3012,
+      "p": 0.03635103314725694,
+      "p_rounded": 0.036351,
+      "n": 16,
+      "complete": true,
+      "seeds_higher": 8,
+      "seeds_lower": 2,
+      "seeds_tie": 6,
+      "ppo_rate": 0.5469,
+      "bc_rate": 0.3906,
+      "holm": 0.072702,
+      "label": "未定"
+    }
+  ],
+  "mirror": {
+    "games": 64,
+    "wins": 32,
+    "rate": 0.5,
+    "complete": true
+  },
+  "diffs": {
+    "retrain-1": [
+      {
+        "seed": 1210016,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210017,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210018,
+        "difference": -0.25
+      },
+      {
+        "seed": 1210019,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210020,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210021,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210022,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210023,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210024,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210025,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210026,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210027,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210028,
+        "difference": 1.0
+      },
+      {
+        "seed": 1210029,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210030,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210031,
+        "difference": 0.5
+      }
+    ],
+    "retrain-2": [
+      {
+        "seed": 1210016,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210017,
+        "difference": -0.5
+      },
+      {
+        "seed": 1210018,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210019,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210020,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210021,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210022,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210023,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210024,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210025,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210026,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210027,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210028,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210029,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210030,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210031,
+        "difference": 0.5
+      }
+    ],
+    "retrain-3": [
+      {
+        "seed": 1210016,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210017,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210018,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210019,
+        "difference": -0.25
+      },
+      {
+        "seed": 1210020,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210021,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210022,
+        "difference": -0.25
+      },
+      {
+        "seed": 1210023,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210024,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210025,
+        "difference": 0.0
+      },
+      {
+        "seed": 1210026,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210027,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210028,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210029,
+        "difference": 0.25
+      },
+      {
+        "seed": 1210030,
+        "difference": 0.5
+      },
+      {
+        "seed": 1210031,
+        "difference": 0.75
+      }
+    ]
+  },
+  "recorded_at": "2026-12-03 15:24 台北時間",
+  "clock_note": "原 started_at 是寫入時刻。評估牆鐘 1170.2 秒，第三條於 15:04 台北時間結束，評估接著進行並於 15:24 寫完。"
+}
