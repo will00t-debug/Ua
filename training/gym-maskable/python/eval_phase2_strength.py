@@ -502,7 +502,7 @@ def record_game(task, reason, reward, info, tally, cover, steps, digest, infer, 
     }
 
 
-def play(tasks, policy, representation: str, entity_version: int = 2):
+def play(tasks, policy, representation: str, entity_version: int = 2, deadline: float | None = None, on_game=None, stop_reasons=None):
     def spawn():
         return make_env(representation, entity_version)
 
@@ -516,8 +516,19 @@ def play(tasks, policy, representation: str, entity_version: int = 2):
     mask_checks = 0
     pending = list(tasks)
     active = [None] * WIDTH
+
+    def keep(row):
+        results.append(row)
+        if on_game is not None:
+            on_game(row)
+        if stop_reasons and row.get("reason") in stop_reasons:
+            pending.clear()
+        return row
+
     try:
         while pending or any(item is not None for item in active):
+            if deadline is not None and time.perf_counter() >= deadline:
+                pending.clear()
             for slot in range(WIDTH):
                 if active[slot] is not None or not pending:
                     continue
@@ -525,7 +536,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2):
                 try:
                     obs, info = envs[slot].reset(options=reset_options(task["seed"], task["seat"], task["first"]))
                 except TrainingAbort as error:
-                    results.append(record_game(
+                    keep(record_game(
                         task, error.reason or "communication", None, {"error": str(error)},
                         DecisionTally(), GameCover(), 0, None, [], [],
                     ))
@@ -534,7 +545,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2):
                     continue
                 digest = (info or {}).get("digest")
                 if not digest:
-                    results.append(record_game(
+                    keep(record_game(
                         task, "missing_digest", None, info, DecisionTally(), GameCover(), 0, None, [], [],
                     ))
                     continue
@@ -586,7 +597,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2):
             for slot in slots:
                 item = active[slot]
                 if slot in failed:
-                    results.append(record_game(
+                    keep(record_game(
                         item["task"], failed[slot], None, item["info"], item["tally"], item["cover"],
                         item["steps"], item["digest"], item["infer"], item["e2e"],
                     ))
@@ -599,7 +610,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2):
                 infer_ms = item["infer"][-1]
                 item["e2e"].append(infer_ms + wall_ms)
                 if not ok:
-                    results.append(record_game(
+                    keep(record_game(
                         item["task"], reason, None, {"error": str(outcome)}, item["tally"], item["cover"],
                         item["steps"], item["digest"], item["infer"], item["e2e"],
                     ))
@@ -622,7 +633,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2):
                 reason = info.get("end_reason") or ("truncated" if truncated else "normal")
                 if reason == "normal" and info.get("winner") not in (0, 1):
                     reason = "unscored"
-                results.append(record_game(
+                keep(record_game(
                     item["task"], reason, reward, info, item["tally"], item["cover"],
                     item["steps"], item["digest"], item["infer"], item["e2e"],
                 ))

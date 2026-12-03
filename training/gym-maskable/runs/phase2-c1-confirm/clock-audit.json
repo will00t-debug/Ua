@@ -1,0 +1,109 @@
+{
+  "read_at": {
+    "utc": "2026-12-03T08:00:22+00:00",
+    "taipei": "2026-12-03 16:00:22 台北時間"
+  },
+  "source": {
+    "started_at": "train.json 的 started_at，來自 taipei_now()，系統牆鐘，只記到分鐘。",
+    "finished_at": "train.json 的 finished_at，同一支牆鐘，只記到分鐘。",
+    "wall_s": "train_one 裡 time.perf_counter() 的差，單調時鐘，記到 0.1 秒。",
+    "file_clock": "opening.json 與 train.json 的檔案 mtime，是另一個牆鐘讀數，記到秒。git 不會保留 mtime，所以這裡把當時讀到的值寫下來。"
+  },
+  "lines": [
+    {
+      "name": "retrain-1",
+      "started_at": "2026-12-03 13:31 台北時間",
+      "finished_at": "2026-12-03 13:57 台北時間",
+      "wall_s": 1541.1,
+      "opening_file": {
+        "mtime": {
+          "utc": "2026-12-03T05:31:52+00:00",
+          "taipei": "2026-12-03 13:31:52 台北時間"
+        }
+      },
+      "train_file": {
+        "mtime": {
+          "utc": "2026-12-03T05:57:31+00:00",
+          "taipei": "2026-12-03 13:57:31 台北時間"
+        }
+      },
+      "file_span_s": 1538.88
+    },
+    {
+      "name": "retrain-2",
+      "started_at": "2026-12-03 13:57 台北時間",
+      "finished_at": "2026-12-03 14:39 台北時間",
+      "wall_s": 1510.9,
+      "opening_file": {
+        "mtime": {
+          "utc": "2026-12-03T05:57:34+00:00",
+          "taipei": "2026-12-03 13:57:34 台北時間"
+        }
+      },
+      "train_file": {
+        "mtime": {
+          "utc": "2026-12-03T06:39:25+00:00",
+          "taipei": "2026-12-03 14:39:25 台北時間"
+        }
+      },
+      "file_span_s": 2511.603
+    },
+    {
+      "name": "retrain-3",
+      "started_at": "2026-12-03 14:39 台北時間",
+      "finished_at": "2026-12-03 15:04 台北時間",
+      "wall_s": 1518.4,
+      "opening_file": {
+        "mtime": {
+          "utc": "2026-12-03T06:39:29+00:00",
+          "taipei": "2026-12-03 14:39:29 台北時間"
+        }
+      },
+      "train_file": {
+        "mtime": {
+          "utc": "2026-12-03T07:04:44+00:00",
+          "taipei": "2026-12-03 15:04:44 台北時間"
+        }
+      },
+      "file_span_s": 1515.362
+    }
+  ],
+  "process_log": {
+    "present": true,
+    "path": "/tmp/c1-ppo-seeds.log",
+    "blocks": [
+      {
+        "prints": 1,
+        "last_line": "rollout 1 steps 512 elapsed 25s",
+        "last_rollout": 1,
+        "last_steps": 512,
+        "last_elapsed_s": 25
+      },
+      {
+        "prints": 9,
+        "last_line": "rollout 64 steps 32768 elapsed 1537s",
+        "last_rollout": 64,
+        "last_steps": 32768,
+        "last_elapsed_s": 1537
+      },
+      {
+        "prints": 9,
+        "last_line": "rollout 64 steps 32768 elapsed 1507s",
+        "last_rollout": 64,
+        "last_steps": 32768,
+        "last_elapsed_s": 1507
+      },
+      {
+        "prints": 9,
+        "last_line": "rollout 64 steps 32768 elapsed 1514s",
+        "last_rollout": 64,
+        "last_steps": 32768,
+        "last_elapsed_s": 1514
+      }
+    ],
+    "note": "這份輸出沒有牆鐘。每一列的 elapsed 是該條線自己的 perf_counter。第一段只有一列，是探針；後面三段是三條正式訓練。"
+  },
+  "cause": "無法釐清",
+  "kept_original": true,
+  "retrained": false
+}

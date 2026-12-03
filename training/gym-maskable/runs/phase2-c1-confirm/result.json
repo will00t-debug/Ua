@@ -1,0 +1,246 @@
+{
+  "status": "未定",
+  "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+  "scope": "three frozen endpoints from the C-line-1 snapshot; no new PPO training",
+  "pass_label": "三份既有終點在本次獨立確認集均通過",
+  "finished_record": {
+    "utc": "2026-12-03T09:23:54+00:00",
+    "taipei": "2026-12-03 17:23:54 台北時間"
+  },
+  "clock_audit": {
+    "read_at": {
+      "utc": "2026-12-03T08:00:22+00:00",
+      "taipei": "2026-12-03 16:00:22 台北時間"
+    },
+    "source": {
+      "started_at": "train.json 的 started_at，來自 taipei_now()，系統牆鐘，只記到分鐘。",
+      "finished_at": "train.json 的 finished_at，同一支牆鐘，只記到分鐘。",
+      "wall_s": "train_one 裡 time.perf_counter() 的差，單調時鐘，記到 0.1 秒。",
+      "file_clock": "opening.json 與 train.json 的檔案 mtime，是另一個牆鐘讀數，記到秒。git 不會保留 mtime，所以這裡把當時讀到的值寫下來。"
+    },
+    "lines": [
+      {
+        "name": "retrain-1",
+        "started_at": "2026-12-03 13:31 台北時間",
+        "finished_at": "2026-12-03 13:57 台北時間",
+        "wall_s": 1541.1,
+        "opening_file": {
+          "mtime": {
+            "utc": "2026-12-03T05:31:52+00:00",
+            "taipei": "2026-12-03 13:31:52 台北時間"
+          }
+        },
+        "train_file": {
+          "mtime": {
+            "utc": "2026-12-03T05:57:31+00:00",
+            "taipei": "2026-12-03 13:57:31 台北時間"
+          }
+        },
+        "file_span_s": 1538.88
+      },
+      {
+        "name": "retrain-2",
+        "started_at": "2026-12-03 13:57 台北時間",
+        "finished_at": "2026-12-03 14:39 台北時間",
+        "wall_s": 1510.9,
+        "opening_file": {
+          "mtime": {
+            "utc": "2026-12-03T05:57:34+00:00",
+            "taipei": "2026-12-03 13:57:34 台北時間"
+          }
+        },
+        "train_file": {
+          "mtime": {
+            "utc": "2026-12-03T06:39:25+00:00",
+            "taipei": "2026-12-03 14:39:25 台北時間"
+          }
+        },
+        "file_span_s": 2511.603
+      },
+      {
+        "name": "retrain-3",
+        "started_at": "2026-12-03 14:39 台北時間",
+        "finished_at": "2026-12-03 15:04 台北時間",
+        "wall_s": 1518.4,
+        "opening_file": {
+          "mtime": {
+            "utc": "2026-12-03T06:39:29+00:00",
+            "taipei": "2026-12-03 14:39:29 台北時間"
+          }
+        },
+        "train_file": {
+          "mtime": {
+            "utc": "2026-12-03T07:04:44+00:00",
+            "taipei": "2026-12-03 15:04:44 台北時間"
+          }
+        },
+        "file_span_s": 1515.362
+      }
+    ],
+    "process_log": {
+      "present": true,
+      "path": "/tmp/c1-ppo-seeds.log",
+      "blocks": [
+        {
+          "prints": 1,
+          "last_line": "rollout 1 steps 512 elapsed 25s",
+          "last_rollout": 1,
+          "last_steps": 512,
+          "last_elapsed_s": 25
+        },
+        {
+          "prints": 9,
+          "last_line": "rollout 64 steps 32768 elapsed 1537s",
+          "last_rollout": 64,
+          "last_steps": 32768,
+          "last_elapsed_s": 1537
+        },
+        {
+          "prints": 9,
+          "last_line": "rollout 64 steps 32768 elapsed 1507s",
+          "last_rollout": 64,
+          "last_steps": 32768,
+          "last_elapsed_s": 1507
+        },
+        {
+          "prints": 9,
+          "last_line": "rollout 64 steps 32768 elapsed 1514s",
+          "last_rollout": 64,
+          "last_steps": 32768,
+          "last_elapsed_s": 1514
+        }
+      ],
+      "note": "這份輸出沒有牆鐘。每一列的 elapsed 是該條線自己的 perf_counter。第一段只有一列，是探針；後面三段是三條正式訓練。"
+    },
+    "cause": "無法釐清",
+    "kept_original": true,
+    "retrained": false
+  },
+  "weights": [
+    {
+      "id": "C-line-1-bc",
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-1.pt",
+      "sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e"
+    },
+    {
+      "id": "retrain-1-ppo",
+      "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip",
+      "sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1"
+    },
+    {
+      "id": "retrain-2-ppo",
+      "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-2/step-32768.zip",
+      "sha256": "9ef47fd7e513568673cf0329faa6e8fa9947a67247d4c1fbc775b715b42dc0b8"
+    },
+    {
+      "id": "retrain-3-ppo",
+      "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-3/step-32768.zip",
+      "sha256": "03e8f6de7197d01fccd6a7966aca36a991e985b1485cec0c0ff3d050fe80acf6"
+    }
+  ],
+  "program": "7a8a35c48d53cd8bf41a104eace64f8aafaa98cd",
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "7a8a35c48d53cd8bf41a104eace64f8aafaa98cd"
+  },
+  "evaluation": {
+    "games": 1280,
+    "expected": 1280,
+    "played": [
+      "C-line-1-bc",
+      "retrain-1-ppo",
+      "retrain-2-ppo",
+      "retrain-3-ppo",
+      "v2-mirror"
+    ],
+    "clocks": {
+      "started": {
+        "utc": "2026-12-03T08:00:22+00:00",
+        "taipei": "2026-12-03 16:00:22 台北時間"
+      },
+      "finished": {
+        "utc": "2026-12-03T09:23:54+00:00",
+        "taipei": "2026-12-03 17:23:54 台北時間"
+      }
+    },
+    "monotonic_s": 4717.8,
+    "clock_disagreement_s": 294.2,
+    "program": "7a8a35c48d53cd8bf41a104eace64f8aafaa98cd",
+    "deterministic_actor": true,
+    "opening_conflicts": 0,
+    "comparisons": [
+      {
+        "name": "retrain-1",
+        "n": 64,
+        "df": 63,
+        "mean": 0.1796875,
+        "low": 0.10803609405818651,
+        "high": 0.2513389059418135,
+        "t_critical": 1.9983405425207308,
+        "t": 5.011441318064185,
+        "p": 4.654896403965077e-06,
+        "complete": true,
+        "seeds_higher": 39,
+        "seeds_lower": 10,
+        "seeds_tie": 15,
+        "ppo_seed": 194511,
+        "ppo_rate": 0.58203125,
+        "bc_rate": 0.40234375,
+        "holm": 1.3964689211895231e-05,
+        "label": "通過"
+      },
+      {
+        "name": "retrain-2",
+        "n": 64,
+        "df": 63,
+        "mean": 0.04296875,
+        "low": -0.016488244208491307,
+        "high": 0.1024257442084913,
+        "t_critical": 1.9983405425207308,
+        "t": 1.4441731596007041,
+        "p": 0.1536453038399085,
+        "complete": true,
+        "seeds_higher": 19,
+        "seeds_lower": 14,
+        "seeds_tie": 31,
+        "ppo_seed": 194512,
+        "ppo_rate": 0.4453125,
+        "bc_rate": 0.40234375,
+        "holm": 0.307290607679817,
+        "label": "未定"
+      },
+      {
+        "name": "retrain-3",
+        "n": 64,
+        "df": 63,
+        "mean": 0.046875,
+        "low": -0.03403262156697434,
+        "high": 0.12778262156697434,
+        "t_critical": 1.9983405425207308,
+        "t": 1.1577674774819398,
+        "p": 0.25132944483116026,
+        "complete": true,
+        "seeds_higher": 27,
+        "seeds_lower": 20,
+        "seeds_tie": 17,
+        "ppo_seed": 194513,
+        "ppo_rate": 0.44921875,
+        "bc_rate": 0.40234375,
+        "holm": 0.307290607679817,
+        "label": "未定"
+      }
+    ],
+    "mirror": {
+      "games": 256,
+      "normal": 256,
+      "complete": true,
+      "wins": 128,
+      "rate": 0.5
+    }
+  },
+  "note": "標示只適用於這 64 個種子上的三份既有終點。PR #659 的 16 種子結論仍是未定，沒有併進來，也沒有改寫。"
+}

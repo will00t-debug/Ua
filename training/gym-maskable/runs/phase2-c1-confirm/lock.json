@@ -1,0 +1,147 @@
+{
+  "evaluation_started": true,
+  "training": false,
+  "program": "7a8a35c48d53cd8bf41a104eace64f8aafaa98cd",
+  "program_files": {
+    "training/gym-maskable/python/eval_phase2_c1_confirm.py": "6757a4c5155154427168c635969c30beffda409b48c4a2b6f406bca1d0623c33",
+    "training/gym-maskable/python/c1_confirm_decision.py": "fd1f9af42056add5af494266974ba1b9491984a07945fa059d4ffa85440caa6f",
+    "training/gym-maskable/python/eval_phase2_strength.py": "a0357d6914dbcfb87075640fe6d5269282de83fe394bccbf7287cb5f3c7f79ec",
+    "dist/universal-v2/engine.mjs": "8fa515e9edf9f7ceea16662ea4c2f529a66023d0fc6735849dd6b92bba9d1651",
+    "training/gym-maskable/session.mjs": "4eab133abd727ed46187a52b5e605dd8efe3c124973b0bd8768bc1f4b41cff74"
+  },
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "7a8a35c48d53cd8bf41a104eace64f8aafaa98cd"
+  },
+  "schema_version": 3,
+  "opponent": "official-v2",
+  "actor": "deterministic legal action; value head is not an input",
+  "weights": [
+    {
+      "id": "C-line-1-bc",
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-1.pt",
+      "sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e"
+    },
+    {
+      "id": "retrain-1-ppo",
+      "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip",
+      "sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1"
+    },
+    {
+      "id": "retrain-2-ppo",
+      "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-2/step-32768.zip",
+      "sha256": "9ef47fd7e513568673cf0329faa6e8fa9947a67247d4c1fbc775b715b42dc0b8"
+    },
+    {
+      "id": "retrain-3-ppo",
+      "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-3/step-32768.zip",
+      "sha256": "03e8f6de7197d01fccd6a7966aca36a991e985b1485cec0c0ff3d050fe80acf6"
+    }
+  ],
+  "eval_seeds": [
+    1220000,
+    1220001,
+    1220002,
+    1220003,
+    1220004,
+    1220005,
+    1220006,
+    1220007,
+    1220008,
+    1220009,
+    1220010,
+    1220011,
+    1220012,
+    1220013,
+    1220014,
+    1220015,
+    1220016,
+    1220017,
+    1220018,
+    1220019,
+    1220020,
+    1220021,
+    1220022,
+    1220023,
+    1220024,
+    1220025,
+    1220026,
+    1220027,
+    1220028,
+    1220029,
+    1220030,
+    1220031,
+    1220032,
+    1220033,
+    1220034,
+    1220035,
+    1220036,
+    1220037,
+    1220038,
+    1220039,
+    1220040,
+    1220041,
+    1220042,
+    1220043,
+    1220044,
+    1220045,
+    1220046,
+    1220047,
+    1220048,
+    1220049,
+    1220050,
+    1220051,
+    1220052,
+    1220053,
+    1220054,
+    1220055,
+    1220056,
+    1220057,
+    1220058,
+    1220059,
+    1220060,
+    1220061,
+    1220062,
+    1220063
+  ],
+  "actor_check_seed": 1210000,
+  "actor_check_is_not_a_confirmation_seed": true,
+  "seats": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "games": {
+    "models": 1024,
+    "mirror": 256,
+    "total": 1280
+  },
+  "degrees_of_freedom": 63,
+  "t_critical_df63": 1.9983405425207308,
+  "wall_s": 5400,
+  "criterion": "three positive seed-level PPO-BC differences and three Holm p values below 0.05 on this 64-seed set",
+  "pass_label": "三份既有終點在本次獨立確認集均通過",
+  "prior_16_seed_round": "not merged and not rewritten",
+  "started": {
+    "utc": "2026-12-03T08:00:22+00:00",
+    "taipei": "2026-12-03 16:00:22 台北時間"
+  },
+  "monotonic_origin": 78901.466718988
+}
