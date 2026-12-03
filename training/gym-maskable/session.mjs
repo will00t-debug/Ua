@@ -1,5 +1,6 @@
 // Resident bridge to the Universal V2 engine. One process serves a match for
 // its whole episode. The Python env never restarts it between decisions.
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createServer} from 'node:net';
@@ -35,6 +36,35 @@ const NETS=new Map();
 const RANK=new Map([
  ['attack',0],['raid',1],['event',2],['activate',3],['play',4],['move',5],['extraDraw',6]
 ]);
+
+function bridgeSha(session){
+ return createHash('sha256').update(JSON.stringify({
+  history:session.history,
+  loop:session.loop,
+  steps:session.steps,
+  policyRng:session.rng.state>>>0,
+  earlyTurns:session.earlyTurns,
+  earlyByActor:session.earlyByActor,
+  matchSeed:session.matchSeed,
+  policySeed:session.policySeed,
+  seat:session.seat,
+  first:session.first,
+  maxSteps:session.maxSteps,
+  entityVersion:session.entityVersion,
+  entityMode:session.entityMode,
+  debug:session.debug,
+  coverage:session.coverage,
+  trace:session.trace,
+  lastChoice:session.lastChoice,
+  lastType:session.lastType,
+  lastLine:session.lastLine,
+  decisionKind:session.decisionKind,
+  learnerChoice:session.learnerChoice,
+  learnerLine:session.learnerLine,
+  learnerDecision:session.learnerDecision,
+  learnerBlock:session.learnerBlock
+ })).digest('hex');
+}
 
 function mulberry32(seed){
  let value=seed>>>0;
@@ -104,6 +134,7 @@ export class GymSession{
   this.entityMode=false;
   this.entityVersion=2;
   this.failNextView=null;
+  this.pendingEcho=false;
  }
  actionWidth(){
   return this.entityMode?entitySchema(this.entityVersion).actionDim:ACTION_DIM;
@@ -144,6 +175,7 @@ export class GymSession{
   this.entityMode=entity===true;
   this.entityVersion=entity===true&&entityVersion===3?3:2;
   this.failNextView=null;
+  this.pendingEcho=false;
   this.state=newComparedMatch([PACK,PACK],[COUNTS,COUNTS],seed,first,RULES);
   noteProgress(this.loop,this.state);
   return this.view(0);
@@ -496,6 +528,103 @@ export class GymSession{
   if(this.endReason||!applied)return applied;
   return applied+this.advance(policy);
  }
+ // Diagnostic copy. It does not dispatch an action or draw a new match.
+ capture(){
+  if(this.failNextView)throw new ContractError('capture','pending-probe');
+  if(this.fault||this.endReason||this.state?.status!=='playing')throw new ContractError('capture','not-playing');
+  const snapshot={
+   version:UNIVERSAL_V2_VERSION,
+   engineBehavior:'front-rest-lock-any-zone',
+   match:freezeUniversalMatch(this.state),
+   history:JSON.parse(JSON.stringify(this.history)),
+   loop:JSON.parse(JSON.stringify(this.loop)),
+   endReason:this.endReason,
+   fault:this.fault,
+   error:this.error,
+   steps:this.steps,
+   seat:this.seat,
+   first:this.first,
+   policySeed:this.policySeed,
+   matchSeed:this.matchSeed,
+   policyRng:this.rng.state>>>0,
+   maxSteps:this.maxSteps,
+   debug:this.debug,
+   lastChoice:this.lastChoice,
+   lastType:this.lastType,
+   lastLine:this.lastLine,
+   decisionKind:this.decisionKind,
+   learnerOpportunity:JSON.parse(JSON.stringify(this.learnerOpportunity)),
+   learnerChoice:this.learnerChoice,
+   learnerLine:this.learnerLine,
+   learnerDecision:this.learnerDecision,
+   learnerBlock:this.learnerBlock,
+   coverage:this.coverage,
+   trace:this.trace,
+   learnerCoverage:JSON.parse(JSON.stringify(this.learnerCoverage)),
+   learnerTrace:JSON.parse(JSON.stringify(this.learnerTrace)),
+   earlyTurns:JSON.parse(JSON.stringify(this.earlyTurns)),
+   earlyByActor:JSON.parse(JSON.stringify(this.earlyByActor)),
+   entityMode:this.entityMode,
+   entityVersion:this.entityVersion,
+   shapes:JSON.parse(JSON.stringify(this.shapes)),
+   preAction:this.preAction?freezeUniversalMatch(this.preAction):null,
+   attemptedAction:this.attemptedAction?JSON.parse(JSON.stringify(this.attemptedAction)):null,
+   positionDigest:digest(positionSlice(this.state)),
+   bridgeSha:bridgeSha(this)
+  };
+  return snapshot;
+ }
+ restore(snapshot){
+  if(!snapshot||typeof snapshot!=='object')throw new ContractError('restore','snapshot');
+  if(snapshot.version!==UNIVERSAL_V2_VERSION)throw new ContractError('restore','version');
+  if(snapshot.engineBehavior!=='front-rest-lock-any-zone')throw new ContractError('restore','behavior');
+  if(!snapshot.match||typeof snapshot.match!=='object')throw new ContractError('restore','match');
+  if(!Number.isInteger(snapshot.policyRng))throw new ContractError('restore','rng');
+  if(!Array.isArray(snapshot.history)||!snapshot.loop||typeof snapshot.loop!=='object')
+   throw new ContractError('restore','history');
+  if(!Number.isInteger(snapshot.steps)||snapshot.endReason||snapshot.fault)
+   throw new ContractError('restore','not-playing');
+  const match=freezeUniversalMatch(snapshot.match);
+  const history=JSON.parse(JSON.stringify(snapshot.history));
+  const loop=JSON.parse(JSON.stringify(snapshot.loop));
+  this.state=match;
+  this.history=history;
+  this.loop=loop;
+  this.endReason=null;
+  this.fault=false;
+  this.error=null;
+  this.steps=snapshot.steps;
+  this.seat=snapshot.seat;
+  this.first=snapshot.first;
+  this.policySeed=snapshot.policySeed;
+  this.matchSeed=snapshot.matchSeed;
+  this.rng=mulberry32(0);
+  this.rng.state=snapshot.policyRng>>>0;
+  this.maxSteps=snapshot.maxSteps;
+  this.debug=snapshot.debug===true;
+  this.lastChoice=snapshot.lastChoice||'';
+  this.lastType=snapshot.lastType||'';
+  this.lastLine=snapshot.lastLine||'';
+  this.decisionKind=snapshot.decisionKind||'';
+  this.learnerOpportunity=JSON.parse(JSON.stringify(snapshot.learnerOpportunity));
+  this.learnerChoice=snapshot.learnerChoice||'';
+  this.learnerLine=snapshot.learnerLine||'';
+  this.learnerDecision=snapshot.learnerDecision||'';
+  this.learnerBlock=snapshot.learnerBlock||'';
+  this.coverage=snapshot.coverage===true;
+  this.trace=snapshot.trace===true;
+  this.learnerCoverage=JSON.parse(JSON.stringify(snapshot.learnerCoverage));
+  this.learnerTrace=JSON.parse(JSON.stringify(snapshot.learnerTrace));
+  this.earlyTurns=JSON.parse(JSON.stringify(snapshot.earlyTurns||[]));
+  this.earlyByActor=JSON.parse(JSON.stringify(snapshot.earlyByActor||[[],[]]));
+  this.entityMode=snapshot.entityMode===true;
+  this.entityVersion=snapshot.entityVersion===3?3:2;
+  this.shapes=JSON.parse(JSON.stringify(snapshot.shapes||[]));
+  this.preAction=snapshot.preAction?freezeUniversalMatch(snapshot.preAction):null;
+  this.attemptedAction=snapshot.attemptedAction?JSON.parse(JSON.stringify(snapshot.attemptedAction)):null;
+  this.failNextView=null;
+  this.pendingEcho=true;
+ }
  view(engineSteps){
   const ended=!!this.endReason;
   // A finished or truncated step is always the learner's own public view.
@@ -566,6 +695,19 @@ export class GymSession{
    body.debug=faultDebug(this);
   }
   if(this.debug&&this.state)body.digest=digest(positionSlice(this.state));
+  if(this.pendingEcho){
+   body.echo={
+    positionDigest:digest(positionSlice(this.state)),
+    bridgeSha:bridgeSha(this),
+    steps:this.steps,
+    policyRng:this.rng.state>>>0,
+    historyCount:this.history.length,
+    matchSeed:this.matchSeed,
+    seat:this.seat,
+    first:this.first
+   };
+   this.pendingEcho=false;
+  }
   return body;
  }
 }
@@ -919,6 +1061,18 @@ function handle(session,request){
    const index=session.choose(request.policy||'rule',mapped);
    if(index!=null)engineSteps=session.applyIndex(index);
   }
+ }
+ else if(cmd==='capture'){
+  try{
+   const snapshot=session.capture();
+   return {ok:true,snapshot,engineMs:performance.now()-started};
+  }catch(error){
+   session.fail(error);
+  }
+ }
+ else if(cmd==='restore'){
+  try{session.restore(request.snapshot);}
+  catch(error){session.fail(error);}
  }
  else if(cmd==='shapes'){
   const mapped=session.mapLegal();

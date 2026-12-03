@@ -384,6 +384,36 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "unchanged": unchanged,
         }
 
+    def capture(self) -> dict:
+        """Copy the engine and bridge. The copy is not a model observation."""
+        view = self._rpc({"cmd": "capture"}, timeout=self.timeout_s)
+        snapshot = view.get("snapshot")
+        if not isinstance(snapshot, dict) or view.get("fault"):
+            self._abort(view.get("endReason") or "engine_error", view.get("error") or "capture failed")
+        return snapshot
+
+    def restore(self, snapshot: dict):
+        """Replace the live match with a captured copy. The copy itself is not stepped."""
+        view = self._rpc({"cmd": "restore", "snapshot": snapshot}, timeout=self.timeout_s)
+        view = self._require_clean(view)
+        self._remember(view)
+        echo = view.get("echo") or {}
+        if "seat" not in echo or "matchSeed" not in echo or "bridgeSha" not in echo:
+            self._abort("engine_error", "restore did not echo the bridge")
+        self.seat = int(echo["seat"])
+        self.first = int(echo["first"])
+        self.match_seed = int(echo["matchSeed"])
+        self._done = False
+        info = self._info()
+        info["echo"] = {
+            "positionDigest": echo.get("positionDigest"),
+            "bridgeSha": echo.get("bridgeSha"),
+            "steps": echo.get("steps"),
+            "policyRng": echo.get("policyRng"),
+            "historyCount": echo.get("historyCount"),
+        }
+        return self._obs.copy(), info
+
     def catalog(self) -> list[dict]:
         view = self._rpc({"cmd": "catalog"})
         rows = view.get("catalog") or []
