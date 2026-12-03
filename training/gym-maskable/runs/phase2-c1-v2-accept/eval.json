@@ -1,0 +1,31 @@
+{
+  "games": 215,
+  "expected": 512,
+  "played": [
+    "retrain-1-ppo"
+  ],
+  "clocks": {
+    "started": {
+      "utc": "2026-12-03T11:34:49+00:00",
+      "taipei": "2026-12-03 19:34:49 台北時間"
+    },
+    "finished": {
+      "utc": "2026-12-03T11:45:51+00:00",
+      "taipei": "2026-12-03 19:45:51 台北時間"
+    }
+  },
+  "monotonic_s": 661.2,
+  "clock_disagreement_s": 0.8,
+  "opening_conflicts": 0,
+  "mirror": {
+    "games": 0,
+    "normal": 0,
+    "complete": false
+  },
+  "stopped": "representation",
+  "summary": {
+    "label": "未完成",
+    "n": 0,
+    "complete": false
+  }
+}
