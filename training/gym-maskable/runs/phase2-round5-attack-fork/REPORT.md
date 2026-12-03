@@ -155,4 +155,6 @@
 
 上面 31 對的勝負、步數與程式 SHA `8df10b94cbbb3d137daf4c664a8529398665924d` 保持原記錄，沒有重跑。
 
-修補前，`restore` 先用 `mulberry32(0)` 建立產生器，再寫入 `state`。內部值在閉包裡，下一次取值仍從 0 開始。修補後改為 `mulberry32(snapshot.policyRng >>> 0)`，用保存的內部狀態建立產生器。這 31 對的續打使用 official-v2 與 C-line-3 PPO，沒有讀這條橋接亂數，所以原始結果不改。修補版本另記於本節末行。
+修補前，`restore` 先用 `mulberry32(0)` 建立產生器，再寫入 `state`。內部值在閉包裡，下一次取值仍從 0 開始。修補後改為 `mulberry32(snapshot.policyRng >>> 0)`，用保存的內部狀態建立產生器。這 31 對的續打使用 official-v2 與 C-line-3 PPO，沒有讀這條橋接亂數，所以原始結果不改。
+
+修補版本：`d7b8cab309199dcbf1306f4e8d84e394d38c4a5d`。
