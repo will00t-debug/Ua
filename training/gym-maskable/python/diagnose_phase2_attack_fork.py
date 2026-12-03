@@ -350,14 +350,15 @@ def preflight(policies) -> None:
     try:
         obs, _info = env.reset(options=reset_options(PROBE_SEED, 0, 0))
         mask = env.action_masks()
-        action = int(mask.nonzero()[0][0])
-        obs, _reward, terminated, truncated, info = env.step(action)
+        opening = int(mask.nonzero()[0][0])
+        obs, _reward, terminated, truncated, info = env.step(opening)
         if terminated or truncated:
             raise SystemExit("probe ended before the capture check")
         first = env.capture()
         second = env.capture()
         if first["positionDigest"] != second["positionDigest"] or first["bridgeSha"] != second["bridgeSha"]:
             raise SystemExit("two captures of one position differ")
+        action = int(env.action_masks().nonzero()[0][0])
         left = play_branch(env, policies["C-line-3-ppo"], first, action, time.perf_counter() + 90)
         right = play_branch(other, policies["C-line-3-ppo"], first, action, time.perf_counter() + 90)
         if not continuations_match(left, right):
