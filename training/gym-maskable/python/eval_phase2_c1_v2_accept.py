@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -52,14 +53,16 @@ from eval_phase2_strength import (  # noqa: E402
     tasks_for,
     value_leaves_the_action,
 )
-from gym_union_arena.env import FAULTS, TrainingAbort  # noqa: E402
+from gym_union_arena.env import DIAGNOSTICS, FAULTS, TrainingAbort  # noqa: E402
 from gym_union_arena.monitor import DecisionTally  # noqa: E402
 from gym_union_arena.segment_journal import program_version  # noqa: E402
 from train_phase2_c1_seeds import engine_lock, schema_v3  # noqa: E402
 from train_phase2_round5 import SCHEMA_VERSION, harvest_diagnostic  # noqa: E402
 from train_round2 import sha256  # noqa: E402
 
-ROUND = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-v2-accept"
+ORIGINAL = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-v2-accept"
+REPEAT = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-v2-accept-662"
+ROUND = ORIGINAL
 LOCK = ROUND / "lock.json"
 TZ = ZoneInfo("Asia/Taipei")
 STOP_REASONS = set(FAULTS) | {"communication", "missing_digest"}
@@ -79,6 +82,8 @@ PROGRAM_FILES = (
     "training/gym-maskable/session.mjs",
     "training/white-sword-nn/constants.mjs",
     "dist/universal-v2/white-sword-ai/constants.mjs",
+    "training/gym-maskable/entity.mjs",
+    "training/gym-maskable/encode.mjs",
     V2_PATH,
     CANDIDATE_PATH,
 )
@@ -352,6 +357,7 @@ def write_report(document: dict) -> None:
         f"狀態：{document['status']}",
         "",
         "候選是看過前輪結果後選定的 retrain-1 32768 終點。這次不評 BC，也不評另外兩份 PPO 終點。主要判準只用這批新種子，不與 #659、#660 合併。",
+        "表示層是 PR #662 修補後的編碼。#661 的未完成紀錄、原始對局與程式 SHA 沒有改寫，也沒有把那次的對局接進這次勝率。",
         "",
         "即使標示通過，也只支持這份候選在本次研究引擎、白劍鏡像條件下優於 official-v2。三次重訓仍是未定。這次不表示普遍訓練穩定或自主成長。",
         "",
@@ -421,14 +427,41 @@ def load_games() -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def preserve_diagnostics(since: float) -> list[str]:
+    """Copy every snapshot from this run. Unique names stay unique."""
+    kept = []
+    if not DIAGNOSTICS.is_dir():
+        return kept
+    destination = ROUND / "diagnostics"
+    destination.mkdir(parents=True, exist_ok=True)
+    for path in sorted(DIAGNOSTICS.glob("*.json")):
+        if path.stat().st_mtime < since - 1:
+            continue
+        target = destination / path.name
+        if not target.exists():
+            shutil.copyfile(path, target)
+        kept.append(path.name)
+    return kept
+
+
 def stop_for_fault(reason: str, started: float) -> None:
     diagnostic = harvest_diagnostic(started)
+    kept = preserve_diagnostics(started)
     write_json(ROUND / "stopped.json", {
-        "reason": reason, "diagnostic": diagnostic, "resumable": False,
+        "reason": reason, "diagnostic": diagnostic, "snapshots": kept, "resumable": False,
     })
     source = diagnostic.get("path")
     if source and source != "unrecorded":
         (ROUND / "fault-position.json").write_text(Path(source).read_text(encoding="utf-8"), encoding="utf-8")
+
+
+def use_round(path: Path) -> None:
+    """Point the writer at a new directory. The #661 directory stays closed."""
+    global ROUND, LOCK
+    if path.resolve() == ORIGINAL.resolve():
+        raise SystemExit("the #661 directory stays closed")
+    ROUND = path
+    LOCK = path / "lock.json"
 
 
 def main() -> None:
@@ -486,6 +519,8 @@ def main() -> None:
         "pack": pack,
         "eval_seeds": list(seeds),
         "seed_reason": seed_reason,
+        "excluded_block": [1230000, 1230063],
+        "inventory": {"ranges": len(ranges), "points": len(points)},
         "actor_check_seed": 1210000,
         "seats": [[0, 0], [0, 1], [1, 0], [1, 1]],
         "games": {"candidate": 256, "mirror": 256, "total": 512},
@@ -538,6 +573,8 @@ def main() -> None:
         stop_for_fault(str(fault), origin)
     finally:
         handle.close()
+    if fault:
+        preserve_diagnostics(origin)
     games = load_games()
     finished_clock = stamp()
     monotonic_s = round(time.perf_counter() - origin, 1)
@@ -592,9 +629,11 @@ def main() -> None:
     finish(
         summary["label"], program=identity["program"], engine=identity, seeds=list(seeds),
         seed_note=seed_note, pack=pack, evaluation=evaluation,
-        note="標示只描述這份 retrain-1 終點在這 64 個種子上對 official-v2 的種子勝率。#659 與 #660 的未定結論沒有改寫。",
+        note="標示只描述這份 retrain-1 終點在這 64 個種子、這次研究引擎與白劍鏡像條件下對 official-v2 的種子勝率。#659 與 #660 的未定結論沒有改寫，#661 仍是未完成。",
     )
 
 
 if __name__ == "__main__":
+    if "--repeat" in sys.argv:
+        use_round(REPEAT)
     main()
