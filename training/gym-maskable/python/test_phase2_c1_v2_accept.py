@@ -14,6 +14,7 @@ sys.path.insert(0, str(PYTHON))
 os.chdir(REPO)
 
 from c1_v2_accept_decision import (  # noqa: E402
+    ACCEPT_BLOCK,
     CANDIDATE_SHA256,
     DEGREES,
     PREFERRED_SEEDS,
@@ -60,6 +61,20 @@ def test_acceptance_lock_records_the_used_block():
     assert result["status"] == "未完成"
 
 
+def test_the_repeat_run_stays_out_of_the_first_acceptance_directory():
+    source = (PYTHON / "eval_phase2_c1_v2_accept.py").read_text(encoding="utf-8")
+    assert "phase2-c1-v2-accept-662" in source
+    assert "the #661 directory stays closed" in source
+    assert "entity.mjs" in source
+    assert ACCEPT_BLOCK == (1230000, 1230063)
+    seeds, reason = choose_seeds([ACCEPT_BLOCK], set())
+    assert reason == "replacement"
+    assert seeds == tuple(range(1230080, 1230144))
+    assert set(seeds).isdisjoint(range(1230000, 1230064))
+    result = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept/result.json").read_text(encoding="utf-8"))
+    assert result["status"] == "未完成"
+
+
 def test_unrounded_lower_bound_is_the_only_pass():
     assert label_from_bounds(0.5000001, 0.6, True) == "通過"
     assert label_from_bounds(0.5, 0.6, True) == "未定"
@@ -80,5 +95,6 @@ def test_unrounded_lower_bound_is_the_only_pass():
 if __name__ == "__main__":
     test_seed_choice_uses_an_isolated_fixture()
     test_acceptance_lock_records_the_used_block()
+    test_the_repeat_run_stays_out_of_the_first_acceptance_directory()
     test_unrounded_lower_bound_is_the_only_pass()
     print("c1 v2 accept ok")

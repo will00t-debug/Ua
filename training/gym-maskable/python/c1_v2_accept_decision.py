@@ -29,6 +29,7 @@ V2_SHA256 = "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
 PACK_VERSION = "v2-pilot-20261014+bleach-reviewed-profiles-20261015"
 PACK_IDS = ("bleach", "bleach")
 CONFIRM_BLOCK = (1220000, 1220063)
+ACCEPT_BLOCK = (1230000, 1230063)
 
 
 def deadline_action(now: float, deadline: float, active: bool) -> str:
@@ -108,6 +109,7 @@ def occupied() -> tuple[list, set]:
     ranges, points = prior_use()
     ranges = list(ranges)
     ranges.append(CONFIRM_BLOCK)
+    ranges.append(ACCEPT_BLOCK)
     root = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-confirm"
     if root.is_dir():
         for path in root.rglob("*.json"):
