@@ -1,0 +1,5 @@
+{"env": 2, "match_seed": 1184000, "seat": 0, "first": 0, "end_reason": "normal", "result": "loss", "reward": -1.0, "learner_steps": 236}
+{"env": 0, "match_seed": 1180000, "seat": 0, "first": 0, "end_reason": "normal", "result": "loss", "reward": -1.0, "learner_steps": 276}
+{"env": 1, "match_seed": 1182000, "seat": 1, "first": 0, "end_reason": "normal", "result": "loss", "reward": -1.0, "learner_steps": 308}
+{"env": 3, "match_seed": 1186000, "seat": 0, "first": 1, "end_reason": "normal", "result": "loss", "reward": -1.0, "learner_steps": 340}
+{"env": 2, "match_seed": 1184001, "seat": 0, "first": 0, "end_reason": "normal", "result": "loss", "reward": -1.0, "learner_steps": 436}

@@ -1,0 +1,102 @@
+{
+  "accepted_for_probe": true,
+  "training_started": true,
+  "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500"
+  },
+  "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+  "bc_scope": "C-line-1 only; not the C architecture",
+  "schema_version": 3,
+  "opponent": "official-v2",
+  "reward": "learner-seat normal terminal +1/-1; step_cap and repeated_position bootstrap",
+  "hyper": {
+    "learning_rate": 0.0001,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "n_epochs": 4,
+    "ent_coef": 0.01,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "target_kl": 0.02,
+    "n_envs": 4,
+    "n_steps": 128,
+    "batch_size": 128
+  },
+  "steps": 32768,
+  "ppo_seeds": [
+    194511,
+    194512,
+    194513
+  ],
+  "probe_algo_seed": 194510,
+  "match_bases": [
+    1100000,
+    1120000,
+    1140000,
+    1160000
+  ],
+  "match_span": 20000,
+  "match_rule": "match_seed = base + episode; first and seat continue from the gym seed set to that base on the first reset",
+  "probe_bases": [
+    1180000,
+    1182000,
+    1184000,
+    1186000
+  ],
+  "probe_span": 2000,
+  "eval_seeds": [
+    1210016,
+    1210017,
+    1210018,
+    1210019,
+    1210020,
+    1210021,
+    1210022,
+    1210023,
+    1210024,
+    1210025,
+    1210026,
+    1210027,
+    1210028,
+    1210029,
+    1210030,
+    1210031
+  ],
+  "actor_check_seed": 1210000,
+  "seats": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "probe_samples": 512,
+  "probe_wall_s": 180,
+  "line_wall_s": 1800,
+  "total_wall_s": 5400,
+  "eval_wall_s": 2400,
+  "criterion": "three positive seed-level PPO-BC differences and three Holm p values below 0.05",
+  "pass_label": "本次三次重訓均通過",
+  "reserved_ranges": 81,
+  "reserved_points": 79,
+  "locked_at": "2026-12-03 13:31 台北時間",
+  "projected_line_s": 1594.8
+}

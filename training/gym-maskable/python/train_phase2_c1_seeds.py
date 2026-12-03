@@ -58,6 +58,7 @@ from c1_seed_decision import (  # noqa: E402
     sequence_table,
 )
 from eval_phase2_round5 import MIRROR, load_policy  # noqa: E402
+from eval_round6 import student_p, t_stat  # noqa: E402
 from eval_phase2_strength import (  # noqa: E402
     PLAN_NAMES,
     absorb_reserved,
@@ -903,6 +904,7 @@ def rates_for(rows: list[dict]):
 
 def evaluate(schema, identity, endpoints: list[dict]) -> dict:
     started = time.perf_counter()
+    started_at = taipei_now()
     deadline = started + EVAL_WALL_S
     registered = registered_lines()
     games = []
@@ -951,7 +953,8 @@ def evaluate(schema, identity, endpoints: list[dict]) -> dict:
         "expected": expected,
         "played": played,
         "wall_s": round(time.perf_counter() - started, 1),
-        "started_at": taipei_now(),
+        "started_at": started_at,
+        "finished_at": taipei_now(),
         "program": identity["program"],
         "deterministic_actor": True,
         "rows": games,
@@ -977,6 +980,11 @@ def line_comparisons(games: list[dict]) -> list[dict]:
             continue
         summary = versus_zero(diffs)
         raw_mean = float(np.mean([item["difference"] for item in diffs]))
+        _rounded_mean, stat = t_stat([item["difference"] for item in diffs])
+        if stat is None or not math.isfinite(stat):
+            probability = 1.0 if raw_mean == 0 else 0.0
+        else:
+            probability = float(student_p(abs(stat), len(diffs) - 1))
         rows.append({
             "name": name,
             "ppo_seed": PPO_SEEDS[index - 1],
@@ -984,10 +992,10 @@ def line_comparisons(games: list[dict]) -> list[dict]:
             "mean_rounded": summary["mean"],
             "low": summary["low"],
             "high": summary["high"],
-            "p": summary.get("p_raw"),
+            "p": probability,
             "p_rounded": summary.get("p"),
             "n": summary["n"],
-            "complete": summary["n"] == 16 and summary.get("p_raw") is not None,
+            "complete": summary["n"] == 16 and probability is not None,
             "seeds_higher": summary["seeds_higher"],
             "seeds_lower": summary["seeds_lower"],
             "seeds_tie": summary["seeds_tie"],

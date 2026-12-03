@@ -1,0 +1,63 @@
+{
+  "name": "retrain-3",
+  "ppo_seed": 194513,
+  "bc_sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+  "bc_algo_seed": 194471,
+  "optimizer": "new-adam",
+  "optimizer_tensors_at_start": 0,
+  "value": {
+    "names": [
+      "value_head.0.weight",
+      "value_head.0.bias",
+      "value_head.2.weight",
+      "value_head.2.bias"
+    ],
+    "requires_grad": true,
+    "in_optimizer": true,
+    "frozen": [],
+    "missing_from_optimizer": []
+  },
+  "opening": [
+    {
+      "env": 0,
+      "match_seed": 1100000,
+      "seat": 1,
+      "first": 1
+    },
+    {
+      "env": 1,
+      "match_seed": 1120000,
+      "seat": 0,
+      "first": 0
+    },
+    {
+      "env": 2,
+      "match_seed": 1140000,
+      "seat": 1,
+      "first": 0
+    },
+    {
+      "env": 3,
+      "match_seed": 1160000,
+      "seat": 1,
+      "first": 1
+    }
+  ],
+  "steps": 32768,
+  "effective_samples": 32768,
+  "interaction_steps": 32768,
+  "games": 403,
+  "wins": 157,
+  "losses": 246,
+  "endings": {
+    "normal": 403
+  },
+  "complete": true,
+  "stopped": null,
+  "wall_s": 1518.4,
+  "started_at": "2026-12-03 14:39 台北時間",
+  "finished_at": "2026-12-03 15:04 台北時間",
+  "program": "34d8e0ecb33366314cbabb2c2481ec63f732f500",
+  "endpoint_sha256": "03e8f6de7197d01fccd6a7966aca36a991e985b1485cec0c0ff3d050fe80acf6",
+  "rss_mb": 3336.2
+}
