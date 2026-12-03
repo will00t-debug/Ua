@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -53,11 +52,11 @@ from eval_phase2_strength import (  # noqa: E402
     tasks_for,
     value_leaves_the_action,
 )
-from gym_union_arena.env import DIAGNOSTICS, FAULTS, TrainingAbort  # noqa: E402
+from gym_union_arena.env import DIAGNOSTICS, FAULTS, TrainingAbort, diagnostic_names, save_round_diagnostics  # noqa: E402
 from gym_union_arena.monitor import DecisionTally  # noqa: E402
 from gym_union_arena.segment_journal import program_version  # noqa: E402
 from train_phase2_c1_seeds import engine_lock, schema_v3  # noqa: E402
-from train_phase2_round5 import SCHEMA_VERSION, harvest_diagnostic  # noqa: E402
+from train_phase2_round5 import SCHEMA_VERSION  # noqa: E402
 from train_round2 import sha256  # noqa: E402
 
 ORIGINAL = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-v2-accept"
@@ -183,6 +182,13 @@ def bounded_play(tasks, policy, deadline: float, on_game) -> dict:
     pending = list(tasks)
     active = [None] * WIDTH
     stopped = None
+    snapshot = None
+
+    def keep_snapshot(path, reason) -> None:
+        nonlocal snapshot
+        if snapshot is None and path and (reason in STOP_REASONS or reason == "deadline"):
+            snapshot = path
+
     try:
         while pending or any(item is not None for item in active):
             now = time.perf_counter()
@@ -213,6 +219,7 @@ def bounded_play(tasks, policy, deadline: float, on_game) -> dict:
                     obs, info = envs[slot].reset(options=reset_options(task["seed"], task["seat"], task["first"]))
                 except TrainingAbort as error:
                     reason = "deadline" if time.perf_counter() >= deadline else (error.reason or "communication")
+                    keep_snapshot(getattr(error, "path", None), reason)
                     row = abort_record(task, reason, {"error": str(error)}, 0, None)
                     results.append(row)
                     on_game(row)
@@ -264,6 +271,7 @@ def bounded_play(tasks, policy, deadline: float, on_game) -> dict:
                     actions[slot] = action
                 except (TrainingAbort, StepFault, RuntimeError) as error:
                     failed[slot] = "deadline" if time.perf_counter() >= deadline else (getattr(error, "reason", None) or "illegal")
+                    keep_snapshot(getattr(error, "path", None), failed[slot])
             for slot, reason in failed.items():
                 item = active[slot]
                 row = abort_record(item["task"], reason, item["info"], item["steps"], item["digest"])
@@ -286,22 +294,24 @@ def bounded_play(tasks, policy, deadline: float, on_game) -> dict:
                 item = active[slot]
                 try:
                     if deadline_action(time.perf_counter(), deadline, True) != "continue":
-                        return slot, False, None, "deadline"
+                        return slot, False, None, "deadline", None
                     envs[slot].timeout_s = min(180.0, max(0.05, deadline - time.perf_counter()))
-                    return slot, True, envs[slot].step(actions[slot]), None
+                    return slot, True, envs[slot].step(actions[slot]), None, None
                 except TrainingAbort as error:
                     reason = "deadline" if time.perf_counter() >= deadline or error.reason == "deadline" else (error.reason or "communication")
-                    return slot, False, None, reason
+                    return slot, False, None, reason, getattr(error, "path", None)
                 except (StepFault, RuntimeError) as error:
                     reason = "deadline" if time.perf_counter() >= deadline else (getattr(error, "reason", None) or "communication")
-                    return slot, False, None, reason
+                    return slot, False, None, reason, getattr(error, "path", None)
 
             stepped = {}
             if actions:
                 with ThreadPoolExecutor(max_workers=len(actions)) as pool:
-                    for slot, ok, outcome, reason in pool.map(step_slot, list(actions)):
-                        stepped[slot] = (ok, outcome, reason)
-            for slot, (ok, outcome, reason) in stepped.items():
+                    for slot, ok, outcome, reason, path in pool.map(step_slot, list(actions)):
+                        stepped[slot] = (ok, outcome, reason, path)
+            for slot, (ok, outcome, reason, path) in stepped.items():
+                if not ok:
+                    keep_snapshot(path, reason)
                 item = active[slot]
                 if not ok:
                     row = abort_record(item["task"], reason, item["info"], item["steps"], item["digest"])
@@ -341,7 +351,7 @@ def bounded_play(tasks, policy, deadline: float, on_game) -> dict:
                     on_game(row)
                     active[slot] = None
                 break
-        return {"games": results, "stopped": stopped}
+        return {"games": results, "stopped": stopped, "snapshot": snapshot}
     finally:
         for env in envs:
             env.close()
@@ -427,32 +437,19 @@ def load_games() -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def preserve_diagnostics(since: float) -> list[str]:
-    """Copy every snapshot from this run. Unique names stay unique."""
-    kept = []
-    if not DIAGNOSTICS.is_dir():
-        return kept
-    destination = ROUND / "diagnostics"
-    destination.mkdir(parents=True, exist_ok=True)
-    for path in sorted(DIAGNOSTICS.glob("*.json")):
-        if path.stat().st_mtime < since - 1:
-            continue
-        target = destination / path.name
-        if not target.exists():
-            shutil.copyfile(path, target)
-        kept.append(path.name)
-    return kept
+def preserve_diagnostics(before: set[str], preferred: str | None = None) -> list[str]:
+    """Copy filenames that appeared after `before`. A repeat leaves saved bytes alone.
+
+    The #663 acceptance program stays dd4260a232a6b6fcd8557e27b6b34a7312680c00.
+    This selector is a later repair and does not replace that recorded SHA.
+    """
+    saved = save_round_diagnostics(before, ROUND, preferred, DIAGNOSTICS)
+    return list(saved["snapshots"])
 
 
-def stop_for_fault(reason: str, started: float) -> None:
-    diagnostic = harvest_diagnostic(started)
-    kept = preserve_diagnostics(started)
-    write_json(ROUND / "stopped.json", {
-        "reason": reason, "diagnostic": diagnostic, "snapshots": kept, "resumable": False,
-    })
-    source = diagnostic.get("path")
-    if source and source != "unrecorded":
-        (ROUND / "fault-position.json").write_text(Path(source).read_text(encoding="utf-8"), encoding="utf-8")
+def stop_for_fault(reason: str, before: set[str], preferred: str | None = None) -> None:
+    """Save this round's snapshots. No new file means no historical stand-in."""
+    save_round_diagnostics(before, ROUND, preferred, DIAGNOSTICS, reason)
 
 
 def use_round(path: Path) -> None:
@@ -534,7 +531,9 @@ def main() -> None:
     write_json(LOCK, lock)
     print(f"locked {seeds[0]}-{seeds[-1]} {seed_reason}", flush=True)
     handle = (ROUND / "games.jsonl").open("w", encoding="utf-8")
+    before_names = diagnostic_names()
     fault = None
+    fault_path = None
     played = []
     try:
         registered = registered_lines()
@@ -562,19 +561,21 @@ def main() -> None:
             )
             if outcome["stopped"]:
                 fault = outcome["stopped"]
+                fault_path = outcome.get("snapshot") or fault_path
                 if fault in STOP_REASONS:
-                    stop_for_fault(fault, origin)
+                    stop_for_fault(fault, before_names, fault_path)
                 break
             if len(outcome["games"]) != REQUIRED_N * 4:
                 fault = "short"
                 break
     except (Exception, SystemExit) as error:
         fault = getattr(error, "reason", None) or str(error) or error.__class__.__name__
-        stop_for_fault(str(fault), origin)
+        fault_path = getattr(error, "path", None) or fault_path
+        stop_for_fault(str(fault), before_names, fault_path)
     finally:
         handle.close()
     if fault:
-        preserve_diagnostics(origin)
+        save_round_diagnostics(before_names, ROUND, fault_path, DIAGNOSTICS, str(fault))
     games = load_games()
     finished_clock = stamp()
     monotonic_s = round(time.perf_counter() - origin, 1)

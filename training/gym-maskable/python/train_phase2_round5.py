@@ -8,7 +8,6 @@ The historical default schema remains version 2, and phase2-round4 is only read.
 from __future__ import annotations
 
 import json
-import shutil
 import time
 from pathlib import Path
 
@@ -16,7 +15,13 @@ import numpy as np
 import torch as th
 
 from eval_phase2_strength import seed_is_reserved
-from gym_union_arena.env import DIAGNOSTICS, TrainingAbort
+from gym_union_arena.env import (
+    TrainingAbort,
+    copy_diagnostics,
+    copy_once,
+    diagnostic_names,
+    select_diagnostics,
+)
 from gym_union_arena.paired_data import schema_from_node
 from gym_union_arena.segment_journal import (
     SegmentJournal,
@@ -254,43 +259,38 @@ def optimizer_tensors(policy) -> int:
     return total
 
 
-def harvest_diagnostic(since: float) -> dict:
-    if not DIAGNOSTICS.is_dir():
-        return {"path": "unrecorded", "reason": "unrecorded"}
-    newer = [path for path in DIAGNOSTICS.glob("*.json") if path.stat().st_mtime >= since - 1]
-    if not newer:
-        return {"path": "unrecorded", "reason": "unrecorded"}
-    path = max(newer, key=lambda item: item.stat().st_mtime)
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
-        payload = {}
-    return {
-        "path": str(path),
-        "reason": payload.get("reason") or "unrecorded",
-        "match_seed": payload.get("match_seed", "unrecorded"),
-        "seat": payload.get("seat", "unrecorded"),
-        "first": payload.get("first", "unrecorded"),
-        "error": payload.get("error", "unrecorded"),
-    }
+def harvest_diagnostic(before: set[str], preferred: str | None = None, directory: Path | None = None) -> dict:
+    """This round's snapshot. New names only; the error path wins when it is one of them."""
+    return select_diagnostics(before, preferred, directory)["record"]
 
 
 def stop_line(line_dir: Path, reason: str, diagnostic: dict) -> None:
     kept = "unrecorded"
     source = diagnostic.get("path")
-    if source and source != "unrecorded":
-        target = line_dir / "fault-position.json"
-        shutil.copyfile(source, target)
-        kept = str(target.relative_to(REPO))
-    (line_dir / "stopped.json").write_text(json.dumps({
+    allowed = set(diagnostic.get("snapshots") or [])
+    position = line_dir / "fault-position.json"
+    if source and source != "unrecorded" and Path(source).name in allowed:
+        copy_once(Path(source), position)
+        if position.is_file():
+            try:
+                kept = str(position.relative_to(REPO))
+            except ValueError:
+                kept = str(position)
+    payload = {
         "reason": reason,
         "diagnostic": kept,
         "match_seed": diagnostic.get("match_seed", "unrecorded"),
         "seat": diagnostic.get("seat", "unrecorded"),
         "first": diagnostic.get("first", "unrecorded"),
         "error": diagnostic.get("error", "unrecorded"),
+        "snapshots": list(diagnostic.get("snapshots") or []),
         "resumable": False,
-    }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    }
+    if kept == "unrecorded":
+        payload["snapshot"] = diagnostic.get("snapshot") or "未取得快照"
+    stopped = line_dir / "stopped.json"
+    if not stopped.exists():
+        stopped.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def probe(schema: dict, hyper: dict) -> dict:
@@ -385,6 +385,7 @@ def train_lines(schema: dict, lock: dict) -> None:
             if isinstance(block.get("interaction_steps"), int):
                 interaction_base = int(block["interaction_steps"])
                 break
+        before_diagnostics = diagnostic_names()
         envs = open_vec(bases, SCHEMA_VERSION)
         if int(envs.action_space.n) != int(schema["actionDim"]):
             close_quiet(envs)
@@ -452,7 +453,10 @@ def train_lines(schema: dict, lock: dict) -> None:
             except (TrainingAbort, EOFError, BrokenPipeError) as error:
                 fault = error
             if fault is not None or trace.stopped:
-                diagnostic = harvest_diagnostic(started)
+                preferred = getattr(fault, "path", None) if fault is not None else None
+                selected = select_diagnostics(before_diagnostics, preferred)
+                diagnostic = selected["record"]
+                copy_diagnostics(selected["paths"], line_dir / "diagnostics")
                 reason = getattr(fault, "reason", None) or diagnostic["reason"] or trace.stopped or "worker-exit"
                 view = trace.discard_view()
                 journal.append(discard_record(

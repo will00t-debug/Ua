@@ -111,6 +111,136 @@ def write_diagnostic_file(directory: Path, reason: str, payload: dict, now=None)
     return path
 
 
+MISSING_SNAPSHOT = "未取得快照"
+
+
+def diagnostic_names(directory: Path | None = None) -> set[str]:
+    """Filenames present now. A later round compares this set, not mtimes."""
+    folder = DIAGNOSTICS if directory is None else Path(directory)
+    if not folder.is_dir():
+        return set()
+    return {path.name for path in folder.glob("*.json") if path.is_file()}
+
+
+def new_diagnostic_paths(before: set[str], directory: Path | None = None) -> list[Path]:
+    """Files whose names were not in the set taken before this round."""
+    folder = DIAGNOSTICS if directory is None else Path(directory)
+    if not folder.is_dir():
+        return []
+    return [path for path in sorted(folder.glob("*.json")) if path.is_file() and path.name not in before]
+
+
+def copy_once(source: Path, target: Path) -> None:
+    """Create target only when it is absent. A second save leaves those bytes alone."""
+    payload = source.read_bytes()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        handle = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError:
+        return
+    with os.fdopen(handle, "wb") as out:
+        out.write(payload)
+
+
+def copy_diagnostics(paths: list[Path], destination: Path) -> list[str]:
+    kept = []
+    for path in paths:
+        copy_once(path, destination / path.name)
+        kept.append(path.name)
+    return kept
+
+
+def _blank_diagnostic(names: list[str]) -> dict:
+    return {
+        "path": "unrecorded",
+        "reason": "unrecorded",
+        "match_seed": "unrecorded",
+        "seat": "unrecorded",
+        "first": "unrecorded",
+        "error": "unrecorded",
+        "snapshot": MISSING_SNAPSHOT,
+        "snapshots": list(names),
+    }
+
+
+def _read_diagnostic(path: Path, names: list[str]) -> dict:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    return {
+        "path": str(path),
+        "reason": payload.get("reason") or "unrecorded",
+        "match_seed": payload.get("match_seed", "unrecorded"),
+        "seat": payload.get("seat", "unrecorded"),
+        "first": payload.get("first", "unrecorded"),
+        "error": payload.get("error", "unrecorded"),
+        "snapshot": path.name,
+        "snapshots": list(names),
+    }
+
+
+def select_diagnostics(before: set[str], preferred: str | None = None, directory: Path | None = None) -> dict:
+    """New snapshots are the filename difference. A path returned by the error wins."""
+    if not isinstance(before, (set, frozenset)):
+        raise TypeError("diagnostic selection takes the filename set from before this round")
+    fresh = new_diagnostic_paths(before, directory)
+    by_name = {path.name: path for path in fresh}
+    chosen = None
+    if preferred and preferred != "unrecorded":
+        path = Path(preferred)
+        if path.is_file() and path.name not in before:
+            chosen = path
+            if path.name not in by_name:
+                fresh.append(path)
+                by_name[path.name] = path
+    if chosen is None and len(fresh) == 1:
+        chosen = fresh[0]
+    names = [path.name for path in fresh]
+    if chosen is None:
+        record = _blank_diagnostic(names)
+        if names:
+            record["snapshot"] = "多份新快照，沒有錯誤回傳的路徑"
+        return {"chosen": None, "paths": fresh, "record": record}
+    return {"chosen": chosen, "paths": fresh, "record": _read_diagnostic(chosen, names)}
+
+
+def save_round_diagnostics(
+    before: set[str],
+    destination_dir: Path,
+    preferred: str | None = None,
+    source: Path | None = None,
+    reason: str | None = None,
+    extra: dict | None = None,
+) -> dict:
+    """Copy this round's new snapshots. Do not fill a fault file from an older name."""
+    selected = select_diagnostics(before, preferred, source)
+    destination_dir = Path(destination_dir)
+    kept = copy_diagnostics(selected["paths"], destination_dir / "diagnostics") if selected["paths"] else []
+    record = selected["record"]
+    position = destination_dir / "fault-position.json"
+    chosen = selected["chosen"]
+    if chosen is not None and chosen.name in set(kept):
+        copy_once(chosen, position)
+    stopped = destination_dir / "stopped.json"
+    if reason is not None and not stopped.exists():
+        destination_dir.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "reason": reason,
+            "diagnostic": record,
+            "snapshots": kept,
+            "resumable": False,
+        }
+        if not kept:
+            payload["snapshot"] = MISSING_SNAPSHOT
+        if extra:
+            payload.update(extra)
+        stopped.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"snapshots": kept, "record": record, "position": position.is_file()}
+
+
 def sample_disposition(end_reason, fault=False) -> str:
     """How a finished episode may enter a rollout.
 

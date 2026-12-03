@@ -516,6 +516,12 @@ def play(tasks, policy, representation: str, entity_version: int = 2, deadline: 
     mask_checks = 0
     pending = list(tasks)
     active = [None] * WIDTH
+    snapshots = []
+
+    def note(error) -> None:
+        path = getattr(error, "path", None)
+        if isinstance(path, str) and path and path not in snapshots:
+            snapshots.append(path)
 
     def keep(row):
         results.append(row)
@@ -536,6 +542,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2, deadline: 
                 try:
                     obs, info = envs[slot].reset(options=reset_options(task["seed"], task["seat"], task["first"]))
                 except TrainingAbort as error:
+                    note(error)
                     keep(record_game(
                         task, error.reason or "communication", None, {"error": str(error)},
                         DecisionTally(), GameCover(), 0, None, [], [],
@@ -577,6 +584,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2, deadline: 
                 except StepFault as error:
                     failed[slot] = error.reason
                 except TrainingAbort as error:
+                    note(error)
                     failed[slot] = error.reason or "communication"
                     dead.add(slot)
             ready = [slot for slot in slots if slot in actions]
@@ -587,6 +595,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2, deadline: 
                     outcome = envs[slot].step(actions[slot])
                     return slot, True, outcome, (time.perf_counter() - started) * 1000, None
                 except TrainingAbort as error:
+                    note(error)
                     return slot, False, error, (time.perf_counter() - started) * 1000, error.reason or "communication"
 
             stepped = {}
@@ -654,6 +663,7 @@ def play(tasks, policy, representation: str, entity_version: int = 2, deadline: 
             "mask_checks": mask_checks,
             "infer_samples": infer_all,
             "e2e_samples": e2e_all,
+            "snapshots": list(snapshots),
         }
     finally:
         for env in envs:

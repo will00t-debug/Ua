@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -37,6 +36,7 @@ from eval_phase2_strength import (
     versus_zero,
     play,
 )
+from gym_union_arena.env import copy_once
 from gym_union_arena.paired_data import schema_from_node
 from train_phase2_ppo import BC_SHA256, REPO, STEPS, bc_path
 from train_phase2_round5 import ROUND as ROUND5
@@ -180,14 +180,15 @@ def diagnostic_names() -> set:
 
 
 def save_new_diagnostics(before: set) -> list:
+    """Copy names that were absent at the start. An existing copy is left as it was."""
     if not DIAGNOSTICS.is_dir():
         return []
     saved = []
     for path in sorted(DIAGNOSTICS.iterdir()):
-        if path.name in before:
+        if not path.is_file() or path.name in before:
             continue
         target = OUT / f"fault-{path.name}"
-        shutil.copy2(path, target)
+        copy_once(path, target)
         saved.append(target.relative_to(REPO).as_posix())
     return saved
 

@@ -49,10 +49,10 @@ from eval_phase2_strength import (  # noqa: E402
     tasks_for,
     value_leaves_the_action,
 )
-from gym_union_arena.env import FAULTS  # noqa: E402
+from gym_union_arena.env import FAULTS, diagnostic_names, save_round_diagnostics  # noqa: E402
 from gym_union_arena.segment_journal import program_version  # noqa: E402
 from train_phase2_c1_seeds import engine_lock, schema_v3  # noqa: E402
-from train_phase2_round5 import SCHEMA_VERSION, harvest_diagnostic  # noqa: E402
+from train_phase2_round5 import SCHEMA_VERSION  # noqa: E402
 from train_round2 import sha256  # noqa: E402
 
 ROUND = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-confirm"
@@ -391,18 +391,9 @@ def load_games() -> list[dict]:
     return rows
 
 
-def stop_for_fault(reason: str, started: float) -> None:
-    diagnostic = harvest_diagnostic(started)
-    write_json(ROUND / "stopped.json", {
-        "reason": reason,
-        "diagnostic": diagnostic,
-        "resumable": False,
-        "endpoint": False,
-    })
-    source = diagnostic.get("path")
-    if source and source != "unrecorded":
-        target = ROUND / "fault-position.json"
-        target.write_text(Path(source).read_text(encoding="utf-8"), encoding="utf-8")
+def stop_for_fault(reason: str, before: set[str], preferred: str | None = None) -> None:
+    """Save this round's new snapshots. An older file is not a substitute."""
+    save_round_diagnostics(before, ROUND, preferred, reason=reason, extra={"endpoint": False})
 
 
 def main() -> None:
@@ -460,7 +451,9 @@ def main() -> None:
     print(f"locked seeds {CONFIRM_SEEDS[0]}-{CONFIRM_SEEDS[-1]} df {DEGREES}", flush=True)
     games_path = ROUND / "games.jsonl"
     handle = games_path.open("w", encoding="utf-8")
+    before_diagnostics = diagnostic_names()
     fault = None
+    fault_path = None
     played = []
     try:
         check_env = make_env("entity", SCHEMA_VERSION)
@@ -500,6 +493,9 @@ def main() -> None:
             )
             del policy
             played.append(spec["id"])
+            returned = outcome.get("snapshots") or []
+            if returned:
+                fault_path = returned[-1]
             reasons = [row["reason"] for row in outcome["games"] if row["reason"] in STOP_REASONS]
             print(
                 f"done {spec['id']} games {len(outcome['games'])} elapsed {time.perf_counter() - origin:.1f}s",
@@ -507,14 +503,15 @@ def main() -> None:
             )
             if reasons:
                 fault = reasons[0]
-                stop_for_fault(fault, origin)
+                stop_for_fault(fault, before_diagnostics, fault_path)
                 break
             if len(outcome["games"]) != REQUIRED_N * 4:
                 fault = "wall" if time.perf_counter() >= deadline else "short"
                 break
     except (Exception, SystemExit) as error:
         fault = getattr(error, "reason", None) or str(error) or error.__class__.__name__
-        stop_for_fault(str(fault), origin)
+        fault_path = getattr(error, "path", None) or fault_path
+        stop_for_fault(str(fault), before_diagnostics, fault_path)
     finally:
         handle.close()
     games = load_games()
