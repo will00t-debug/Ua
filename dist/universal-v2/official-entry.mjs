@@ -4,7 +4,7 @@
 // AP cards are not deck cards and stay out of this pack.
 // This module does not add Re:Zero to the five-title census.
 import {requireRegisteredV2TitlePack} from './title-packs/registry.mjs';
-import {createUniversalPack,validateUniversalDeck} from './pack.mjs?v=20261201gim2c';
+import {createUniversalPack,validateUniversalDeck} from './pack.mjs?v=20261204upd1';
 import {REZERO_CARDS} from '../rezero-cards.mjs';
 import {createRezeroV2Pack,rezeroPackCard} from './rezero-pack.mjs';
 import {rezV2RawCards} from './rez-pack.mjs';
@@ -27,6 +27,7 @@ import {createRnkBcdBatchStagingPack} from './rnk-bcd-batch-pack.mjs';
 import {createEvaStagingPack} from './eva-staging-pack.mjs?v=20261122evaYellow0';
 import {createMcrStagingPack} from './mcr-staging-pack.mjs?v=20261125mcr12';
 import {createGimStagingPack} from './gim-staging-pack.mjs?v=20261201gim2c';
+import {createUpdStagingPack} from './upd-staging-pack.mjs?v=20261204upd1';
 import {KMR_CARDS} from '../kmr-cards.mjs';
 import {kmrPointCardsFor} from '../kmr-point-cards.mjs';
 import {kmr2PackCards,kmrPrPackCards} from './kmr2-pack.mjs?v=20261104kmrport1';
@@ -82,6 +83,7 @@ export function officialV2Pack(title){
  if(title==='eva')return createEvaBattlePack();
  if(title==='mcr')return createMcrBattlePack();
  if(title==='gim')return createGimBattlePack();
+ if(title==='upd')return createUpdBattlePack();
  if(title==='toriko')return createTorikoBattlePack();
  if(title==='dgm')return createDgmBattlePack();
  if(title==='mgs')return createMgsBattlePack();
@@ -275,6 +277,7 @@ let rnkBattlePack=null;
 let evaBattlePack=null;
 let mcrBattlePack=null;
 let gimBattlePack=null;
+let updBattlePack=null;
 export function createEvaBattlePack(){
  if(evaBattlePack)return evaBattlePack;
  const pack=createEvaStagingPack();
@@ -297,6 +300,14 @@ export function createGimBattlePack(){
  if(gimBattlePack)return gimBattlePack;
  gimBattlePack=createGimStagingPack();
  return gimBattlePack;
+}
+
+// Landed Uma Musume subset. Catalog cards outside this pack stay unplayable.
+// The count is the shared-program subset, not the 113-card catalog.
+export function createUpdBattlePack(){
+ if(updBattlePack)return updBattlePack;
+ updBattlePack=createUpdStagingPack();
+ return updBattlePack;
 }
 
 export function gimPracticeDeck(){
