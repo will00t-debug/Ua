@@ -72,7 +72,7 @@ import {runGimFinishJob,legalGimFinishPending,resolveGimFinishPending,
  legalGimFinishActivations,activateGimFinish,assertGimPending,gimEventReady,
  gimFinishLook} from './gim-finish.mjs?v=20261201gim2c';
 import {runUmaJob,legalUmaPending,resolveUmaPending,legalUmaActivations,activateUma,
- umaEventReady,umaLook,assertUmaPending} from './shared-uma.mjs?v=20261204upd4';
+ umaEventReady,umaLook,assertUmaPending} from './shared-uma.mjs?v=20261204upd7';
 export const UNIVERSAL_V2_VERSION='ua-v2.0';
 
 function hasPrintedTrait(definition){
@@ -2163,7 +2163,9 @@ function noteHandOutsideColorDraw(pack,s,physical,owner,event){
   const cause=locateMoveCause(s,event.sourceUid,physical,event.from);
   if(cause.card?.faceDown===true)return;
  }
- draw(pack,s,owner,rule.draw,{reason:'own-effect',sourceUid:physical.uid});
+ // Earn the trigger now, but finish the source effect before drawing. In
+ // particular a whole-hand discard must not discard its own triggered draws.
+ s.effectQueue.push({op:'draw',owner,count:rule.draw,sourceUid:physical.uid});
 }
 function recordCompletedMove(pack,s,{physical,owner,controller=owner,from,to,reason,sourceUid=null,attachedToUid=null,wasFaceDown=false,deckPosition=null,revealed=false}){
  if(card(pack,physical).energyLineForbidden&&to==='energy'&&from!=='energy')

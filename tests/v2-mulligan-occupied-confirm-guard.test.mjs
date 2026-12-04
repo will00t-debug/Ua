@@ -44,3 +44,19 @@ test('actual occupied replacement still confirms and cancelled confirmation does
  assert.equal(confirmStep({...a,replaceUid:'0-other'},{front:[null,occupied],
   confirm:()=>{throw Error('should not confirm wrong UID');}}),'proceed');
 });
+
+test('STEP names and confirms the energy character before a full-line removal (Q64)',()=>{
+ const moving={uid:'0-4',cardId:'UPD-1-005'};
+ const displaced={uid:'0-5',cardId:'UPD-1-002'};
+ const action={type:'step',uid:moving.uid,slot:1,replaceUid:displaced.uid};
+ let confirmations=0;
+ const confirm=message=>{
+  confirmations++;
+  assert.match(message,/能源線/);
+  assert.match(message,/移除區/);
+  return false;
+ };
+ assert.equal(confirmStep(action,{front:[moving,null],energy:[null,displaced],confirm}),undefined);
+ assert.equal(confirmations,1);
+ assert.equal(confirmStep(action,{front:[moving,null],energy:[null,displaced],confirm:()=>true}),'proceed');
+});
