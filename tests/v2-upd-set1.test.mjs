@@ -1619,3 +1619,76 @@ for(const decline of [false,true])test('UPD-1-006 moving UPD-1-014 at attack end
  assert.equal(s.players[1].front[0].ready,decline);
  assert.equal(assertUniversalMatch(pack,s),true);
 });
+
+// FAQ Q757: a Raid from ENERGY onto FRONT is a move by the new Raid,
+// even though its physical card came from hand or LIFE.
+for(const rested of [0,1,2])test('UPD-1-014 paid Raid onto front earns REST when legal (enemy REST='+rested+')',()=>{
+ const counts=deckOf({'UPD-1-014':2,'UPD-1-011':4,'UPD-1-002':4});
+ let s=reach(counts,4114+rested);
+ const base=seat(s,0,'UPD-1-011','energy',0);
+ for(let i=1;i<=3;i++)seat(s,0,'UPD-1-002','energy',i);
+ const foes=[0,1,2].map(i=>seat(s,1,'UPD-1-002','front',i));
+ for(let i=0;i<rested;i++)foes[i].ready=false;
+ const top=hold(s,0,'UPD-1-014');
+ const beforeAp=s.players[0].apCards.filter(c=>c.ready).length;
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&a.line==='front'&&a.slot===0);
+ assert.equal(s.players[0].front[0].uid,top.uid);
+ assert.equal(s.players[0].front[0].stack[0].uid,base.uid);
+ assert.equal(s.players[0].energy[0],null);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,beforeAp-1);
+ if(rested<=1){
+  assert.equal(s.pending?.kind,'effect-rest-bp');
+  assert.equal(s.pending.sourceUid,top.uid);
+  s=act(s,a=>a.type==='chooseRestBp'&&a.uid===foes[2].uid);
+  assert.equal(s.players[1].front[2].ready,false);
+ }else{
+  assert.equal(s.pending,null);
+  assert.equal(s.players[1].front[2].ready,true);
+ }
+ assert.equal(s.effectQueue.length,0);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+for(const line of ['energy','front'])test('UPD-1-014 Raid staying in '+line+' does not earn a movement effect',()=>{
+ const counts=deckOf({'UPD-1-014':2,'UPD-1-011':4,'UPD-1-002':4});
+ let s=reach(counts,4120+(line==='front'?1:0));
+ const base=seat(s,0,'UPD-1-011',line,0);
+ for(let i=line==='energy'?1:0;i<4;i++)seat(s,0,'UPD-1-002','energy',i);
+ seat(s,1,'UPD-1-002','front',0);
+ const top=hold(s,0,'UPD-1-014');
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&a.line===line&&a.slot===0);
+ assert.equal(s.players[0][line][0].uid,top.uid);
+ assert.equal(s.players[1].front[0].ready,true);
+ assert.equal(s.pending,null);
+ assert.equal(s.effectQueue.length,0);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('UPD-1-014 LIFE Raid moving to front can REST another attacking-side character during the opponent turn',()=>{
+ const counts=deckOf({'UPD-1-014':2,'UPD-1-011':4,'UPD-1-002':4});
+ let s=reach(counts,4122);
+ const attacker=seat(s,0,'UPD-1-002','front',0);
+ const victim=seat(s,0,'UPD-1-002','front',1);
+ const base=seat(s,1,'UPD-1-011','energy',0);
+ for(let i=1;i<4;i++)seat(s,1,'UPD-1-002','energy',i);
+ const lifeCount=s.players[1].life.length;
+ const top=take(s,1,'UPD-1-014');
+ if(s.players[1].life.length===lifeCount)s.players[1].deck.push(s.players[1].life.shift());
+ s.players[1].life.unshift(top);
+ const beforeAp=s.players[1].apCards.filter(c=>c.ready).length;
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===attacker.uid,0);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null,1);
+ assert.equal(s.pending?.kind,'life-trigger');
+ assert.equal(s.pending.uid,top.uid);
+ s=act(s,a=>a.type==='chooseTrigger'&&a.mode==='raid'&&a.baseUid===base.uid&&a.line==='front'&&a.slot===0,1);
+ assert.equal(s.players[1].front[0].uid,top.uid);
+ assert.equal(s.active,0);
+ assert.equal(s.pending?.kind,'effect-rest-bp');
+ assert.equal(s.pending.player,1);
+ s=act(s,a=>a.type==='chooseRestBp'&&a.uid===victim.uid,1);
+ assert.equal(s.players[0].front[1].ready,false);
+ assert.equal(s.players[1].apCards.filter(c=>c.ready).length,beforeAp);
+ assert.equal(s.pending,null);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
