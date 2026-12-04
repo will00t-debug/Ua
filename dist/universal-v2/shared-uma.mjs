@@ -14,13 +14,16 @@ export const UMA_OPS=Object.freeze([
  'discardExactRecover','drawPlaceBuff','lifeTopIf','selfImpactNullUntilNext',
  'activeIfEnergyLine','swapOrMoveFront','bottomRevealEntry','payActiveDrawPlace',
  'raidWatch','mayDiscardSelfBottom','buffThenMaybeDraw','discardThenActive','mayShiftOwnOnRaided',
- 'lineChangeBuff','energyToFront','raidReward'
+ 'lineChangeBuff','energyToFront','raidReward',
+ 'handGapBattleKit','revealEnergyGrant','restDeployDistinct','opponentShiftOrSwap',
+ 'restDeployHand','reenterFrontPay','grantLowBlock','drawThenMayPayDump','buffOwnAll',
+ 'drawIfFrontAtLeast','suzukaMoveGrant'
 ]);
 const OPS=new Set(UMA_OPS);
 const MAINS=new Set([
  'restBuffIfHandAtLeast','frontPairBuff','restDiscardActiveBuff','moveSelfIfActive',
  'doubleAttackCost','energyManyToFront','perHandBuffMove','entryTurnBottomLook',
- 'restRetirePrintedGrant','restDiscardShift'
+ 'restRetirePrintedGrant','restDiscardShift','entryHandOutsideSniper'
 ]);
 
 function takeOk(take){
@@ -34,7 +37,10 @@ function takeOk(take){
   take.energyAtMost<0||take.energyAtMost>30))return false;
  if(take.energyAtLeast!==undefined&&(!Number.isInteger(take.energyAtLeast)||
   take.energyAtLeast<0||take.energyAtLeast>30))return false;
- const allowed=['max','publish','type','trait','trigger','color','energyAtMost','energyAtLeast'];
+ if(take.ap!==undefined&&take.ap!==1)return false;
+ if(take.place!==undefined&&take.place!=='rest')return false;
+ if(take.noRaid!==undefined&&take.noRaid!==true)return false;
+ const allowed=['max','publish','type','trait','trigger','color','energyAtMost','energyAtLeast','ap','place','noRaid'];
  return Object.keys(take).every(k=>allowed.includes(k));
 }
 
@@ -92,6 +98,35 @@ export function verifyUmaOp(e){
   throw Error('Invalid discard then active');
  if(e.op==='mayShiftOwnOnRaided'&&!keys(e,'op'))
   throw Error('Invalid raid-base line shift');
+ if(e.op==='handGapBattleKit'&&!keys(e,'op'))
+  throw Error('Invalid hand-gap battle kit');
+ if(e.op==='revealEnergyGrant'&&!(e.count===2&&keys(e,'op','count')))
+  throw Error('Invalid revealed-energy grant');
+ if(e.op==='restDeployDistinct'&&!(e.color==='blue'&&e.ap===1&&e.noRaid===true&&
+  e.maxField===7&&e.optional===true&&keys(e,'op','color','ap','noRaid','maxField','optional')))
+  throw Error('Invalid distinct rest entry');
+ if(e.op==='opponentShiftOrSwap'&&!(e.bp===3000&&e.optional===true&&text(e.onceName)&&
+  keys(e,'op','bp','optional','onceName')))
+  throw Error('Invalid opponent shift');
+ if(e.op==='restDeployHand'&&!(COLORS.includes(e.color)&&Number.isInteger(e.energyAtMost)&&
+  e.energyAtMost>=0&&e.energyAtMost<=30&&e.ap===1&&e.optional===true&&
+  keys(e,'op','color','energyAtMost','ap','optional')))
+  throw Error('Invalid rested hand entry');
+ if(e.op==='reenterFrontPay'&&!(e.color==='yellow'&&e.energy===3&&e.min===1&&e.max===2&&
+  e.cap===113&&text(e.onceName)&&keys(e,'op','color','energy','min','max','cap','onceName')))
+  throw Error('Invalid paid reentry');
+ if(e.op==='grantLowBlock'&&!(e.bp===3000&&e.optional===true&&keys(e,'op','bp','optional')))
+  throw Error('Invalid low-BP block grant');
+ if(e.op==='drawThenMayPayDump'&&!(e.draw===1&&e.discard===1&&e.pay===1&&e.laterDraw===4&&
+  keys(e,'op','draw','discard','pay','laterDraw')))
+  throw Error('Invalid paid hand dump');
+ if(e.op==='buffOwnAll'&&!(e.bp===1000&&keys(e,'op','bp')))
+  throw Error('Invalid field buff');
+ if(e.op==='drawIfFrontAtLeast'&&!(e.min===4&&e.count===1&&keys(e,'op','min','count')))
+  throw Error('Invalid front-count draw');
+ if(e.op==='suzukaMoveGrant'&&!(text(e.name)&&e.color==='green'&&e.energyAtMost===3&&
+  e.ap===1&&e.blockBp===4000&&keys(e,'op','name','color','energyAtMost','ap','blockBp')))
+  throw Error('Invalid active-or-raid entry');
  return true;
 }
 
@@ -164,6 +199,11 @@ export function umaMain(card,main){
    throw Error(card.id+' invalid rest discard shift');
   return true;
  }
+ if(main.op==='entryHandOutsideSniper'){
+  if(!(card.type==='character'&&main.oncePerTurn===true&&has('op','oncePerTurn')))
+   throw Error(card.id+' invalid entry sniper');
+  return true;
+ }
  return false;
 }
 
@@ -186,10 +226,30 @@ export function validateUmaCard(card){
  }
  if(card.previousRaidHandApCut!==undefined){
   const cut=card.previousRaidHandApCut;
-  if(card.type!=='event'||!text(cut?.name)||cut.amount!==1||cut.raidedAmount!==2||
-   Object.keys(cut).length!==3)
+  if(!['event','character'].includes(card.type)||!text(cut?.name)||cut.amount!==1||
+   cut.raidedAmount!==2||Object.keys(cut).length!==3)
    throw Error(card.id+' invalid previous raid AP cut');
  }
+ if(card.handBattleLock!==undefined&&(card.type!=='character'||card.handBattleLock?.max!==5||
+  Object.keys(card.handBattleLock).length!==1))
+  throw Error(card.id+' invalid hand battle lock');
+ if(card.zeroGenFrontAura!==undefined){
+  const aura=card.zeroGenFrontAura;
+  if(card.type!=='character'||aura?.color!=='green'||aura?.amount!==1||
+   Object.keys(aura).length!==2)
+   throw Error(card.id+' invalid zero-generation aura');
+ }
+ if(card.raidTurnImpact!==undefined&&(card.type!=='character'||card.raidTurnImpact!==1))
+  throw Error(card.id+' invalid raid-turn impact');
+ if(card.attackEndMassShift!==undefined&&(card.type!=='character'||
+  !text(card.attackEndMassShift?.onceName)||Object.keys(card.attackEndMassShift).length!==1))
+  throw Error(card.id+' invalid attack-end shift');
+ if(card.lineShiftRestOrDraw!==undefined&&(card.type!=='character'||
+  card.lineShiftRestOrDraw!==true))
+  throw Error(card.id+' invalid line-shift follow-up');
+ if(card.handOutsideFiresRetire!==undefined&&(card.type!=='character'||
+  card.handOutsideFiresRetire!==true))
+  throw Error(card.id+' invalid hand-outside retirement');
 }
 
 function live(api,pack,s,c){
@@ -206,7 +266,42 @@ function matches(api,pack,card,take){
  if(take.color&&d.color!==take.color)return false;
  if(Number.isInteger(take.energyAtMost)&&!(d.type==='character'&&d.energy<=take.energyAtMost))return false;
  if(Number.isInteger(take.energyAtLeast)&&!(d.type==='character'&&d.energy>=take.energyAtLeast))return false;
+ if(take.ap===1&&d.ap!==1)return false;
+ if(take.noRaid===true&&d.raidName)return false;
  return true;
+}
+function handOutsideCount(s,owner){
+ return (s.zoneMoveEvents||[]).filter(e=>e.turn===s.turn&&e.owner===owner&&
+  e.controller===owner&&e.from==='hand'&&e.to==='outside'&&e.reason==='own-effect').length;
+}
+function handGap(s,owner){
+ const mine=s.players[owner].hand.length,theirs=s.players[1-owner].hand.length;
+ return mine<=theirs-2||handOutsideCount(s,owner)>=2;
+}
+function fieldCharacters(api,pack,pl){
+ return api.field(pl).filter(c=>c.faceDown!==true&&api.card(pack,c).type==='character');
+}
+function emptySlots(pl){
+ const acts=[];
+ for(const line of ['front','energy'])pl[line].forEach((c,slot)=>{
+  if(!c)acts.push({type:'uma',mode:'emptySlot',line,slot});
+ });
+ return acts;
+}
+function fieldSlots(api,pl){
+ const acts=[];
+ for(const line of ['front','energy'])for(const dest of api.legalDestinations(pl,line))
+  acts.push({type:'uma',mode:'fieldSlot',line,slot:dest.slot,
+   ...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})});
+ return acts;
+}
+function onceUsed(s,owner,key){return (s.mainReadyOnceByName?.[owner]||[]).includes(key);}
+function markOnce(s,owner,key){
+ if(!s.mainReadyOnceByName[owner].includes(key))s.mainReadyOnceByName[owner].push(key);
+}
+function resumeLater(s,pending){
+ s.effectQueue.unshift({op:'resumeUma',owner:pending.player,sourceUid:pending.sourceUid,pending});
+ s.pending=null;
 }
 function remaining(q){return q.uids.filter(uid=>!q.taken.includes(uid)&&!q.ordered.includes(uid));}
 function characters(api,pack,pl,except=null){
@@ -262,6 +357,9 @@ function takeCard(api,pack,s,q,uid){
  const index=pl.deck.findIndex(c=>c.uid===uid);
  if(index<0)throw Error('Looked card left the deck');
  const take=q.takes[q.takeIndex];
+ if(take.place==='rest'){
+  q.mode='restSlot';q.deployUid=uid;return;
+ }
  const physical=api.moveOwnedLinear(pack,s,{owner:q.player,from:'deck',to:'hand',index,
   reason:'own-effect',sourceUid:q.sourceUid});
  if(take.publish)api.publishAdded(pack,s,q.player,physical);
@@ -269,13 +367,104 @@ function takeCard(api,pack,s,q,uid){
  q.takeIndex++;
  if(q.takeIndex>=q.takes.length)afterLook(api,pack,s,q);
 }
+function finishRestTake(api,pack,s,q){
+ q.taken.push(q.deployUid);
+ q.takeIndex++;
+ delete q.deployUid;
+ q.mode='take';
+ if(q.takeIndex>=q.takes.length)afterLook(api,pack,s,q);
+}
 
 export function umaEventReady(api,pack,s,owner,job){
- if(!job||job.op!=='retireOppFrontOneUnderBp'||job.optional!==false||job.must!==true)return null;
+ if(!job)return null;
+ if(job.op==='revealEnergyGrant')
+  return fieldCharacters(api,pack,s.players[owner]).length>0;
+ if(job.op!=='retireOppFrontOneUnderBp'||job.optional!==false||job.must!==true)return null;
  return s.players[1-owner].front.some(c=>c&&api.bp(pack,s,c)<=job.bp);
 }
 
+function applyHandGap(api,pack,s,job){
+ const owner=job.owner;
+ const self=api.location(s,owner,job.sourceUid)?.c;
+ if(!self||self.faceDown||!handGap(s,owner)||!Number.isInteger(self.fieldEntryStamp))return;
+ buff(self,1000,{untilTurn:s.turn});
+ self.impactGranted={turn:s.turn,stamp:self.fieldEntryStamp,amount:1};
+}
+function distinctCandidates(api,pack,pl,job,used){
+ return pl.hand.filter(c=>{
+  const d=api.card(pack,c);
+  return d.type==='character'&&d.color===job.color&&d.ap===job.ap&&
+   (job.noRaid!==true||!d.raidName)&&!used.includes(d.energy);
+ });
+}
+function openDistinct(api,pack,s,owner,sourceUid,job,used){
+ const pl=s.players[owner];
+ const room=fieldCharacters(api,pack,pl).length<job.maxField&&emptySlots(pl).length;
+ const choices=room?distinctCandidates(api,pack,pl,job,used).map(c=>c.uid):[];
+ if(!choices.length){
+  const wake=fieldCharacters(api,pack,pl).map(c=>c.uid);
+  if(wake.length)ask(s,{player:owner,sourceUid,op:'restDeployDistinct',mode:'wake',choices:wake});
+  return;
+ }
+ ask(s,{player:owner,sourceUid,op:'restDeployDistinct',mode:'distinct',choices,used:[...used],
+  color:job.color,ap:job.ap,noRaid:job.noRaid,maxField:job.maxField});
+}
+function suzukaCandidates(api,pack,pl,job){
+ return pl.outside.filter(c=>{
+  const d=api.card(pack,c);
+  return d.type==='character'&&d.color===job.color&&d.ap===job.ap&&d.energy<=job.energyAtMost&&
+   api.cardHasName(d,job.name,false);
+ });
+}
+function frontOnlyNamed(api,pack,pl,name){
+ return pl.front.filter(c=>c&&c.faceDown!==true&&api.card(pack,c).type==='character')
+  .every(c=>api.cardHasName(api.card(pack,c),name,false));
+}
+function openSuzukaGrant(api,pack,s,q){
+ const pl=s.players[q.player];
+ if(!frontOnlyNamed(api,pack,pl,q.name)){clear(api,pack,s);return;}
+ const choices=fieldCharacters(api,pack,pl).map(c=>c.uid);
+ if(!choices.length){clear(api,pack,s);return;}
+ ask(s,{player:q.player,sourceUid:q.sourceUid,op:q.op,mode:'block',choices,bp:q.blockBp,
+  max:1,picked:[]});
+}
+function openAttackShift(api,pack,s,owner,sourceUid,moved){
+ const pl=s.players[owner];
+ const choices=fieldCharacters(api,pack,pl).filter(c=>{
+  if(moved.includes(c.uid))return false;
+  if(pl.energy.some(x=>x?.uid===c.uid))return true;
+  return pl.front.some(x=>x?.uid===c.uid)&&api.card(pack,c).step===true&&
+   api.raidBoxTextLive(pack,c,'step');
+ }).map(c=>c.uid);
+ if(!choices.length)return false;
+ ask(s,{player:owner,sourceUid,op:'offerAttackEndShift',mode:'mass',choices,moved:[...moved]});
+ return true;
+}
+
 export function runUmaJob(api,pack,s,job){
+ if(job?.op==='resumeUma'){
+  if(job.pending?.mode==='reopenDistinct')
+   openDistinct(api,pack,s,job.owner,job.sourceUid,job.pending,job.pending.used||[]);
+  else if(job.pending?.mode==='afterSuzuka')openSuzukaGrant(api,pack,s,job.pending);
+  else if(job.pending?.mode==='done')s.pending=null;
+  else s.pending=job.pending;
+  return true;
+ }
+ if(job?.op==='dumpOwnHand'){
+  const pl=s.players[job.owner];
+  while(pl.hand.length)api.moveOwnedLinear(pack,s,{owner:job.owner,from:'hand',to:'outside',
+   index:0,reason:'own-effect',sourceUid:job.sourceUid});
+  return true;
+ }
+ if(job?.op==='offerAttackEndShift'){
+  const key=job.onceName+'|attackEnd';
+  const self=api.location(s,job.owner,job.sourceUid)?.c;
+  const onFront=s.players[job.owner].front.some(c=>c?.uid===job.sourceUid);
+  if(!self||!onFront||onceUsed(s,job.owner,key))return true;
+  markOnce(s,job.owner,key);
+  openAttackShift(api,pack,s,job.owner,job.sourceUid,[]);
+  return true;
+ }
  if(!OPS.has(job?.op))return false;
  const owner=job.owner,pl=s.players[owner];
  if(job.op==='lookFiltered'){openLook(api,pack,s,job);return true;}
@@ -403,6 +592,71 @@ export function runUmaJob(api,pack,s,job){
   if(target)buff(target,job.bp,{untilTurn:s.turn});
   return true;
  }
+ if(job.op==='handGapBattleKit'){applyHandGap(api,pack,s,job);return true;}
+ if(job.op==='buffOwnAll'){
+  for(const c of fieldCharacters(api,pack,pl))buff(c,job.bp,{untilTurn:s.turn});
+  return true;
+ }
+ if(job.op==='drawIfFrontAtLeast'){
+  const fronts=pl.front.filter(c=>c&&c.faceDown!==true&&api.card(pack,c).type==='character').length;
+  if(fronts>=job.min)api.draw(pack,s,owner,job.count);
+  return true;
+ }
+ if(job.op==='grantLowBlock'){
+  const choices=fieldCharacters(api,pack,pl).map(c=>c.uid);
+  if(choices.length)ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'low',choices,bp:job.bp});
+  return true;
+ }
+ if(job.op==='restDeployHand'){
+  const choices=pl.hand.filter(c=>{
+   const d=api.card(pack,c);
+   return d.type==='character'&&d.color===job.color&&d.ap===job.ap&&d.energy<=job.energyAtMost;
+  }).map(c=>c.uid);
+  if(choices.length)ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'deployHand',choices});
+  return true;
+ }
+ if(job.op==='restDeployDistinct'){openDistinct(api,pack,s,owner,job.sourceUid,job,[]);return true;}
+ if(job.op==='drawThenMayPayDump'){
+  api.draw(pack,s,owner,job.draw);
+  if(pl.hand.length)ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'discard',
+   need:job.discard,then:'payDump',pay:job.pay,laterDraw:job.laterDraw});
+  else if(pl.apCards.some(c=>c.ready))ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,
+   mode:'payDump',pay:job.pay,laterDraw:job.laterDraw});
+  return true;
+ }
+ if(job.op==='reenterFrontPay'){
+  const source=pl.outside.find(c=>c.uid===job.sourceUid)||pl.removed.find(c=>c.uid===job.sourceUid);
+  if(!s.umaHandRetire)s.umaHandRetire=[{},{}];
+  const used=s.umaHandRetire[owner][job.onceName]||0;
+  if(!source||used>=job.cap||api.generatedColor(pack,s,owner,job.color)<job.energy||
+   pl.hand.length<job.min)return true;
+  s.umaHandRetire[owner][job.onceName]=used+1;
+  ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'reenterPay',min:job.min,max:job.max});
+  return true;
+ }
+ if(job.op==='revealEnergyGrant'){
+  const choices=fieldCharacters(api,pack,pl).map(c=>c.uid);
+  if(!choices.length)return true;
+  ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'revealPick',choices,count:job.count});
+  return true;
+ }
+ if(job.op==='opponentShiftOrSwap'){
+  const key=job.onceName+'|shift';
+  if(onceUsed(s,owner,key))return true;
+  const choices=s.players[1-owner].front.filter(c=>c&&c.faceDown!==true&&
+   api.card(pack,c).type==='character'&&api.bp(pack,s,c)<=job.bp).map(c=>c.uid);
+  if(!choices.length)return true;
+  markOnce(s,owner,key);
+  ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'shiftPick',choices,bp:job.bp});
+  return true;
+ }
+ if(job.op==='suzukaMoveGrant'){
+  const choices=pl.front.filter(c=>c&&c.faceDown!==true&&api.card(pack,c).type==='character')
+   .map(c=>c.uid);
+  ask(s,{player:owner,sourceUid:job.sourceUid,op:job.op,mode:'shiftFront',choices,
+   name:job.name,color:job.color,energyAtMost:job.energyAtMost,ap:job.ap,blockBp:job.blockBp});
+  return true;
+ }
  return false;
 }
 
@@ -483,6 +737,59 @@ export function legalUmaPending(api,pack,s){
   return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'recover',uid}))];
  if(q.mode==='bottomOne')
   return q.choices.map(uid=>({type:'uma',mode:'bottom',uid}));
+ if(q.mode==='restSlot'||q.mode==='massSlot'){
+  const ownerPl=s.players[q.player];
+  if(q.mode==='restSlot')return fieldSlots(api,ownerPl);
+  const from=ownerPl.front.some(c=>c?.uid===q.moveUid)?'front':'energy';
+  const line=from==='front'?'energy':'front';
+  return api.legalDestinations(ownerPl,line).map(dest=>({type:'uma',mode:'fieldSlot',line,
+   slot:dest.slot,...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})}));
+ }
+ if(q.mode==='distinct')
+  return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'deployPick',uid}))];
+ if(q.mode==='distinctSlot')return emptySlots(s.players[q.player]);
+ if(q.mode==='deploySlot'||q.mode==='activeSlot')return fieldSlots(api,s.players[q.player]);
+ if(q.mode==='wake')return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'wake',uid}))];
+ if(q.mode==='low')return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'low',uid}))];
+ if(q.mode==='shiftPick')return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'shiftPick',uid}))];
+ if(q.mode==='revealPick')return q.choices.map(uid=>({type:'uma',mode:'revealPick',uid}));
+ if(q.mode==='revealOrder')return q.uids.filter(uid=>!q.ordered.includes(uid))
+  .map(uid=>({type:'uma',mode:'toBottom',uid}));
+ if(q.mode==='deployHand')return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'deployPick',uid}))];
+ if(q.mode==='payDump')return [{type:'uma',mode:'skip'},{type:'uma',mode:'payDump'}];
+ if(q.mode==='reenterPay')return [{type:'uma',mode:'skip'},{type:'uma',mode:'payOne'},
+  ...(s.players[q.player].hand.length>=q.max?[{type:'uma',mode:'payTwo'}]:[])];
+ if(q.mode==='reenterDiscard')return s.players[q.player].hand.map(c=>({type:'uma',mode:'discard',uid:c.uid}));
+ if(q.mode==='reenterSlot')return api.legalDestinations(s.players[q.player],'front').map(dest=>
+  ({type:'uma',mode:'fieldSlot',line:'front',slot:dest.slot,
+   ...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})}));
+ if(q.mode==='shiftSlot')return api.legalDestinations(s.players[q.player],'energy').map(dest=>
+  ({type:'uma',mode:'fieldSlot',line:'energy',slot:dest.slot,
+   ...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})}));
+ if(q.mode==='opponent'){
+  const foe=s.players[q.player];
+  const target=foe.front.find(c=>c?.uid===q.targetUid);
+  const targetBp=target?api.bp(pack,s,target):-1;
+  const swaps=foe.energy.filter(c=>c&&c.faceDown!==true&&api.card(pack,c).type==='character'&&
+   api.bp(pack,s,c)>targetBp).map(c=>({type:'uma',mode:'oppSwap',uid:c.uid}));
+  const moves=api.legalDestinations(foe,'energy').map(dest=>({type:'uma',mode:'oppMove',
+   line:'energy',slot:dest.slot,...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})}));
+  return [...moves,...swaps];
+ }
+ if(q.mode==='mass')
+  return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'massPick',uid}))];
+ if(q.mode==='shiftFront')
+  return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'shiftPick',uid}))];
+ if(q.mode==='suzuka')
+  return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'suzukaPick',uid}))];
+ if(q.mode==='suzukaWay'){
+  const acts=[];
+  if(q.canActive)acts.push({type:'uma',mode:'plainEnter'});
+  if(q.canRaid)acts.push({type:'uma',mode:'raidEnter'});
+  return acts.length?acts:[{type:'uma',mode:'skip'}];
+ }
+ if(q.mode==='raidBase')return q.bases.map(base=>({type:'uma',mode:'raidBase',uid:base.uid,
+  line:base.line,slot:base.slot}));
  if(q.mode==='perHandSlot'){
   const pl=s.players[q.player];
   const acts=[];
@@ -537,6 +844,11 @@ export function resolveUmaPending(api,pack,s,action){
   discardOne(api,pack,s,q,action.uid);
   q.need--;
   if(q.need<=0||!pl.hand.length){
+   if(q.then==='payDump'){q.mode='payDump';return true;}
+   if(q.then==='armDump'){
+    s.umaDumpHand={owner:q.player,turn:s.turn,sourceUid:q.sourceUid};
+    clear(api,pack,s);return true;
+   }
    if(q.then)finishPaid(api,pack,s,q);
    else clear(api,pack,s);
   }
@@ -778,9 +1090,304 @@ export function resolveUmaPending(api,pack,s,action){
   else throw Error('Illegal battle grant');
   clear(api,pack,s);return true;
  }
+ if(q.mode==='restSlot')return resolveRestSlot(api,pack,s,q,action);
+ if(q.mode==='distinct'||q.mode==='distinctSlot')return resolveDistinct(api,pack,s,q,action);
+ if(q.mode==='wake')return resolveWake(api,pack,s,q,action);
+ if(q.mode==='low')return resolveLow(api,pack,s,q,action);
+ if(q.mode==='deployHand'||q.mode==='deploySlot')return resolveDeployHand(api,pack,s,q,action);
+ if(q.mode==='payDump')return resolvePayDump(api,pack,s,q,action);
+ if(q.mode==='reenterPay'||q.mode==='reenterDiscard'||q.mode==='reenterSlot')
+  return resolveReenter(api,pack,s,q,action);
+ if(q.mode==='revealPick'||q.mode==='revealOrder')
+  return resolveReveal(api,pack,s,q,action);
+ if(q.mode==='shiftPick')return resolveShiftPick(api,pack,s,q,action);
+ if(q.mode==='opponent')return resolveOpponent(api,pack,s,q,action);
+ if(q.mode==='mass'||q.mode==='massSlot')return resolveMass(api,pack,s,q,action);
+ if(q.mode==='shiftFront'||q.mode==='shiftSlot')return resolveShiftFront(api,pack,s,q,action);
+ if(q.mode==='suzuka'||q.mode==='suzukaWay'||q.mode==='raidBase'||q.mode==='activeSlot')
+  return resolveSuzuka(api,pack,s,q,action);
  return false;
 }
 
+function placeOnLine(api,pack,s,owner,fromLine,fromSlot,line,slot,replaceUid,sourceUid){
+ const pl=s.players[owner];
+ if(replaceUid){
+  const occupied=pl[line][slot];
+  if(!occupied||occupied.uid!==replaceUid)throw Error('Full line needs the removed card');
+  api.removeOwnToRemoved(pack,s,owner,line,slot,sourceUid);
+ }
+ api.moveBetweenLines(pack,s,owner,fromLine,fromSlot,line,slot,sourceUid);
+}
+function enterRested(api,pack,s,q,{from,uid,line,slot,replaceUid,next}){
+ resumeLater(s,next);
+ api.effectEnter(pack,s,{owner:q.player,from,uid,line,slot,
+  replaceUid,ready:false,sourceUid:q.sourceUid});
+}
+function resolveRestSlot(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ const index=pl.deck.findIndex(c=>c.uid===q.deployUid);
+ if(index<0||action.mode!=='fieldSlot'||!['front','energy'].includes(action.line))
+  throw Error('Rest entry lost its card');
+ const occupied=pl[action.line][action.slot];
+ if(occupied&&action.replaceUid!==occupied.uid)throw Error('Full line needs the removed card');
+ if(!occupied&&action.replaceUid)throw Error('Empty cell has no replacement');
+ const next={...q,mode:'take'};
+ next.taken=[...q.taken,q.deployUid];
+ next.takeIndex=q.takeIndex+1;
+ delete next.deployUid;
+ if(next.takeIndex>=next.takes.length){
+  const left=next.uids.filter(uid=>!next.taken.includes(uid)&&!next.ordered.includes(uid));
+  next.mode=left.length?'order':'done';
+ }
+ enterRested(api,pack,s,q,{from:'deck',uid:q.deployUid,line:action.line,slot:action.slot,
+  replaceUid:occupied?occupied.uid:undefined,next});
+ if(next.mode==='order'&&!s.pending)ask(s,next);
+ else if(next.mode==='take'&&!s.pending)afterLook(api,pack,s,{...next,mode:'take'});
+ return true;
+}
+function resolveDistinct(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ if(q.mode==='distinctSlot'){
+  if(action.mode!=='emptySlot'||pl[action.line]?.[action.slot])
+   throw Error('Distinct entry needs an empty cell');
+  const next={player:q.player,sourceUid:q.sourceUid,op:q.op,mode:'reopenDistinct',
+   color:q.color,ap:q.ap,noRaid:q.noRaid,maxField:q.maxField,used:[...q.used,q.energy]};
+  enterRested(api,pack,s,q,{from:'hand',uid:q.deployUid,line:action.line,slot:action.slot,next});
+  return true;
+ }
+ if(action.mode==='skip'){
+  openDistinct(api,pack,s,q.player,q.sourceUid,{...q,maxField:0},q.used);
+  return true;
+ }
+ const card=pl.hand.find(c=>c.uid===action.uid);
+ const printed=card&&api.card(pack,card);
+ if(action.mode!=='deployPick'||!card||!q.choices.includes(action.uid)||q.used.includes(printed.energy))
+  throw Error('Illegal distinct entry');
+ q.mode='distinctSlot';q.deployUid=action.uid;q.energy=printed.energy;
+ return true;
+}
+function resolveWake(api,pack,s,q,action){
+ if(action.mode==='skip'){clear(api,pack,s);return true;}
+ const target=api.field(s.players[q.player]).find(c=>c.uid===action.uid);
+ if(action.mode!=='wake'||!target||!q.choices.includes(action.uid))throw Error('Illegal active');
+ api.attemptFieldActive(s,q.player,target);
+ clear(api,pack,s);return true;
+}
+function resolveLow(api,pack,s,q,action){
+ if(action.mode==='skip'){clear(api,pack,s);return true;}
+ const target=api.field(s.players[q.player]).find(c=>c.uid===action.uid);
+ if(action.mode!=='low'||!target||!Number.isInteger(target.fieldEntryStamp))
+  throw Error('Illegal low-BP grant');
+ target.lowBpUnblockable={turn:s.turn,stamp:target.fieldEntryStamp,bp:q.bp};
+ s.mainAbilityUsedUids.push(q.sourceUid+'|umaLow|'+target.uid);
+ clear(api,pack,s);return true;
+}
+function resolveDeployHand(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ if(q.mode==='deploySlot'){
+  if(action.mode!=='fieldSlot'||!['front','energy'].includes(action.line))
+   throw Error('Illegal rested hand entry');
+  const occupied=pl[action.line][action.slot];
+  if(occupied&&action.replaceUid!==occupied.uid)throw Error('Full line needs the removed card');
+  s.pending=null;
+  api.effectEnter(pack,s,{owner:q.player,from:'hand',uid:q.deployUid,line:action.line,
+   slot:action.slot,replaceUid:occupied?occupied.uid:undefined,ready:false,sourceUid:q.sourceUid});
+  if(!s.pending)clear(api,pack,s);
+  return true;
+ }
+ if(action.mode==='skip'){clear(api,pack,s);return true;}
+ if(action.mode!=='deployPick'||!pl.hand.some(c=>c.uid===action.uid)||!q.choices.includes(action.uid))
+  throw Error('Illegal rested hand entry');
+ q.mode='deploySlot';q.deployUid=action.uid;return true;
+}
+function resolvePayDump(api,pack,s,q,action){
+ if(action.mode==='skip'){clear(api,pack,s);return true;}
+ const pl=s.players[q.player];
+ if(action.mode!=='payDump'||!pl.apCards.some(c=>c.ready))throw Error('AP payment is not legal');
+ pay(api,pack,s,q.player,pl,{uid:q.sourceUid});
+ api.draw(pack,s,q.player,q.laterDraw);
+ if(pl.hand.length){q.mode='discard';q.need=1;q.then='armDump';return true;}
+ s.umaDumpHand={owner:q.player,turn:s.turn,sourceUid:q.sourceUid};
+ clear(api,pack,s);return true;
+}
+function resolveReenter(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ if(q.mode==='reenterPay'){
+  if(action.mode==='skip'){clear(api,pack,s);return true;}
+  const count=action.mode==='payOne'?1:action.mode==='payTwo'?2:0;
+  if(!count||pl.hand.length<count)throw Error('Illegal reentry payment');
+  q.mode='reenterDiscard';q.need=count;q.paid=[];q.ready=count===2;return true;
+ }
+ if(q.mode==='reenterDiscard'){
+  if(action.mode!=='discard')throw Error('Illegal reentry discard');
+  discardOne(api,pack,s,q,action.uid);
+  q.paid.push(action.uid);q.need--;
+  if(q.need>0&&pl.hand.length)return true;
+  q.mode='reenterSlot';return true;
+ }
+ if(action.mode!=='fieldSlot'||action.line!=='front')throw Error('Reentry is the front line');
+ const occupied=pl.front[action.slot];
+ if(occupied&&action.replaceUid!==occupied.uid)throw Error('Full line needs the removed card');
+ resumeLater(s,{...q,mode:'done'});
+ api.effectEnter(pack,s,{owner:q.player,from:pl.outside.some(c=>c.uid===q.sourceUid)?'outside':'removed',
+  uid:q.sourceUid,line:'front',slot:action.slot,replaceUid:occupied?occupied.uid:undefined,
+  ready:q.ready===true,sourceUid:q.sourceUid});
+ if(s.pending?.mode==='done')clear(api,pack,s);
+ return true;
+}
+function resolveReveal(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ if(q.mode==='revealPick'){
+  if(action.mode!=='revealPick'||!q.choices.includes(action.uid))throw Error('Illegal energy grant');
+  const n=Math.min(q.count,pl.deck.length);
+  const uids=pl.deck.slice(0,n).map(c=>c.uid);
+  if(uids.length)api.publishWindow(pack,s,q.player,pl.deck.slice(0,n));
+  q.targetUid=action.uid;q.uids=uids;q.ordered=[];
+  if(!uids.length){applyReveal(api,pack,s,q);return true;}
+  q.mode='revealOrder';return true;
+ }
+ const index=pl.deck.findIndex(c=>c.uid===action.uid);
+ if(action.mode!=='toBottom'||index<0||q.ordered.includes(action.uid)||!q.uids.includes(action.uid))
+  throw Error('Illegal revealed order');
+ const [physical]=pl.deck.splice(index,1);
+ pl.deck.push(physical);
+ q.ordered.push(action.uid);
+ if(q.ordered.length>=q.uids.length)applyReveal(api,pack,s,q);
+ return true;
+}
+function applyReveal(api,pack,s,q){
+ const pl=s.players[q.player];
+ const target=api.location(s,q.player,q.targetUid)?.c;
+ const revealed=q.uids.map(uid=>{
+  const card=pl.deck.find(c=>c.uid===uid)||null;
+  return card&&api.card(pack,card);
+ }).filter(Boolean);
+ const sum=revealed.reduce((n,d)=>n+(Number.isInteger(d.energy)?d.energy:0),0);
+ if(target&&Number.isInteger(target.fieldEntryStamp)&&sum>=4){
+  target.impactGranted={amount:2,sourceUid:q.sourceUid,stamp:target.fieldEntryStamp,turn:s.turn};
+  target.attackDrawUpTo={turn:s.turn,stamp:target.fieldEntryStamp,count:sum>=9?2:1,used:false};
+  if(sum>=9)target.attackDamageGranted={turn:s.turn,stamp:target.fieldEntryStamp,amount:2};
+ }
+ if(target&&sum>=10){
+  const loc=api.location(s,q.player,target.uid);
+  s.pending=null;
+  if(loc)api.retire(pack,s,q.player,loc.line,loc.slot,{by:'effect',controller:q.player,sourceUid:q.sourceUid});
+  if(!s.pending)clear(api,pack,s);
+  return;
+ }
+ clear(api,pack,s);
+}
+function resolveShiftPick(api,pack,s,q,action){
+ if(action.mode==='skip'){clear(api,pack,s);return true;}
+ const foe=s.players[1-q.player];
+ if(action.mode!=='shiftPick'||!foe.front.some(c=>c?.uid===action.uid)||!q.choices.includes(action.uid))
+  throw Error('Illegal shift target');
+ s.pending={kind:'effect-uma',player:1-q.player,sourceUid:q.sourceUid,op:q.op,mode:'opponent',
+  targetUid:action.uid,forOpponent:true};
+ return true;
+}
+function resolveOpponent(api,pack,s,q,action){
+ const foe=s.players[q.player];
+ const from=foe.front.findIndex(c=>c?.uid===q.targetUid);
+ if(from<0)throw Error('Chosen character left the front');
+ if(action.mode==='oppSwap'){
+  const slot=foe.energy.findIndex(c=>c?.uid===action.uid);
+  const energy=slot>=0?foe.energy[slot]:null;
+  const front=foe.front[from];
+  if(!energy||api.bp(pack,s,energy)<=api.bp(pack,s,front))throw Error('Swap needs higher BP');
+  foe.front[from]=energy;foe.energy[slot]=front;
+  const sourceOwner=Number(String(q.sourceUid).split('-')[0]);
+  api.recordMove(pack,s,{physical:energy,owner:q.player,controller:sourceOwner,from:'energy',
+   to:'front',reason:'opponent-effect',sourceUid:q.sourceUid});
+  api.recordMove(pack,s,{physical:front,owner:q.player,controller:sourceOwner,from:'front',
+   to:'energy',reason:'opponent-effect',sourceUid:q.sourceUid});
+  clear(api,pack,s);return true;
+ }
+ if(action.mode!=='oppMove'||action.line!=='energy')throw Error('Illegal opponent move');
+ placeOnLine(api,pack,s,q.player,'front',from,'energy',action.slot,action.replaceUid,q.sourceUid);
+ clear(api,pack,s);return true;
+}
+function resolveMass(api,pack,s,q,action){
+ if(q.mode==='mass'){
+  if(action.mode==='skip'){clear(api,pack,s);return true;}
+  const pl=s.players[q.player];
+  if(action.mode!=='massPick'||!q.choices.includes(action.uid)||
+   !fieldCharacters(api,pack,pl).some(c=>c.uid===action.uid))
+   throw Error('Illegal line shift');
+  q.mode='massSlot';q.moveUid=action.uid;return true;
+ }
+ const pl=s.players[q.player];
+ const fromLine=pl.front.some(c=>c?.uid===q.moveUid)?'front':'energy';
+ const fromSlot=pl[fromLine].findIndex(c=>c?.uid===q.moveUid);
+ const line=fromLine==='front'?'energy':'front';
+ if(fromSlot<0||action.mode!=='fieldSlot'||action.line!==line)throw Error('Illegal line shift');
+ placeOnLine(api,pack,s,q.player,fromLine,fromSlot,line,action.slot,action.replaceUid,q.sourceUid);
+ const moved=[...q.moved,q.moveUid];
+ if(!openAttackShift(api,pack,s,q.player,q.sourceUid,moved))clear(api,pack,s);
+ return true;
+}
+function resolveShiftFront(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ if(q.mode==='shiftFront'){
+  if(action.mode==='skip'){openSuzukaPick(api,pack,s,q);return true;}
+  if(action.mode!=='shiftPick'||!pl.front.some(c=>c?.uid===action.uid))throw Error('Illegal front shift');
+  q.mode='shiftSlot';q.moveUid=action.uid;return true;
+ }
+ const from=pl.front.findIndex(c=>c?.uid===q.moveUid);
+ if(from<0||action.mode!=='fieldSlot'||action.line!=='energy')throw Error('Illegal energy shift');
+ placeOnLine(api,pack,s,q.player,'front',from,'energy',action.slot,action.replaceUid,q.sourceUid);
+ openSuzukaPick(api,pack,s,q);return true;
+}
+function openSuzukaPick(api,pack,s,q){
+ const choices=suzukaCandidates(api,pack,s.players[q.player],q).map(c=>c.uid);
+ if(!choices.length){openSuzukaGrant(api,pack,s,q);return;}
+ ask(s,{...q,mode:'suzuka',choices});
+}
+function resolveSuzuka(api,pack,s,q,action){
+ const pl=s.players[q.player];
+ if(q.mode==='suzuka'){
+  if(action.mode==='skip'){openSuzukaGrant(api,pack,s,q);return true;}
+  const card=pl.outside.find(c=>c.uid===action.uid);
+  const printed=card&&api.card(pack,card);
+  if(action.mode!=='suzukaPick'||!card||!q.choices.includes(action.uid))throw Error('Illegal outside entry');
+  const bases=[...pl.front,...pl.energy].filter(c=>c&&api.validRaidBase(pack,s,q.player,c,printed))
+   .map(c=>{
+    const line=pl.front.some(x=>x?.uid===c.uid)?'front':'energy';
+    return {uid:c.uid,line,slot:pl[line].findIndex(x=>x?.uid===c.uid)};
+   });
+  q.mode='suzukaWay';q.deployUid=action.uid;q.canActive=fieldSlots(api,pl).length>0;
+  q.canRaid=!!printed.raidName&&bases.length>0;q.bases=bases;
+  if(!q.canActive&&!q.canRaid){openSuzukaGrant(api,pack,s,q);return true;}
+  return true;
+ }
+ if(q.mode==='suzukaWay'){
+  if(action.mode==='plainEnter'&&q.canActive){q.mode='activeSlot';return true;}
+  if(action.mode==='raidEnter'&&q.canRaid){q.mode='raidBase';return true;}
+  throw Error('Illegal entry mode');
+ }
+ if(q.mode==='activeSlot'){
+  if(action.mode!=='fieldSlot'||!['front','energy'].includes(action.line))
+   throw Error('Illegal active entry');
+  const occupied=pl[action.line][action.slot];
+  if(occupied&&action.replaceUid!==occupied.uid)throw Error('Full line needs the removed card');
+  resumeLater(s,{...q,mode:'afterSuzuka'});
+  api.effectEnter(pack,s,{owner:q.player,from:'outside',uid:q.deployUid,line:action.line,
+   slot:action.slot,replaceUid:occupied?occupied.uid:undefined,ready:true,sourceUid:q.sourceUid});
+  if(s.pending?.mode==='afterSuzuka')openSuzukaGrant(api,pack,s,q);
+  return true;
+ }
+ if(action.mode!=='raidBase')throw Error('Illegal raid base');
+ const base=q.bases.find(item=>item.uid===action.uid&&item.line===action.line&&item.slot===action.slot);
+ const index=pl.outside.findIndex(c=>c.uid===q.deployUid);
+ if(!base||index<0)throw Error('Raid base left');
+ const physical=pl.outside[index];
+ resumeLater(s,{...q,mode:'afterSuzuka'});
+ pl.outside.splice(index,1);
+ api.performRaid(pack,s,q.player,physical,base.uid,base.line,base.slot,null,
+  {entryReady:true,entryCause:'outsideEffectRaid',entryFrom:'outside',effectSourceUid:q.sourceUid});
+ if(s.pending?.mode==='afterSuzuka')openSuzukaGrant(api,pack,s,q);
+ return true;
+}
 function grantDouble(s,q){
  const pl=s.players[q.player];
  const self=[...pl.front,...pl.energy].find(c=>c?.uid===q.sourceUid);
@@ -834,6 +1441,8 @@ export function legalUmaActivations(api,pack,s,player){
    out.push({type:'activate',uid:c.uid,mode:'main'});
   if(ability.op==='restDiscardShift'&&c.ready&&pl.hand.length>=1&&
    api.field(pl).some(x=>canShift(api,pack,pl,x)))
+   out.push({type:'activate',uid:c.uid,mode:'main'});
+  if(ability.op==='entryHandOutsideSniper'&&c.entryTurn===s.turn&&handOutsideCount(s,player)>=2)
    out.push({type:'activate',uid:c.uid,mode:'main'});
  }
  return out;
@@ -922,6 +1531,12 @@ export function activateUma(api,pack,s,action){
   ask(s,{player:p,sourceUid:selected.uid,op:ability.op,mode:'discard',need:1,then:'shiftAny'});
   return true;
  }
+ if(ability.op==='entryHandOutsideSniper'){
+  if(selected.entryTurn!==s.turn||handOutsideCount(s,p)<2||!Number.isInteger(selected.fieldEntryStamp))
+   throw Error('Entry sniper is not legal');
+  selected.sniperGranted={turn:s.turn,stamp:selected.fieldEntryStamp};
+  return true;
+ }
  return true;
 }
 
@@ -969,6 +1584,7 @@ function finishPaid(api,pack,s,q){
 
 export function umaLook(q){
  if(q?.kind==='effect-uma'&&q.op==='lookFiltered'&&Array.isArray(q.uids))return q.uids;
+ if(q?.kind==='effect-uma'&&q.op==='revealEnergyGrant'&&Array.isArray(q.uids))return q.uids;
  if(q?.kind==='effect-uma'&&q.op==='bottomRevealEntry')return [q.uid];
  return null;
 }
@@ -976,6 +1592,21 @@ export function umaLook(q){
 export function assertUmaPending(api,pack,s){
  const q=s.pending;
  if(q?.kind!=='effect-uma')return;
+ if(q.op==='opponentShiftOrSwap'&&q.forOpponent===true){
+  const sourceOwner=Number(String(q.sourceUid).split('-')[0]);
+  if(q.player!==1-sourceOwner)throw Error('Forged Uma choice');
+  const source=api.field(s.players[sourceOwner]).find(c=>c?.uid===q.sourceUid);
+  if(!(source&&(api.card(pack,source).effects?.onAttack||[]).some(e=>e.op==='opponentShiftOrSwap')))
+   throw Error('Forged Uma choice');
+  return;
+ }
+ if(q.op==='offerAttackEndShift'){
+  if(typeof q.sourceUid!=='string'||!q.sourceUid.startsWith(q.player+'-'))
+   throw Error('Forged Uma choice');
+  const source=api.field(s.players[q.player]).find(c=>c?.uid===q.sourceUid);
+  if(!source||!api.card(pack,source).attackEndMassShift)throw Error('Forged Uma choice');
+  return;
+ }
  if(typeof q.player!=='number'||typeof q.sourceUid!=='string'||!q.sourceUid.startsWith(q.player+'-'))
   throw Error('Forged Uma choice');
  const pl=s.players[q.player];
@@ -988,6 +1619,7 @@ export function assertUmaPending(api,pack,s){
   (printed.effects?.onAttack||[]).some(e=>e.op===q.op)||
   (printed.effects?.onRetire||[]).some(e=>e.op===q.op)||
   (printed.effects?.onRaided||[]).some(e=>e.op===q.op)||
+  (printed.effects?.onBlock||[]).some(e=>e.op===q.op)||
   printed.mainAbility?.op===q.op||
   (q.op==='lookFiltered'&&(printed.effects?.onPlay||[]).concat(printed.effects?.onRetire||[])
    .some(e=>e.op==='ifLiveThen'&&(e.then||[]).some(t=>t.op==='lookFiltered'))));

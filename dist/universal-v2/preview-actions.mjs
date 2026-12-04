@@ -2,7 +2,7 @@ import {cardHasName} from './field-conditions.mjs?v=20261204upd2';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 // Presentation-only adapters for the isolated V2 preview.
 import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd2';
-import {describeActivation} from './activation-labels.mjs?v=20261201gim2c';
+import {describeActivation} from './activation-labels.mjs?v=20261204upd4';
 // NEVER generate or accept an action outside legalUniversalActions().
 export const V2_PHASE_LABELS=Object.freeze({
  start:'開始／額外抽牌',move:'移動階段',main:'主要階段',attack:'攻擊階段'
@@ -1172,6 +1172,29 @@ function umaChoiceLabel(action,{state}={}){
  if(action.mode==='impact')return '給予這張角色本回合衝擊：'+named();
  if(action.mode==='damage')return '給予這張角色本回合傷害：'+named();
  if(action.mode==='recover')return '將這張場外卡加入手牌：'+named();
+ if(action.mode==='payDump')return '支付 1 點 AP，抽 4 張並在主要階段結束時放掉全部手牌';
+ if(action.mode==='payOne')return '放 1 張手牌到場外，以休息狀態回到前線';
+ if(action.mode==='payTwo')return '放 2 張手牌到場外，以活動狀態回到前線';
+ if(action.mode==='deployPick')return '以休息狀態登場：'+named();
+ if(action.mode==='emptySlot')return '放到空位：'+line+' '+(action.slot+1);
+ if(action.mode==='fieldSlot'){
+  const occupied=typeof action.replaceUid==='string';
+  return (occupied?'移走原位置的卡，':'')+'放到'+line+' '+(action.slot+1);
+ }
+ if(action.mode==='wake')return '活動這張角色：'+named();
+ if(action.mode==='low')return '本回合不被 BP 3000 以下的角色阻擋：'+named();
+ if(action.mode==='shiftPick')return '選擇這張對手前線角色：'+named();
+ if(action.mode==='revealPick')return '選擇要公開牌庫並給予效果的角色：'+named();
+ if(action.mode==='oppMove'){
+  const occupied=typeof action.replaceUid==='string';
+  return (occupied?'移走原位置的卡，':'')+'把被選的角色移到能源線 '+(action.slot+1);
+ }
+ if(action.mode==='oppSwap')return '與這張較高 BP 的能源線角色交換位置：'+named();
+ if(action.mode==='massPick')return '將這張角色移到另一條線：'+named();
+ if(action.mode==='suzukaPick')return '選擇場外的無聲鈴鹿：'+named();
+ if(action.mode==='plainEnter')return '普通進場';
+ if(action.mode==='raidEnter')return '突襲進場';
+ if(action.mode==='raidBase')return '突襲到這張底板上：'+named();
  return '選擇這個賽馬娘效果';
 }
 export function uiActionLabel(action,{pack,state}={}){

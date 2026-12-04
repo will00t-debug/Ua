@@ -1,6 +1,6 @@
 // Uma Musume lands through the shared V2 pack. The catalog stays unverified.
 // A print enters only when its Japanese text matches a shared program.
-// Raid-frame text stays in the catalog until the frame is listed and resolved.
+// Listed raid-frame text resolves only while that card is a face-up Raid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {updCatalog,UPD_BOOSTER_RARITIES,UPD_RAID_FRAME_IDS} from '../dist/upd/catalog.mjs';
@@ -13,7 +13,7 @@ import {TITLES} from '../dist/title-registry.mjs';
 import {uiActionLabel,V2_PENDING_LABELS} from '../dist/universal-v2/preview-actions.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  assertUniversalMatch,universalBp,universalImpact,universalImpactNull,
- universalCardEnergy,universalPrivateChoices} from '../dist/universal-v2/engine.mjs';
+ universalCardEnergy,universalEnergyByColor,universalPrivateChoices} from '../dist/universal-v2/engine.mjs';
 
 const pack=createUpdStagingPack();
 
@@ -117,7 +117,7 @@ test('only an exact shared print enters the battle pack',()=>{
    assert.equal(program.reason,framed?'pending-raid-frame':'pending-shared-program');
   }
  }
- assert.equal(pack.cards['UPD-1-006'],undefined);
+ assert.equal(pack.cards['UPD-1-006'].attackEndMassShift.onceName,'オグリキャップ');
  assert.equal(pack.cards['UPD-1-040'].emptyOwnFieldHandEnergyDiscount,3);
  assert.deepEqual(pack.cards['UPD-1-011'].selfLineMoveGrant,{bp:1000,blockAtLeast:4000});
  assert.equal(pack.cards['UPD-1-013'].effects.onPlay[0].op,'mayShiftOwnOnPlay');
@@ -253,7 +253,7 @@ const BATCH=['UPD-1-005','UPD-1-042','UPD-1-023','UPD-1-075','UPD-1-055','UPD-1-
 
 test('thirty more whole prints enter and raid frames stay out',()=>{
  for(const id of BATCH)assert.equal(updSharedProgram(updCatalog().byId.get(id)).ready,true);
- for(const id of UPD_RAID_FRAME_IDS)assert.equal(pack.cards[id],undefined);
+ assert.equal(BATCH.every(id=>!UPD_RAID_FRAME_IDS.includes(id)),true);
  assert.equal(pack.cards['UPD-1-023'].lineDirectionGrant.toFrontBp,1000);
  assert.equal(pack.cards['UPD-1-051'].mainAbility.op,'moveSelfFromEnergyOnce');
  assert.equal(pack.cards['UPD-1-016'].printedImpact,1);
@@ -863,8 +863,8 @@ const NEXT=['UPD-1-094','UPD-1-058','UPD-1-059','UPD-1-068','UPD-1-053','UPD-1-1
 
 test('the next thirty whole prints enter and raid frames stay out',()=>{
  for(const id of NEXT)assert.equal(updSharedProgram(updCatalog().byId.get(id)).ready,true);
- for(const id of UPD_RAID_FRAME_IDS)assert.equal(pack.cards[id],undefined);
- assert.equal(Object.keys(pack.cards).length,97);
+ assert.equal(NEXT.every(id=>!UPD_RAID_FRAME_IDS.includes(id)),true);
+ assert.equal(Object.keys(pack.cards).length,113);
  assert.equal(pack.cards['UPD-1-080'].frontEnergyWhen.checks[0].kind,'ownFrontOnlyName');
  assert.equal(pack.cards['UPD-1-098'].previousRaidHandApCut.raidedAmount,2);
 });
@@ -973,4 +973,246 @@ test('a named character reduces the event AP and a mandatory retire needs a targ
  assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===locked.uid),true);
  s.pending={kind:'effect-uma',player:0,sourceUid:'0-forged',op:'lookFiltered'};
  assert.throws(()=>assertUniversalMatch(pack,s),/Forged Uma choice/);
+});
+
+const LAST=['UPD-1-006','UPD-1-014','UPD-1-017','UPD-1-026','UPD-1-027','UPD-1-030','UPD-1-048','UPD-1-049','UPD-1-060','UPD-1-071','UPD-1-073','UPD-1-081','UPD-1-090','UPD-1-092','UPD-1-097','UPD-1-106'];
+
+function bury(s,player,top,baseId){
+ const base=take(s,player,baseId);
+ base.faceDown=false;
+ top.stack=[base];
+ top.raidedTurn=s.turn;
+ return base;
+}
+
+test('the last sixteen prints enter and listed raid frames stay quiet off a raid',()=>{
+ for(const id of LAST)assert.equal(updSharedProgram(updCatalog().byId.get(id)).ready,true);
+ for(const id of UPD_RAID_FRAME_IDS)assert.ok(pack.cards[id]);
+ assert.equal(Object.keys(pack.cards).length,113);
+ assert.equal(pack.cards['UPD-1-060'].handBattleLock.max,5);
+ assert.equal(pack.cards['UPD-1-073'].previousRaidHandApCut.amount,1);
+ assert.equal(pack.cards['UPD-1-092'].previousRaidHandApCut.raidedAmount,2);
+ assert.equal(pack.cards['UPD-1-006'].effects.onPlay[0].op,'recoverAp');
+ const counts=deckOf({'UPD-1-006':2,'UPD-1-017':4,'UPD-1-002':4});
+ let s=reach(counts,90);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-017','energy',i);
+ s.players[0].apCards[0].ready=false;
+ const plain=hold(s,0,'UPD-1-006');
+ onlyHand(s,0,[plain]);
+ s=act(s,a=>a.type==='play'&&a.uid===plain.uid&&a.line==='front');
+ assert.equal(s.pending,null);
+ const seated=s.players[0].front.find(c=>c?.uid===plain.uid);
+ assert.equal(universalImpact(pack,s,seated),0);
+ s=reach(counts,91);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-017','energy',i);
+ const base=seat(s,0,'UPD-1-002','front',0);
+ s.players[0].apCards[0].ready=false;
+ const raider=hold(s,0,'UPD-1-006');
+ onlyHand(s,0,[raider]);
+ s=act(s,a=>a.type==='raid'&&a.uid===raider.uid&&a.baseUid===base.uid);
+ assert.equal(s.pending?.kind,'effect-recover-ap');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('five or fewer hand cards block attack off a raid, and the look keeps an ineligible card',()=>{
+ const counts=deckOf({'UPD-1-060':2,'UPD-1-057':4,'UPD-1-036':4,'UPD-1-030':2,'UPD-1-042':4});
+ let s=reach(counts,92);
+ const card=seat(s,0,'UPD-1-060','front',0);
+ while(s.players[0].hand.length>5)s.players[0].deck.push(s.players[0].hand.pop());
+ while(s.players[0].hand.length<5)s.players[0].hand.push(take(s,0,'UPD-1-036'));
+ s.phase='attack';
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='attack'&&a.uid===card.uid),false);
+ s.players[0].hand.push(take(s,0,'UPD-1-036'));
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='attack'&&a.uid===card.uid),true);
+ s=reach(counts,93);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-042','energy',i);
+ const host=seat(s,0,'UPD-1-057','front',0);
+ const top=hold(s,0,'UPD-1-060');
+ onlyHand(s,0,[top]);
+ const legal=take(s,0,'UPD-1-036');
+ const other=take(s,0,'UPD-1-030');
+ s.players[0].deck.push(other,legal);
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===host.uid);
+ assert.equal(s.pending?.op,'lookFiltered');
+ assert.deepEqual(universalPrivateChoices(pack,s,0).inspected.map(c=>c.uid).sort(),[legal.uid,other.uid].sort());
+ assert.equal(universalPrivateChoices(pack,s,1),null);
+ const picks=legalUniversalActions(pack,s).filter(a=>a.mode==='pick');
+ assert.deepEqual(picks.map(a=>a.uid),[legal.uid]);
+ const label=uiActionLabel(picks[0],{pack,state:s});
+ assert.match(label,/加入手牌|登場/);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the previous-raid AP cut works in hand, and the raid-turn bonus needs a face-up raid',()=>{
+ const counts=deckOf({'UPD-1-073':2,'UPD-1-088':4,'UPD-1-071':4,'UPD-1-090':2});
+ let s=reach(counts,94);
+ const plain=seat(s,0,'UPD-1-073','front',0);
+ assert.equal(universalBp(pack,s,plain),4000);
+ assert.equal(universalImpact(pack,s,plain),0);
+ bury(s,0,plain,'UPD-1-090');
+ assert.equal(universalBp(pack,s,plain),5000);
+ assert.equal(universalImpact(pack,s,plain),1);
+ plain.faceDown=true;
+ assert.equal(universalBp(pack,s,plain),4000);
+ assert.equal(universalImpact(pack,s,plain),0);
+ s=reach(counts,95);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-071','energy',i);
+ for(const ap of s.players[0].apCards)ap.ready=false;
+ s.players[0].apCards[0].ready=true;
+ const vodka=hold(s,0,'UPD-1-073');
+ onlyHand(s,0,[vodka]);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='play'&&a.uid===vodka.uid),false);
+ s.players[0].apCards[1].ready=true;
+ const scarlet=hold(s,0,'UPD-1-088');
+ onlyHand(s,0,[scarlet,vodka]);
+ s=act(s,a=>a.type==='play'&&a.uid===scarlet.uid);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='play'&&a.uid===vodka.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('Haru Urara reenters from a hand leave only with yellow energy and stops at 113',()=>{
+ const counts=deckOf({'UPD-1-017':4,'UPD-1-026':4,'UPD-1-002':4});
+ let s=reach(counts,96);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-017','energy',i);
+ const rice=hold(s,0,'UPD-1-026');
+ const haru=hold(s,0,'UPD-1-017');
+ onlyHand(s,0,[rice,haru]);
+ s=act(s,a=>a.type==='play'&&a.uid===rice.uid);
+ s=act(s,a=>a.type==='uma'&&a.mode==='discard'&&a.uid===haru.uid);
+ const kept=[...s.players[0].energy];
+ for(let i=0;i<2;i++){
+  s.players[0].outside.push(s.players[0].energy[i]);
+  s.players[0].energy[i]=null;
+ }
+ s=act(s,a=>a.mode==='skip');
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].outside.some(c=>c.uid===haru.uid),true);
+ assert.equal(s.players[0].front.some(c=>c?.uid===haru.uid),false);
+ for(let i=0;i<2;i++){
+  const card=kept[i];
+  s.players[0].outside.splice(s.players[0].outside.indexOf(card),1);
+  s.players[0].energy[i]=card;
+ }
+ s=reach(counts,97);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-017','energy',i);
+ const rice2=hold(s,0,'UPD-1-026');
+ const haru2=hold(s,0,'UPD-1-017');
+ onlyHand(s,0,[rice2,haru2]);
+ s=act(s,a=>a.type==='play'&&a.uid===rice2.uid);
+ s=act(s,a=>a.type==='uma'&&a.mode==='discard'&&a.uid===haru2.uid);
+ s.players[0].hand.push(s.players[0].deck.shift());
+ s=act(s,a=>a.mode==='skip');
+ const pay=legalUniversalActions(pack,s).find(a=>a.mode==='payOne');
+ assert.ok(pay);
+ assert.match(uiActionLabel(pay,{pack,state:s}),/休息/);
+ assert.match(uiActionLabel(legalUniversalActions(pack,s).find(a=>a.mode==='payTwo'),{pack,state:s}),/活動/);
+ s=act(s,a=>a.mode==='payOne');
+ s=act(s,a=>a.mode==='discard');
+ s=act(s,a=>a.mode==='fieldSlot'&&a.line==='front'&&!a.replaceUid);
+ const returned=s.players[0].front.find(c=>c?.uid===haru2.uid);
+ assert.equal(returned.ready,false);
+ s=reach(counts,98);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-017','energy',i);
+ const rice3=hold(s,0,'UPD-1-026');
+ const haru3=hold(s,0,'UPD-1-017');
+ onlyHand(s,0,[rice3,haru3]);
+ s.umaHandRetire[0]['ハルウララ']=113;
+ s=act(s,a=>a.type==='play'&&a.uid===rice3.uid);
+ s=act(s,a=>a.type==='uma'&&a.mode==='discard'&&a.uid===haru3.uid);
+ s=act(s,a=>a.mode==='skip');
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='payOne'),false);
+ assert.equal(s.players[0].front.some(c=>c?.uid===haru3.uid),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the needle event needs a character and does not spend AP without one',()=>{
+ const counts=deckOf({'UPD-1-030':2,'UPD-1-017':4,'UPD-1-049':4});
+ let s=reach(counts,99);
+ for(const ap of s.players[0].apCards)ap.ready=true;
+ const event=hold(s,0,'UPD-1-030');
+ onlyHand(s,0,[event]);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===event.uid),false);
+ assert.equal(s.players[0].apCards.every(c=>c.ready),true);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-017','energy',i);
+ const high=[];
+ for(let i=0;i<2;i++)high.push(take(s,0,'UPD-1-049'));
+ for(const card of high)s.players[0].deck.unshift(card);
+ const target=s.players[0].energy[0];
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.mode==='revealPick'&&a.uid===target.uid);
+ assert.equal(universalPrivateChoices(pack,s,0).inspected.length,2);
+ s=act(s,a=>a.mode==='toBottom');
+ s=act(s,a=>a.mode==='toBottom');
+ assert.equal(s.players[0].energy[0],null);
+ assert.equal(s.players[0].outside.some(c=>c.uid===target.uid),true);
+ assert.equal(high.every(c=>s.players[0].deck.some(card=>card.uid===c.uid)),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the opponent chooses the shift, and a full energy line removes',()=>{
+ const counts=deckOf({'UPD-1-049':2,'UPD-1-002':4,'UPD-1-004':4,'UPD-1-042':4});
+ let s=reach(counts,100);
+ const brian=seat(s,0,'UPD-1-049','front',0);
+ const low=seat(s,1,'UPD-1-002','front',0);
+ const higher=seat(s,1,'UPD-1-004','energy',0);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===brian.uid);
+ if(s.pending?.kind==='block')s=act(s,a=>a.type==='passBlock'||a.mode==='pass'||a.type==='declineBlock',1);
+ s=act(s,a=>a.mode==='shiftPick'&&a.uid===low.uid);
+ assert.equal(s.pending.player,1);
+ assert.equal(universalPrivateChoices(pack,s,0),null);
+ const swap=legalUniversalActions(pack,s,1).find(a=>a.mode==='oppSwap'&&a.uid===higher.uid);
+ assert.ok(swap);
+ assert.match(uiActionLabel(swap,{pack,state:s}),/交換/);
+ s=act(s,a=>a.mode==='oppSwap'&&a.uid===higher.uid,1);
+ assert.equal(s.players[1].front[0].uid,higher.uid);
+ assert.equal(s.players[1].energy[0].uid,low.uid);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('distinct rest entry uses an empty cell and a zero-gen aura is green only while raided',()=>{
+ const counts=deckOf({'UPD-1-048':2,'UPD-1-044':4,'UPD-1-042':4,'UPD-1-036':4,'UPD-1-034':4});
+ let s=reach(counts,101);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-042','energy',i);
+ const host=seat(s,0,'UPD-1-044','front',0);
+ const rudolf=hold(s,0,'UPD-1-048');
+ const zero=hold(s,0,'UPD-1-036');
+ onlyHand(s,0,[rudolf,zero]);
+ s=act(s,a=>a.type==='raid'&&a.uid===rudolf.uid&&a.baseUid===host.uid);
+ s=act(s,a=>a.mode==='deployPick'&&a.uid===zero.uid);
+ const slots=legalUniversalActions(pack,s);
+ assert.equal(slots.some(a=>a.replaceUid),false);
+ assert.ok(slots.some(a=>a.mode==='emptySlot'));
+ assert.match(uiActionLabel(slots.find(a=>a.mode==='emptySlot'),{pack,state:s}),/空位/);
+ s=act(s,a=>a.mode==='emptySlot'&&a.line==='front');
+ if(s.pending?.mode==='distinct')s=act(s,a=>a.mode==='skip');
+ if(s.pending?.mode==='wake')s=act(s,a=>a.mode==='skip');
+ assert.equal(s.players[0].front.some(c=>c?.uid===zero.uid),true);
+ assert.equal(s.players[0].energy.every(Boolean),true);
+ const green=deckOf({'UPD-1-081':2,'UPD-1-078':4,'UPD-1-107':4,'UPD-1-002':4});
+ s=reach(green,102);
+ const quiet=seat(s,0,'UPD-1-081','front',0);
+ const fuel=seat(s,0,'UPD-1-107','energy',0);
+ assert.equal(universalEnergyByColor(pack,s,0).green||0,0);
+ bury(s,0,quiet,'UPD-1-078');
+ assert.equal(universalEnergyByColor(pack,s,0).green,2);
+ quiet.faceDown=true;
+ assert.equal(universalEnergyByColor(pack,s,0).green||0,0);
+ assert.equal(fuel.cardId,'UPD-1-107');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('step and impact null stay inside the raid frame',()=>{
+ const counts=deckOf({'UPD-1-014':2,'UPD-1-011':4,'UPD-1-090':2,'UPD-1-088':4});
+ let s=reach(counts,103);
+ const cross=seat(s,0,'UPD-1-014','front',0);
+ s.phase='move';
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='step'&&a.uid===cross.uid),false);
+ bury(s,0,cross,'UPD-1-011');
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='step'&&a.uid===cross.uid),true);
+ const scarlet=seat(s,0,'UPD-1-090','front',1);
+ assert.equal(universalImpactNull(pack,s,scarlet),false);
+ bury(s,0,scarlet,'UPD-1-088');
+ assert.equal(universalImpactNull(pack,s,scarlet),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
 });

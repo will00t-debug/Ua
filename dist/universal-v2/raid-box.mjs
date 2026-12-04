@@ -330,7 +330,21 @@ const RAID_BOX_FEATURES=Object.freeze({
  'GIM-2-016':["passive","onPlay","main"],
  'GIM-2-020':["passive","onPlay","onRetire"],
  'GIM-2-047':["onPlay","passive"],
- 'GIM-2-060':["ownTurnBp","onPlay"]
+ 'GIM-2-060':["ownTurnBp","onPlay"],
+ // UA59BT ウマ娘. Rugia HK span.raidBorder on 2026-12-04.
+ // 060's hand lock, and 073 and 092's previous-raid AP cut, sit outside
+ // the frame and are not listed. The other prints are entirely inside.
+ 'UPD-1-006':["onPlay","attackEnd"],
+ 'UPD-1-014':["step","lineShiftRestOrDraw"],
+ 'UPD-1-027':["onAttack","onBlock","main"],
+ 'UPD-1-048':["onPlay"],
+ 'UPD-1-060':["onPlay"],
+ 'UPD-1-071':["onPlay"],
+ 'UPD-1-073':["ownTurnBp","raidTurnImpact","onPlay"],
+ 'UPD-1-081':["zeroGenFrontAura","onRetire"],
+ 'UPD-1-090':["impactNull","onPlay","onAttack"],
+ 'UPD-1-092':["onPlay"],
+ 'UPD-1-106':["impactNull","onPlay"]
 });
 const sets=new Map(Object.entries(RAID_BOX_FEATURES).map(([id,list])=>[id,new Set(list)]));
 export function raidBoxListed(id,feature){

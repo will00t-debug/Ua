@@ -282,6 +282,7 @@ function effectWords(ability,action){
  if(op==='entryTurnBottomLook')return '僅限登場的回合，將 1 張能源需求 3 以下的角色放到牌庫底，然後看牌庫頂';
  if(op==='restRetirePrintedGrant')return '休息並使自己退場，選擇原本能源需求 7 的角色，本回合 BP＋1000，並選擇衝擊或傷害';
  if(op==='restDiscardShift')return '休息自身並把 1 張手牌放到場外，選擇 1 張己方角色移到另一條線';
+ if(op==='entryHandOutsideSniper')return '僅限登場的回合，且本回合已用自己的效果把 2 張以上手牌放到場外，此角色本回合獲得狙擊';
  if(op==='onceBuffSelfWhen'||mode==='onceBuffSelf')
   return `本回合 BP＋${bp??500}`;
  if(op==='lifeToHandOnce'||mode==='lifeToHand')

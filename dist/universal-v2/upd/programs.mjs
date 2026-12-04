@@ -1,7 +1,9 @@
 // Exact Japanese print → shared V2 DSL for ウマ娘 プリティーダービー.
-// A sentence stays out until it matches a shared program. A Rugia raid frame,
-// and a raid print Rugia has not split yet, stays out of the battle pack.
+// A sentence stays out until it matches a shared program. A Rugia raid frame
+// stays out until raid-box.mjs lists every keyword inside that frame.
+// Text outside the frame is not listed and stays live on an ordinary play.
 // Nothing here is a title opcode.
+import {raidBoxListed} from '../raid-box.mjs';
 const norm=text=>String(text??'').replace(/\s+/g,'');
 const INK={yellow:'黄',blue:'青',green:'緑'};
 const STANDARD=Object.freeze({
@@ -51,8 +53,24 @@ function withTrigger(card,program){
  if(card.trigger==='raid')return {...program,raidName:card.nameJa};
  return program;
 }
+const FRAMED={
+ 'UPD-1-006':['onPlay','attackEnd'],
+ 'UPD-1-014':['step','lineShiftRestOrDraw'],
+ 'UPD-1-027':['onAttack','onBlock','main'],
+ 'UPD-1-048':['onPlay'],
+ 'UPD-1-060':['onPlay'],
+ 'UPD-1-071':['onPlay'],
+ 'UPD-1-073':['ownTurnBp','raidTurnImpact','onPlay'],
+ 'UPD-1-081':['zeroGenFrontAura','onRetire'],
+ 'UPD-1-090':['impactNull','onPlay','onAttack'],
+ 'UPD-1-092':['onPlay'],
+ 'UPD-1-106':['impactNull','onPlay']
+};
 function closed(card){
- if(card.raidFrame)return true;
+ if(card.raidFrame){
+  const need=FRAMED[card.id];
+  if(!need||need.some(feature=>!raidBoxListed(card.id,feature)))return true;
+ }
  const effect=norm(card.effectJa);
  if(!card.rugiaKnown&&(effect.includes('【レイド】')||card.trigger==='raid'))return true;
  return false;
@@ -337,5 +355,39 @@ export function updSharedProgram(card){
   return finish(dsl({playRequiresOwnName:'ダイワスカーレット',previousRaidHandApCut:{name:'ウオッカ',amount:1,raidedAmount:2},effects:{onPlay:[{op:'retireOppFrontOneUnderBp',bp:5000,optional:false,must:true}]}}));
  if(card.type==='character'&&effect===IMPACT_A+norm('【フロントLにある場合】BP3000以下の自分のフロントLのキャラは、相手のキャラの効果で選ばれない。【登場時】自分の山札の上から7枚見て、【レイド】を持つキャラカードを1枚まで公開し手札に加える。残りを望む順で山札の下に置く。手札に加えた場合、自分の手札を1枚場外に置く。'))
   return finish(dsl({impactNull:true,frontProtectsLowBp:3000,effects:{onPlay:[look(7,'top','bottom',[{max:1,publish:true,type:'character',trigger:'raid'}],'one')]}}));
+ const raidPermission=name=>norm(`【レイド】〈${name}〉アクティブにし、フロントLに移動できる`);
+ const named=card.nameJa;
+ if(card.type==='character'&&effect===raidPermission(named)+norm('【フロントLにある場合】自分のアタックフェイズ終了時、自分のエナジーLのキャラと【ステップ】を持つ自分のフロントLのキャラを望む枚数選び、別のラインに移動させる。〈オグリキャップ〉のこの効果は1ターンに1回のみ発動できる。【登場時】自分のAPカードを1枚アクティブにする。'))
+  return finish(dsl({attackEndMassShift:{onceName:'オグリキャップ'},effects:{onPlay:[{op:'recoverAp',count:1,mandatory:true}]}}));
+ if(card.type==='character'&&effect===raidPermission(named)+STEP+norm('このキャラがエナジーLからフロントLに移動した時、相手のフロントLのレストのキャラが1枚以下の場合、相手のフロントLのキャラを1枚まで選び、レストにする。このキャラがフロントLからエナジーLに移動した時、カードを1枚引く。'))
+  return finish(dsl({step:true,lineShiftRestOrDraw:true}));
+ if(card.type==='character'&&effect===norm('このカードが自分の手札から場外に置かれた時、このカードの【退場時】を発動する。このキャラは相手のキャラの効果で選ばれない。【退場時】自分の黄のエナジーが3以上の場合、自分の手札を1～2枚場外に置いてもよい。そうした場合、このカードを自分のフロントLに『レスト』で登場させる。手札を2枚場外に置いた場合、『アクティブ』に代わる。〈ハルウララ〉のこの効果は1ターンに113回まで発動できる。'))
+  return finish(dsl({handOutsideFiresRetire:true,oppCharacterChooseImmune:true,effects:{onRetire:[{op:'reenterFrontPay',color:'yellow',energy:3,min:1,max:2,cap:113,onceName:'ハルウララ'}]}}));
+ if(card.type==='character'&&effect===norm('【登場時】カードを1枚引き、自分の手札を1枚場外に置く。その後、APを1支払ってもよい。そうした場合、カードを4枚引き、自分の手札を1枚場外に置き、このターンのメインフェイズ終了時、自分の手札を全て場外に置く。'))
+  return finish(onPlay({op:'drawThenMayPayDump',draw:1,discard:1,pay:1,laterDraw:4}));
+ if(card.type==='character'&&effect===raidPermission(named)+norm('【アタック時】【ブロック時】自分の手札の枚数が相手より2枚以上少ないか、このターン中に自分の効果で自分の手札を2枚以上場外に置いている場合、このキャラはこのターン中、BP+1000と【インパクト（1）】を得る。【起動メイン】【ターン1】このキャラが登場したターン中で、このターン中に自分の効果で自分の手札を2枚以上場外に置いている場合のみ発動できる。このキャラはこのターン中、【狙い撃ち】を得る。'))
+  return finish(dsl({effects:{onAttack:[{op:'handGapBattleKit'}],onBlock:[{op:'handGapBattleKit'}]},mainAbility:{op:'entryHandOutsideSniper',oncePerTurn:true}}));
+ if(card.type==='event'&&effect===norm('自分の場のキャラを1枚選ぶ。自分の山札の上から2枚を公開し、望む順で山札の下に置く。公開したカードの必要エナジーの合計が、4以上の場合、選んだキャラにこのターン中、【インパクト（2）】と「【アタック時】カードを1枚まで引く。」を与える。9以上の場合、選んだキャラにさらにこのターン中、【ダメージ（2）】と「【アタック時】カードを1枚まで引く。」を与える。10以上の場合、選んだキャラを退場させる。'))
+  return finish(onPlay({op:'revealEnergyGrant',count:2}));
+ if(card.type==='character'&&effect===raidPermission(named)+norm('【登場時】自分の手札から、元々の必要エナジーがそれぞれ異なり、消費APが1で【レイド】を持たない青のキャラカードを、自分の場のキャラが合計7枚以下になるように望む枚数、自分の場の空いている箇所にレストで登場させる。自分の場のキャラを1枚まで選び、アクティブにする。'))
+  return finish(onPlay({op:'restDeployDistinct',color:'blue',ap:1,noRaid:true,maxField:7,optional:true}));
+ if(card.type==='character'&&effect===DOUBLE_BLOCK+norm('【アタック時】BP3000以下の相手のフロントLのキャラを1枚選んでもよい。そうした場合、相手は選ばれたキャラをエナジーLに移動させるか、選ばれたキャラより高いBPのエナジーLのキャラ1枚と選ばれたキャラの位置を入れ替える。〈ナリタブライアン〉のこの効果は1ターンに1回のみ発動できる。'))
+  return finish(dsl({readyOnBlockCount:1,effects:{onAttack:[{op:'opponentShiftOrSwap',bp:3000,optional:true,onceName:'ナリタブライアン'}]}}));
+ if(card.type==='character'&&effect===norm('自分の手札が5枚以下の場合、このキャラはアタックもブロックもできない。')+raidPermission(named)+norm('【登場時】自分の山札の下から2枚見て、必要エナジーが4以下で消費APが1の青のキャラカードを1枚まで自分の場にレストで登場させる。残りを望む順で山札の下に置く。'))
+  return finish(dsl({handBattleLock:{max:5},effects:{onPlay:[look(2,'bottom','bottom',[{max:1,publish:false,type:'character',color:'blue',energyAtMost:4,ap:1,place:'rest'}])]}}));
+ if(card.type==='character'&&effect===raidPermission(named)+norm('【登場時】自分の山札の上から5枚見て、キャラカードを1枚まで公開し手札に加える。残りを望む順で山札の下に置く。自分の手札から必要エナジーが2以下で消費APが1の緑のキャラカードを1枚まで自分の場にレストで登場させる。'))
+  return finish(dsl({raidName:named,effects:{onPlay:[look(5,'top','bottom',[{max:1,publish:true,type:'character'}]),{op:'restDeployHand',color:'green',energyAtMost:2,ap:1,optional:true}]}}));
+ if(card.type==='character'&&effect===norm('このターン中に自分が直前に手札から使用したカードが〈ダイワスカーレット〉の場合、手札にあるこのカードの消費APを『-1』する。その〈ダイワスカーレット〉がレイドしていた場合、『-2』に代わる。')+raidPermission(named)+norm('【自分のターン中】このキャラはBP+1000と【インパクト（1）】を得る。【登場時】自分の場のキャラを1枚まで選び、このターン中、「このキャラはBP3000以下のキャラにブロックされない。」を与える。'))
+  return finish(dsl({previousRaidHandApCut:{name:'ダイワスカーレット',amount:1,raidedAmount:2},ownTurnBp:1000,raidTurnImpact:1,effects:{onPlay:[{op:'grantLowBlock',bp:3000,optional:true}]}}));
+ if(card.type==='character'&&effect===raidPermission(named)+norm('【フロントLにある場合】元々の発生エナジーが0の自分の場のカード全ては、発生エナジー+【緑】と「このキャラはフロントLでもエナジーを発生させる。」を得る。【退場時】このキャラのレイド元を1枚まで自分の場にレストで登場させる。'))
+  return finish(dsl({zeroGenFrontAura:{color:'green',amount:1},effects:{onRetire:[{op:'deployOwnRaidBaseRest',optional:true}]}}));
+ if(card.type==='character'&&effect===raidPermission(named)+IMPACT_A+norm('【登場時】このターン中に自分がこのカードの直前に手札から使用したカードが〈ウオッカ〉の場合、カードを1枚引く。【アタック時】自分の場のキャラ全ては、このターン中、BP+1000。'))
+  return finish(dsl({raidName:named,raidImpactNull:true,effects:{onPlay:[{op:'drawIfPreviousHandName',name:'ウオッカ'}],onAttack:[{op:'buffOwnAll',bp:1000}]}}));
+ if(card.type==='character'&&effect===norm('このターン中に自分が直前に手札から使用したカードが〈ウオッカ〉の場合、手札にあるこのカードの消費APを『-1』する。その〈ウオッカ〉がレイドしていた場合、『-2』に代わる。')+raidPermission(named)+norm('【登場時】カードを2枚引き、自分の手札を1枚場外に置く。自分の場のキャラを1枚まで選び、このターン中、「このキャラはBP4000以上のキャラにブロックされない。」を与える。'))
+  return finish(dsl({previousRaidHandApCut:{name:'ウオッカ',amount:1,raidedAmount:2},effects:{onPlay:[{op:'drawDiscard',count:2,discardCount:1},{op:'grantChosenBlock',bp:4000,max:1,optional:true}]}}));
+ if(card.type==='event'&&effect===norm('自分のフロントLのキャラを1枚まで選び、エナジーLに移動させる。自分の場外から必要エナジーが3以下で消費APが1の緑の〈サイレンススズカ〉を1枚まで、自分の場にアクティブで登場させるかレイドさせる。自分のフロントLに〈サイレンススズカ〉以外のキャラがない場合、自分の場のキャラを1枚まで選び、このターン中、「このキャラはBP4000以上のキャラにブロックされない。」を与える。'))
+  return finish(onPlay({op:'suzukaMoveGrant',name:'サイレンススズカ',color:'green',energyAtMost:3,ap:1,blockBp:4000}));
+ if(card.type==='character'&&effect===raidPermission(named)+IMPACT_A+norm('【登場時】自分の手札から必要エナジーが4以下で消費APが1の緑のキャラカードを1枚まで自分の場にレストで登場させる。自分のフロントLにキャラが4枚以上ある場合、カードを1枚引く。'))
+  return finish(dsl({raidImpactNull:true,effects:{onPlay:[{op:'restDeployHand',color:'green',energyAtMost:4,ap:1,optional:true},{op:'drawIfFrontAtLeast',min:4,count:1}]}}));
  return pending();
 }
