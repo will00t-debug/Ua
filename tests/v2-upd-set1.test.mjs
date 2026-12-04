@@ -12,7 +12,7 @@ import {editorV2Status} from '../dist/v2-editor-compat.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
 import {uiActionLabel,V2_PENDING_LABELS} from '../dist/universal-v2/preview-actions.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- assertUniversalMatch,universalBp,universalImpact,universalImpactNull,
+ assertUniversalMatch,universalBp,universalImpact,universalImpactNull,effectiveRequiredEnergy,
  universalCardEnergy,universalEnergyByColor,universalPrivateChoices} from '../dist/universal-v2/engine.mjs';
 
 const pack=createUpdStagingPack();
@@ -894,7 +894,7 @@ test('five or fewer hand cards reduce BP and a missing ally does not start the m
  assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'&&a.uid===card.uid),true);
  const before=s.players[0].apCards.filter(c=>c.ready).length;
  s=act(s,a=>a.type==='activate'&&a.uid===card.uid);
- assert.equal(s.players[0].apCards.filter(c=>c.ready).length,before-1);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,before);
  assert.equal(s.pending.kind,'effect-buff-own');
  assert.equal(s.pending.choices.includes(ally.uid),true);
  assert.equal(s.pending.choices.includes(card.uid),false);
@@ -1244,5 +1244,126 @@ test('step and impact null stay inside the raid frame',()=>{
  assert.equal(universalImpactNull(pack,s,scarlet),false);
  bury(s,0,scarlet,'UPD-1-088');
  assert.equal(universalImpactNull(pack,s,scarlet),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+// Reported Rice Shower / Haru Urara / Teio interactions. These use actual
+// printed programs and physical UIDs, including both sides of each gate.
+for(const readyAp of [0,3])test('UPD-1-025 pays REST and two hand cards, without AP ('+readyAp+' ready)',()=>{
+ const counts=deckOf({'UPD-1-025':2,'UPD-1-027':2,'UPD-1-024':4,'UPD-1-002':4});
+ let s=reach(counts,201);
+ const rice=seat(s,0,'UPD-1-025','energy',0);
+ const ally=seat(s,0,'UPD-1-002','front',0);
+ const raided=seat(s,0,'UPD-1-027','front',1);
+ bury(s,0,raided,'UPD-1-024');
+ ally.ready=false;
+ const costs=[take(s,0,'UPD-1-002'),take(s,0,'UPD-1-002')];
+ onlyHand(s,0,costs);
+ for(const [i,ap] of s.players[0].apCards.entries())ap.ready=i<readyAp;
+ s=act(s,a=>a.type==='activate'&&a.uid===rice.uid);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,readyAp);
+ assert.equal(s.players[0].energy[0].ready,false);
+ for(const cost of costs)s=act(s,a=>a.mode==='discard'&&a.uid===cost.uid);
+ s=act(s,a=>a.mode==='active'&&a.uid===ally.uid);
+ s=act(s,a=>a.mode==='buff'&&a.uid===ally.uid);
+ assert.equal(s.players[0].front[0].ready,true);
+ assert.equal(universalBp(pack,s,s.players[0].front[0]),3000);
+ assert.equal(costs.every(c=>s.players[0].outside.some(x=>x.uid===c.uid)),true);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,readyAp);
+ s=act(s,a=>a.type==='activate'&&a.uid===raided.uid);
+ assert.equal(s.players[0].front[1].sniperGranted.turn,s.turn);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,readyAp);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'&&a.uid===raided.uid),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a Haru Urara draw waits until Rice Shower completes its two-card cost and choices',()=>{
+ const counts=deckOf({'UPD-1-025':2,'UPD-1-016':4,'UPD-1-002':4});
+ let s=reach(counts,205);
+ const rice=seat(s,0,'UPD-1-025','front',0);
+ const ally=seat(s,0,'UPD-1-002','front',1);
+ const haru=take(s,0,'UPD-1-016'),ordinary=take(s,0,'UPD-1-002');
+ onlyHand(s,0,[haru,ordinary]);
+ const top=s.players[0].deck[0].uid;
+ quietAp(s);
+ s=act(s,a=>a.type==='activate'&&a.uid===rice.uid);
+ s=act(s,a=>a.mode==='discard'&&a.uid===haru.uid);
+ assert.deepEqual(s.players[0].hand.map(c=>c.uid),[ordinary.uid]);
+ assert.equal(s.players[0].deck[0].uid,top);
+ s=act(s,a=>a.mode==='discard'&&a.uid===ordinary.uid);
+ assert.equal(s.players[0].hand.length,0);
+ s=act(s,a=>a.mode==='skipActive');
+ s=act(s,a=>a.mode==='buff'&&a.uid===ally.uid);
+ assert.deepEqual(s.players[0].hand.map(c=>c.uid),[top]);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('UPD-1-111 can earn its second attack with no ready AP, and only once',()=>{
+ const counts=deckOf({'UPD-1-111':2,'UPD-1-002':4});
+ let s=reach(counts,202);
+ const rice=seat(s,0,'UPD-1-111','front',0);
+ const ally=seat(s,0,'UPD-1-002','front',1);
+ onlyHand(s,0,[]);
+ quietAp(s);
+ s=act(s,a=>a.type==='activate'&&a.uid===rice.uid);
+ s=act(s,a=>a.mode==='restOther'&&a.uid===ally.uid);
+ assert.equal(s.players[0].front[1].ready,false);
+ assert.equal(s.players[0].front[0].readyOnAttackGranted.turn,s.turn);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'&&a.uid===rice.uid),false);
+ assert.equal(s.players[0].apCards.some(c=>c.ready),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('UPD-1-026 dumps the existing hand, then UPD-1-016 leaves its earned draws in hand',()=>{
+ const counts=deckOf({'UPD-1-026':2,'UPD-1-016':4,'UPD-1-002':4,'UPD-1-004':4});
+ let s=reach(counts,203);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-004','energy',i);
+ const rice=hold(s,0,'UPD-1-026');
+ onlyHand(s,0,[rice]);
+ s=act(s,a=>a.type==='play'&&a.uid===rice.uid&&a.line==='front');
+ s=act(s,a=>a.mode==='discard');
+ s=act(s,a=>a.mode==='payDump');
+ s=act(s,a=>a.mode==='discard');
+ const haru=take(s,0,'UPD-1-016');
+ const haru2=take(s,0,'UPD-1-016');
+ const ordinary=take(s,0,'UPD-1-002');
+ onlyHand(s,0,[haru,ordinary,haru2]);
+ const drawn=s.players[0].deck.slice(0,2).map(c=>c.uid);
+ const before=s.players[0].deck.length;
+ s=act(s,a=>a.type==='next');
+ assert.equal(s.phase,'attack');
+ assert.deepEqual(s.players[0].hand.map(c=>c.uid),drawn);
+ assert.equal(s.players[0].deck.length,before-2);
+ assert.equal([haru,ordinary,haru2].every(c=>s.players[0].outside.some(x=>x.uid===c.uid)),true);
+ assert.equal(s.umaDumpHand,null);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+for(const handCount of [5,6])test('UPD-1-060 uses Teio current deck energy with '+handCount+' hand cards',()=>{
+ const counts=deckOf({'UPD-1-060':2,'UPD-1-057':2,'UPD-1-039':2,'UPD-1-042':4});
+ let s=reach(counts,204);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-042','energy',i);
+ const base=seat(s,0,'UPD-1-057','front',0);
+ const mcqueen=hold(s,0,'UPD-1-060');
+ const teio=take(s,0,'UPD-1-039');
+ s.players[0].deck.push(...s.players[0].hand.filter(c=>c.uid!==mcqueen.uid));
+ s.players[0].hand=[mcqueen,...s.players[0].deck.splice(0,handCount)];
+ s.players[0].deck.push(teio);
+ s=act(s,a=>a.type==='raid'&&a.uid===mcqueen.uid&&a.baseUid===base.uid);
+ assert.equal(s.players[0].hand.length,handCount);
+ assert.equal(effectiveRequiredEnergy(pack,s,teio),handCount>=6?4:7);
+ const inspected=universalPrivateChoices(pack,s,0).inspected;
+ assert.ok(inspected.some(c=>c.uid===teio.uid));
+ const eligible=legalUniversalActions(pack,s).some(a=>a.mode==='pick'&&a.uid===teio.uid);
+ assert.equal(eligible,handCount>=6);
+ if(eligible){
+  s=act(s,a=>a.mode==='pick'&&a.uid===teio.uid);
+  s=act(s,a=>a.mode==='fieldSlot'&&a.line==='front'&&a.slot===1);
+  while(s.pending)s=act(s,a=>a.mode==='toBottom'||a.mode==='skipTake');
+  assert.equal(s.players[0].front[1].uid,teio.uid);
+  assert.equal(s.players[0].front[1].ready,true);
+  assert.equal(universalImpact(pack,s,s.players[0].front[1]),1);
+  assert.equal(universalPrivateChoices(pack,s,1),null);
+ }
  assert.equal(assertUniversalMatch(pack,s),true);
 });

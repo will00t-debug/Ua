@@ -258,14 +258,15 @@ function live(api,pack,s,c){
 }
 function ask(s,pending){s.pending={kind:'effect-uma',...pending};}
 function clear(api,pack,s){s.pending=null;api.continueQueue(pack,s);}
-function matches(api,pack,card,take){
+function matches(api,pack,s,card,take){
  const d=api.card(pack,card);
+ const energy=api.effectiveRequiredEnergy(pack,s,card);
  if(take.type&&d.type!==take.type)return false;
  if(take.trait&&!(d.traits||[]).includes(take.trait))return false;
  if(take.trigger&&d.trigger!==take.trigger)return false;
  if(take.color&&d.color!==take.color)return false;
- if(Number.isInteger(take.energyAtMost)&&!(d.type==='character'&&d.energy<=take.energyAtMost))return false;
- if(Number.isInteger(take.energyAtLeast)&&!(d.type==='character'&&d.energy>=take.energyAtLeast))return false;
+ if(Number.isInteger(take.energyAtMost)&&!(d.type==='character'&&energy<=take.energyAtMost))return false;
+ if(Number.isInteger(take.energyAtLeast)&&!(d.type==='character'&&energy>=take.energyAtLeast))return false;
  if(take.ap===1&&d.ap!==1)return false;
  if(take.noRaid===true&&d.raidName)return false;
  return true;
@@ -452,8 +453,14 @@ export function runUmaJob(api,pack,s,job){
  }
  if(job?.op==='dumpOwnHand'){
   const pl=s.players[job.owner];
-  while(pl.hand.length)api.moveOwnedLinear(pack,s,{owner:job.owner,from:'hand',to:'outside',
-   index:0,reason:'own-effect',sourceUid:job.sourceUid});
+  // "All" is the hand when this effect resolves. Earned hand-leave draws
+  // resolve after these cards leave, and are not part of the discarded hand.
+  const uids=pl.hand.map(c=>c.uid);
+  for(const uid of uids){
+   const index=pl.hand.findIndex(c=>c.uid===uid);
+   if(index>=0)api.moveOwnedLinear(pack,s,{owner:job.owner,from:'hand',to:'outside',
+    index,reason:'own-effect',sourceUid:job.sourceUid});
+  }
   return true;
  }
  if(job?.op==='offerAttackEndShift'){
@@ -666,7 +673,7 @@ function lookActions(api,pack,s,q){
   const take=q.takes[q.takeIndex];
   const picks=remaining(q).filter(uid=>{
    const card=pl.deck.find(c=>c.uid===uid);
-   return card&&matches(api,pack,card,take);
+   return card&&matches(api,pack,s,card,take);
   }).map(uid=>({type:'uma',mode:'pick',uid}));
   return [{type:'uma',mode:'skipTake'},...picks];
  }
@@ -819,7 +826,7 @@ export function resolveUmaPending(api,pack,s,action){
   if(action.mode==='skipTake'){q.takeIndex++;if(q.takeIndex>=q.takes.length)afterLook(api,pack,s,q);return true;}
   const take=q.takes[q.takeIndex];
   const card=pl.deck.find(c=>c.uid===action.uid);
-  if(action.mode!=='pick'||!card||!remaining(q).includes(action.uid)||!matches(api,pack,card,take))
+  if(action.mode!=='pick'||!card||!remaining(q).includes(action.uid)||!matches(api,pack,s,card,take))
    throw Error('Illegal look choice');
   takeCard(api,pack,s,q,action.uid);
   return true;
@@ -1407,7 +1414,6 @@ function canShift(api,pack,pl,c){
 export function legalUmaActivations(api,pack,s,player){
  if(s.phase!=='main'||s.pending)return [];
  const pl=s.players[player];
- if(!pl.apCards.some(c=>c.ready))return [];
  const out=[];
  for(const c of api.field(pl)){
   if(!live(api,pack,s,c))continue;
@@ -1454,11 +1460,12 @@ export function activateUma(api,pack,s,action){
  const selected=api.field(pl).find(c=>c.uid===action.uid);
  const ability=selected&&api.card(pack,selected).mainAbility;
  if(!selected||!ability||!MAINS.has(ability.op))return false;
- if(!live(api,pack,s,selected)||!pl.apCards.some(c=>c.ready))
+ if(!live(api,pack,s,selected))
   throw Error('Main is not legal');
  if(ability.oncePerTurn===true&&s.mainAbilityUsedUids.includes(selected.uid))
   throw Error('Main was already used');
- pay(api,pack,s,p,pl,selected);
+ // These printed mains pay REST / hand / retirement costs only. Card AP
+ // is paid on play; the separately printed optional AP effects still use pay().
  if(ability.oncePerTurn===true)s.mainAbilityUsedUids.push(selected.uid);
  if(ability.rest===true){
   if(!selected.ready)throw Error('Already rested');
