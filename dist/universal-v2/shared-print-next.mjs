@@ -190,7 +190,10 @@ export function runSharedPrintNextJob(api,pack,s,job){
  if(job.op==='mayDrawUpTo'){
   if(job.grant===true){
    const loc=api.location(s,owner,job.sourceUid);
-   if(loc?.c?.attackDrawUpTo)loc.c.attackDrawUpTo.used=true;
+   // Legacy grants such as MGS print TURN1; UPD-1-030 grants a draw on
+   // every attack. Choosing zero cards does not consume a future attack.
+   if(loc?.c?.attackDrawUpTo&&loc.c.attackDrawUpTo.oncePerTurn!==false)
+    loc.c.attackDrawUpTo.used=true;
   }
   if(pl.deck.length)open(s,{kind:'effect-next',mode:'draw',player:owner,
    sourceUid:job.sourceUid,count:job.count,drawn:0});

@@ -1138,7 +1138,7 @@ function sharedPrintChoiceLabel(action,{pack,state}={}){
  }
  return '';
 }
-function umaChoiceLabel(action,{state}={}){
+function umaChoiceLabel(action,{pack,state}={}){
  const pending=state?.pending;
  const named=()=>action.uid?'指定的卡':'指定卡片';
  const line=action.line==='energy'?'能源線':'前線';
@@ -1179,6 +1179,9 @@ function umaChoiceLabel(action,{state}={}){
  if(action.mode==='emptySlot')return '放到空位：'+line+' '+(action.slot+1);
  if(action.mode==='fieldSlot'){
   const occupied=typeof action.replaceUid==='string';
+  if(pending?.op==='offerAttackEndShift')
+   return '將 '+uiCardLabel(pack,state,pending.moveUid)+' 移到'+line+' '+(action.slot+1)+
+    (occupied?'，移除佔位卡':'');
   return (occupied?'移走原位置的卡，':'')+'放到'+line+' '+(action.slot+1);
  }
  if(action.mode==='wake')return '活動這張角色：'+named();
@@ -1190,7 +1193,9 @@ function umaChoiceLabel(action,{state}={}){
   return (occupied?'移走原位置的卡，':'')+'把被選的角色移到能源線 '+(action.slot+1);
  }
  if(action.mode==='oppSwap')return '與這張較高 BP 的能源線角色交換位置：'+named();
- if(action.mode==='massPick')return '將這張角色移到另一條線：'+named();
+ if(action.mode==='massPick')return '選取要換線的角色：'+uiCardLabel(pack,state,action.uid);
+ if(action.mode==='massUnpick')return '取消選取：'+uiCardLabel(pack,state,action.uid);
+ if(action.mode==='massConfirm')return '確認選取 '+(state?.pending?.selected?.length||0)+' 張角色，安排換線位置';
  if(action.mode==='suzukaPick')return '選擇場外的無聲鈴鹿：'+named();
  if(action.mode==='plainEnter')return '普通進場';
  if(action.mode==='raidEnter')return '突襲進場';

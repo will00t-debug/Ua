@@ -59,7 +59,7 @@ import {runSharedPrintMoreJob,legalSharedPrintMorePending,resolveSharedPrintMore
  queuePrintMoreAttackEnd,queuePrintMorePhaseEnd,sharedPrintBottomDeployChoices,
  assertChainRaidJob,assertChainRaidPending} from './shared-print-more.mjs?v=20261202allen';
 import {runSharedPrintNextJob,legalSharedPrintNextPending,resolveSharedPrintNextPending,
- legalSharedPrintNextActivations,activateSharedPrintNext} from './shared-print-next.mjs';
+ legalSharedPrintNextActivations,activateSharedPrintNext} from './shared-print-next.mjs?v=20261205upd8';
 import {runSharedPrintLastJob,legalSharedPrintLastPending,resolveSharedPrintLastPending,
  legalSharedPrintLastActivations,activateSharedPrintLast} from './shared-print-last.mjs';
 import {runSharedPrintVol2Job,legalSharedPrintVol2Pending,resolveSharedPrintVol2Pending,
@@ -72,7 +72,7 @@ import {runGimFinishJob,legalGimFinishPending,resolveGimFinishPending,
  legalGimFinishActivations,activateGimFinish,assertGimPending,gimEventReady,
  gimFinishLook} from './gim-finish.mjs?v=20261201gim2c';
 import {runUmaJob,legalUmaPending,resolveUmaPending,legalUmaActivations,activateUma,
- umaEventReady,umaLook,assertUmaPending} from './shared-uma.mjs?v=20261204upd7';
+ umaEventReady,umaLook,assertUmaPending} from './shared-uma.mjs?v=20261205upd8';
 export const UNIVERSAL_V2_VERSION='ua-v2.0';
 
 function hasPrintedTrait(definition){
@@ -4728,7 +4728,8 @@ function printApi(){
    return d.type==='character'&&!d.cannotMove&&!d.energyForbidden&&!d.energyLineForbidden&&
     !facedownMoveBanned(pack,s,c)&&!oppTurnWardLive(pack,s,c);
   },
-  effectEnter,applyEffects,effectMoveTo,legalDestinations,retire,bounceToHand,draw,
+  canEffectLineMove,
+  effectEnter,applyEffects,effectMoveTo,effectMoveMany,legalDestinations,retire,bounceToHand,draw,
   moveOwnedLinear,grantContinuousState,attemptFieldActive,noteOwnEffectRest,
   performRaid,validRaidBase,spendAp,raidBoxTextLive,continueQueue:continueEffectQueue,
   publishAdded(pack,s,owner,physical){
@@ -10558,7 +10559,10 @@ function performRaid(pack,s,p,cardOnTop,baseUid,line,slot,replaceUid,{entryReady
  }
  const watch=s.umaRaidWatch?.[p];
  if(watch&&watch.turn===s.turn&&watch.draw===1&&watch.bp===1000){
-  s.effectQueue.push({op:'raidReward',owner:p,sourceUid:cardOnTop.uid,raidUid:cardOnTop.uid,bp:watch.bp});
+  const count=watch.count??1; // A saved single grant predates the count field.
+  if(!Number.isSafeInteger(count)||count<1)throw Error('Invalid Raid reward count');
+  for(let i=0;i<count;i++)
+   s.effectQueue.push({op:'raidReward',owner:p,sourceUid:cardOnTop.uid,raidUid:cardOnTop.uid,bp:watch.bp});
   if(!s.pending)continueEffectQueue(pack,s);
  }
 }
@@ -12023,6 +12027,10 @@ function commitDestination(pack,s,p,line,slot,replaceUid,source=null){
  }
  if(replaceUid!==occupant.uid||!s.players[p][line].every(Boolean))
   throw Error('Full line replacement must designate exact existing card');
+ displaceDestination(pack,s,p,line,slot);
+}
+function displaceDestination(pack,s,p,line,slot){
+ const occupant=s.players[p][line][slot];
  // Full-line replacement is a real removal (not a retirement).
  // Q61 subordinate Raid layers go outside, not removed.
  // Q2378: a printed overflow card goes outside instead of removed.
@@ -12036,6 +12044,51 @@ function commitDestination(pack,s,p,line,slot,replaceUid,source=null){
   const offer={kind:'effect-field-leave-remove',player:p,uid:occupant.uid,mode:'overflow'};
   if(s.pending)s.effectQueue.unshift({op:'offerFieldLeaveRemove',owner:p,uid:occupant.uid});
   else s.pending=offer;
+ }
+}
+// Resolve a declared set of line changes as one move (UPD Q2510/Q2511).
+// All origins vacate together, then all destinations fill, before any
+// completed-move trigger observes the final board. Overflow still uses the
+// shared rule-removal path, including Raid layers and printed replacements.
+function canEffectLineMove(pack,s,p,c,line){
+ const d=card(pack,c);
+ return d.type==='character'&&c.faceDown!==true&&!d.cannotMove&&
+  !facedownMoveBanned(pack,s,c)&&!oppTurnWardLive(pack,s,c)&&!cannotMoveLocked(s,p,c)&&
+  (line==='energy'?!d.energyForbidden&&!d.energyLineForbidden:
+   line==='front'&&ownEffectMayMoveToFront(pack,c));
+}
+function effectMoveMany(pack,s,p,plans,sourceUid){
+ const pl=s.players[p],uids=new Set(plans.map(plan=>plan.uid));
+ if(!plans.length||uids.size!==plans.length)throw Error('Invalid simultaneous move');
+ const moves=plans.map(plan=>{
+  const from=location(s,p,plan.uid);
+  if(!from||!['front','energy'].includes(from.line)||
+   !['front','energy'].includes(plan.line)||from.line===plan.line||
+   !canEffectLineMove(pack,s,p,from.c,plan.line))
+   throw Error('Illegal simultaneous move');
+  return {...plan,fromLine:from.line,fromSlot:from.slot,physical:from.c};
+ });
+ const board={...pl,front:pl.front.map(c=>uids.has(c?.uid)?null:c),
+  energy:pl.energy.map(c=>uids.has(c?.uid)?null:c)};
+ for(const move of moves){
+  if(!legalDestinations(board,move.line).some(dest=>dest.slot===move.slot&&
+   dest.replaceUid===move.replaceUid)||uids.has(move.replaceUid))
+   throw Error('Invalid simultaneous destination');
+  board[move.line][move.slot]=move.physical;
+ }
+ for(const move of moves)if(move.replaceUid)
+  displaceDestination(pack,s,p,move.line,move.slot);
+ for(const move of moves)pl[move.fromLine][move.fromSlot]=null;
+ for(const move of moves){
+  pl[move.line][move.slot]=move.physical;
+  if(move.line==='front'&&card(pack,move.physical).frontForbidden)move.physical.ownEffectFront=true;
+  else delete move.physical.ownEffectFront;
+ }
+ ensureCsm();
+ for(const move of moves){
+  recordCompletedMove(pack,s,{physical:move.physical,owner:p,from:move.fromLine,
+   to:move.line,reason:'own-effect',sourceUid});
+  csmOnMovedOutsideMove(pack,s,p,move.physical);
  }
 }
 function ownSwapCandidates(pack,pl,sourceUid,excludeSelf,line){
@@ -29942,8 +29995,7 @@ if(ability.op==='characterDualMain'){
    }
    const upToDraw=attacker.attackDrawUpTo;
    if(upToDraw&&upToDraw.turn===s.turn&&upToDraw.stamp===attacker.fieldEntryStamp&&
-    (upToDraw.count===1||upToDraw.count===2||upToDraw.count===3)&&upToDraw.used!==true&&
-    !originalEffectsDisabled(s,attacker))
+    (upToDraw.count===1||upToDraw.count===2||upToDraw.count===3)&&upToDraw.used!==true)
     attackJobs.push({op:'mayDrawUpTo',owner:p,sourceUid:attacker.uid,count:upToDraw.count,grant:true});
    const eventDraw=attacker.eventAttackDrawGranted;
    if(acquiredThisTurn(s,attacker,eventDraw))
