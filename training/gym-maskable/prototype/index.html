@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>retrain-1／32768 白劍研究對戰</title>
+<style>
+  :root { color-scheme: light; font-family: "Iowan Old Style", "Palatino Linotype", Palatino, serif; }
+  body { margin: 0; background: #f4f0e6; color: #1d1a16; }
+  header, main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  p { line-height: 1.5; }
+  form, .panel, .side { background: #fffdf8; border: 1px solid #d9d0c1; border-radius: 8px; padding: 14px; }
+  label { display: inline-block; margin-right: 14px; }
+  button { font: inherit; background: #243526; color: #f7f3ea; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  button.secondary { background: #efe8da; color: #243526; }
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card { min-width: 92px; background: #f7f1e4; border: 1px solid #cfc4b0; border-radius: 6px; padding: 6px; font-size: 0.85rem; }
+  .card small { display: block; color: #655c50; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 16px; }
+  .fault { background: #f8e6e1; border-color: #c46a58; }
+  ul { margin: 8px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>retrain-1／32768 白劍研究對戰</h1>
+  <p>這是凍結權重的研究原型。模型只收到自己座位的觀察與合法動作。正式 v2 沒有被換掉。這一頁不評棋力。</p>
+</header>
+<main>
+  <form id="setup">
+    <label>方式
+      <select name="mode">
+        <option value="human">自己對 retrain-1</option>
+        <option value="mirror">旁觀 retrain-1 對 official-v2</option>
+      </select>
+    </label>
+    <label>種子 <input name="seed" type="number" value="80" min="0" step="1"></label>
+    <label>模型座位
+      <select name="modelSeat"><option value="0">0</option><option value="1">1</option></select>
+    </label>
+    <label>先手
+      <select name="first"><option value="0">座位 0</option><option value="1">座位 1</option></select>
+    </label>
+    <button type="submit">開始</button>
+    <button type="button" id="resume" class="secondary" hidden>繼續</button>
+  </form>
+  <section class="panel" id="status" style="margin-top:12px">尚未開始。</section>
+  <section class="board" id="board"></section>
+  <section class="actions" id="actions"></section>
+  <section class="panel" id="log" style="margin-top:12px"><strong>紀錄</strong><ul></ul></section>
+</main>
+<script>
+const statusEl = document.querySelector("#status");
+const boardEl = document.querySelector("#board");
+const actionsEl = document.querySelector("#actions");
+const logEl = document.querySelector("#log ul");
+
+function cards(list, empty) {
+  if (!list || !list.length) return `<div class="card">${empty}</div>`;
+  return `<div class="cards">${list.filter(Boolean).map(card =>
+    `<div class="card">${card.name || "空"}<small>${card.ready === false ? "橫置" : ""}${card.bp != null ? " BP " + card.bp : ""}</small></div>`
+  ).join("")}</div>`;
+}
+
+function side(player, title) {
+  const hand = player.hand
+    ? cards(player.hand, "沒有手牌")
+    : `<div class="card">手牌 ${player.handCount} 張，內容不公開</div>`;
+  return `<article class="side"><h2>${title}</h2>
+    <p>生命 ${player.lifeCount}　牌庫 ${player.deckCount}　能量 ${player.energyTotal}　AP ${player.apReady}/${player.apTotal}　退場 ${player.removedCount}</p>
+    <h3>手牌</h3>${hand}
+    <h3>前線</h3>${cards(player.front, "空")}
+    <h3>能量區</h3>${cards(player.energy, "空")}
+    <h3>場外</h3>${cards(player.outside, "空")}
+    </article>`;
+}
+
+function show(state) {
+  const metrics = state.metrics || {};
+  const fault = state.fault ? `<p class="fault">故障 ${state.fault.reason}：${state.fault.detail}</p>` : "";
+  statusEl.innerHTML = `${fault}<div class="metrics">
+    <span>階段 ${state.phase || "—"}／${state.pending || "沒有待選"}</span>
+    <span>行動座位 ${state.actor ?? "—"}</span>
+    <span>載入 ${metrics.load_ms} ms</span>
+    <span>最近一步 ${metrics.last_step_ms ?? "—"} ms</span>
+    <span>一步中位數 ${metrics.step_p50_ms ?? "—"} ms</span>
+    <span>模型步數 ${metrics.model_steps}</span>
+    <span>Python ${metrics.python_rss_mb} MB</span>
+    <span>引擎 ${metrics.engine_rss_mb} MB</span>
+    <span>圖檔 ${metrics.onnx_bytes} bytes</span>
+  </div><p>${state.endReason ? "結束：" + state.endReason + "，勝者座位 " + state.winner : (state.fault ? "這一局已停下。" : (state.yourTurn ? "輪到你。" : (state.paused ? "這一段已走完，可以繼續。" : "模型或鏡像正在行動。")))}</p>`;
+  const table = state.table;
+  boardEl.innerHTML = table ? table.players.map((player, index) =>
+    side(player, `座位 ${index}${index === state.modelSeat ? "　retrain-1" : ""}${index === state.viewer ? "　這一頁看到的座位" : ""}`)
+  ).join("") : "";
+  actionsEl.innerHTML = "";
+  for (const action of state.actions || []) {
+    const button = document.createElement("button");
+    button.className = "secondary";
+    button.textContent = action.label;
+    button.addEventListener("click", () => post("/api/act", {index: action.index}));
+    actionsEl.appendChild(button);
+  }
+  logEl.innerHTML = (state.log || []).map(line => `<li>${line}</li>`).join("");
+  document.querySelector("#resume").hidden = !state.paused;
+}
+
+async function post(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    statusEl.textContent = payload.error || "請求失敗";
+    return;
+  }
+  show(payload);
+}
+
+document.querySelector("#resume").addEventListener("click", () => post("/api/continue", {}));
+document.querySelector("#setup").addEventListener("submit", event => {
+  event.preventDefault();
+  const data = new FormData(event.target);
+  post("/api/match", {
+    mode: data.get("mode"),
+    seed: Number(data.get("seed")),
+    modelSeat: Number(data.get("modelSeat")),
+    first: Number(data.get("first")),
+  });
+});
+</script>
+</body>
+</html>

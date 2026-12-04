@@ -1,0 +1,24 @@
+{
+  "weight": "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip",
+  "weight_sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+  "onnx": "training/gym-maskable/prototype/retrain1-32768.onnx",
+  "onnx_sha256": "5cb7b8143da31d480bed239bffe7d46ce230b8a0de10f969b365ab4abaa90c20",
+  "opset": 17,
+  "quantized": false,
+  "policy_changed": false,
+  "schema": {
+    "obsDim": 107778,
+    "actionDim": 4257,
+    "maxEntities": 384,
+    "maxCandidates": 256,
+    "entityDim": 216,
+    "candidateDim": 74,
+    "pointerDim": 22,
+    "entityCount": 0,
+    "candidateCount": 1,
+    "entities": 2,
+    "candidates": 82946,
+    "pointers": 101890,
+    "actionIndex": 107522
+  }
+}

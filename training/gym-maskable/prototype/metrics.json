@@ -1,0 +1,13 @@
+{
+  "seed": 80,
+  "mode": "human",
+  "model_seat": 0,
+  "first": 0,
+  "load_ms": 44.438,
+  "onnx_bytes": 708723,
+  "last_step_ms": 3.168,
+  "step_p50_ms": 3.367,
+  "model_steps": 6,
+  "python_rss_mb": 75.8,
+  "engine_rss_mb": 343.0
+}
