@@ -2167,6 +2167,19 @@ function noteHandOutsideColorDraw(pack,s,physical,owner,event){
  // particular a whole-hand discard must not discard its own triggered draws.
  s.effectQueue.push({op:'draw',owner,count:rule.draw,sourceUid:physical.uid});
 }
+// A visible Raid can earn the same printed movement trigger by moving as
+// part of the Raid procedure (FAQ Q757). Return a job so the Raid's normal
+// entry/witness/LIFE ordering handles it without a fictional physical move.
+function lineShiftRestOrDrawJob(pack,s,physical,owner,from,to){
+ if(from===to||!['front','energy'].includes(from)||!['front','energy'].includes(to)||
+  card(pack,physical).lineShiftRestOrDraw!==true||physical.faceDown===true||
+  originalEffectsDisabled(s,physical)||!raidBoxTextLive(pack,physical,'lineShiftRestOrDraw'))
+  return null;
+ if(to==='energy')return {op:'draw',count:1,owner,sourceUid:physical.uid};
+ const rested=s.players[1-owner].front.filter(c=>c&&c.faceDown!==true&&
+  card(pack,c).type==='character'&&c.ready===false);
+ return rested.length<=1?{op:'restOppFrontOne',optional:true,owner,sourceUid:physical.uid}:null;
+}
 function recordCompletedMove(pack,s,{physical,owner,controller=owner,from,to,reason,sourceUid=null,attachedToUid=null,wasFaceDown=false,deckPosition=null,revealed=false}){
  if(card(pack,physical).energyLineForbidden&&to==='energy'&&from!=='energy')
   throw Error('This character cannot enter or move to the energy line');
@@ -2243,22 +2256,13 @@ function recordCompletedMove(pack,s,{physical,owner,controller=owner,from,to,rea
    if(lineBuff&&physical.faceDown!==true&&!originalEffectsDisabled(s,physical)&&
    raidBoxTextLive(pack,physical,'lineChangeBuff')&&Array.isArray(s.effectQueue))
    s.effectQueue.push({op:'lineChangeBuff',owner,sourceUid:physical.uid,bp:lineBuff.bp});
-  if(card(pack,physical).lineShiftRestOrDraw===true&&physical.faceDown!==true&&
-   !originalEffectsDisabled(s,physical)&&raidBoxTextLive(pack,physical,'lineShiftRestOrDraw')&&
-   Array.isArray(s.effectQueue)){
-   let job=null;
-   if(to==='front'){
-    const rested=s.players[1-owner].front.filter(c=>c&&c.faceDown!==true&&
-     card(pack,c).type==='character'&&c.ready===false);
-    if(rested.length<=1)job={op:'restOppFrontOne',optional:true,owner,sourceUid:physical.uid};
-   }else job={op:'draw',count:1,owner,sourceUid:physical.uid};
-   if(job){
-    // A line-change trigger earned during attack-end movement must resolve
-    // before the queued turn transition, not in the opponent's new turn.
-    const end=s.effectQueue.findIndex(j=>j.op==='advanceAfterAttack');
-    if(end<0)s.effectQueue.push(job);
-    else s.effectQueue.splice(end,0,job);
-   }
+  const lineJob=lineShiftRestOrDrawJob(pack,s,physical,owner,from,to);
+  if(lineJob&&Array.isArray(s.effectQueue)){
+   // A line-change trigger earned during attack-end movement must resolve
+   // before the queued turn transition, not in the opponent's new turn.
+   const end=s.effectQueue.findIndex(j=>j.op==='advanceAfterAttack');
+   if(end<0)s.effectQueue.push(lineJob);
+   else s.effectQueue.splice(end,0,lineJob);
   }
  }
  if(from==='hand'&&to==='outside'&&card(pack,physical).handOutsideFiresRetire===true&&
@@ -10521,6 +10525,10 @@ function performRaid(pack,s,p,cardOnTop,baseUid,line,slot,replaceUid,{entryReady
  const entrySourceType=entryCause==='paidRaid'||entryCause==='lifeRaid'?undefined:
   printedOwnerType(pack,s,p,effectSourceUid);
  const entryJobs=programJobs(pack,s,cardOnTop,'onPlay',p,undefined,entryCause,entrySourceType);
+ // Q757: only an actual change of line by the newly Raided character
+ // earns the movement ability. This also covers LIFE and effect Raids.
+ const lineJob=lineShiftRestOrDrawJob(pack,s,cardOnTop,p,base.line,line);
+ if(lineJob)entryJobs.unshift(lineJob);
  if(top.id==='KMR-1-107')
   entryJobs.push({op:'kmr',id:'KMR-1-021',slot:'onRaidSeen',owner:p,sourceUid:cardOnTop.uid});
  const raidJobs=programJobs(pack,s,cardOnTop,'onRaid',p);
