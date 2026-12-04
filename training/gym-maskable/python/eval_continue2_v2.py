@@ -50,11 +50,18 @@ from eval_phase2_strength import (
     tasks_for,
     value_leaves_the_action,
 )
-from gym_union_arena.env import FAULTS, copy_diagnostics, diagnostic_names
+from gym_union_arena.env import (
+    DIAGNOSTICS,
+    FAULTS,
+    MISSING_SNAPSHOT,
+    diagnostic_names,
+    save_round_diagnostics,
+)
 from train_phase2_c1_seeds import REPO, engine_lock, schema_v3, write_json
 from train_phase2_round5 import SCHEMA_VERSION
 from train_round2 import sha256
 
+SCHEDULED_PROGRAM = "cd2a6a300c764bde955553369a43191ec7632290"
 ROUND = REPO / "training" / "gym-maskable" / "runs" / "phase2-c1-continue2-v2"
 LOCK = ROUND / "lock.json"
 START = REPO / "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip"
@@ -118,11 +125,19 @@ def frozen_drift() -> list[str]:
     return found
 
 
+def execution_program(head: str) -> str:
+    """The scheduled commit stays on record and is not the SHA that may run."""
+    if head == SCHEDULED_PROGRAM:
+        raise SystemExit("cd2a6a3 is the scheduled version and is not the execution version")
+    return head
+
+
 def require_execution_tree() -> str:
     status = subprocess.check_output(["git", "status", "--porcelain"], cwd=REPO, text=True)
     if status.strip():
         raise SystemExit("the work tree is dirty; the execution SHA is not locked")
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
+    return execution_program(head)
 
 
 def clocks(origin: float) -> dict:
@@ -201,11 +216,14 @@ def preflight(program: str) -> dict:
 
 
 def write_lock(ready: dict) -> None:
+    if ready.get("program") == SCHEDULED_PROGRAM:
+        raise SystemExit("cd2a6a3 is the scheduled version and is not the execution version")
     ROUND.mkdir(parents=True, exist_ok=True)
     write_json(LOCK, {
         "round": "phase2-c1-continue2-v2",
         "training": False,
         "evaluation_started": True,
+        "scheduled_program": SCHEDULED_PROGRAM,
         "program": ready["program"],
         "engine": ready["engine"],
         "schema_version": 3,
@@ -263,6 +281,70 @@ def actor_check(schema) -> None:
         raise RuntimeError("loading a policy changed a weight file")
 
 
+def snapshot_path(item, source: Path) -> Path | None:
+    """A play() snapshot is a string. A bare filename belongs in the diagnostic directory."""
+    if isinstance(item, Path):
+        path = item
+    elif isinstance(item, str) and item and item not in {"unrecorded", MISSING_SNAPSHOT}:
+        path = Path(item)
+    else:
+        return None
+    if not path.is_absolute():
+        path = source / path.name
+    return path
+
+
+def preserve_fault(destination: Path, before, snapshots, reason: str, source: Path | None = None) -> dict:
+    """Copy this round's new snapshots. An older file is not a substitute, and saving does not raise."""
+    folder = DIAGNOSTICS if source is None else Path(source)
+    names = set(before or ())
+    preferred = None
+    for item in snapshots or []:
+        path = snapshot_path(item, folder)
+        if path is None or not path.is_file() or path.name in names:
+            continue
+        preferred = str(path)
+        break
+    try:
+        saved = save_round_diagnostics(names, destination, preferred, folder, reason)
+    except Exception as error:
+        destination.mkdir(parents=True, exist_ok=True)
+        kept = []
+        diag = destination / "diagnostics"
+        if diag.is_dir():
+            kept = sorted(path.name for path in diag.glob("*.json") if path.is_file())
+        stopped = destination / "stopped.json"
+        if not stopped.exists():
+            payload = {
+                "reason": reason,
+                "snapshots": kept,
+                "resumable": False,
+                "error": str(error),
+            }
+            if not kept:
+                payload["snapshot"] = MISSING_SNAPSHOT
+            stopped.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        saved = {
+            "snapshots": kept,
+            "record": {"snapshot": kept[0] if len(kept) == 1 else MISSING_SNAPSHOT},
+            "position": (destination / "fault-position.json").is_file(),
+        }
+    saved["status"] = "未完成"
+    saved["snapshot"] = MISSING_SNAPSHOT if not saved.get("snapshots") else saved["record"].get("snapshot")
+    return saved
+
+
+def close_checked(kind: str, directory: Path, before, snapshots, fault, source: Path | None = None) -> dict:
+    """Probe and formal eval share this stop. No fault leaves the diagnostic directory untouched."""
+    if kind not in {"probe", "formal"}:
+        raise ValueError(kind)
+    if not fault:
+        return {"status": None, "snapshots": [], "snapshot": None, "flow": kind}
+    saved = preserve_fault(directory, before, snapshots, fault, source)
+    saved["flow"] = kind
+    return saved
+
+
 def run_probe(schema) -> dict:
     directory = ROUND / "probe"
     directory.mkdir(parents=True)
@@ -270,11 +352,13 @@ def run_probe(schema) -> dict:
     started_at = taipei_now()
     unix_start = time.time()
     deadline = origin + PROBE_WALL_S
+    before = diagnostic_names()
     handle = (directory / "games.jsonl").open("w", encoding="utf-8")
     class_seconds = {}
     class_games = {}
     fault = None
     snapshots = []
+    preserved = {"status": None, "snapshots": [], "snapshot": None}
     try:
         for name in CLASSES:
             if time.perf_counter() >= deadline:
@@ -292,8 +376,7 @@ def run_probe(schema) -> dict:
                 break
     finally:
         handle.close()
-        if snapshots:
-            copy_diagnostics(snapshots, directory / "diagnostics")
+        preserved = close_checked("probe", directory, before, snapshots, fault)
     elapsed = time.perf_counter() - origin
     accepted, projected = probe_accepted(
         elapsed, class_games, class_seconds, fault is None,
@@ -306,6 +389,8 @@ def run_probe(schema) -> dict:
         "projected_s": None if projected is None else projected,
         "accepted": bool(accepted),
         "stopped": fault,
+        "snapshot": preserved.get("snapshot"),
+        "snapshots": list(preserved.get("snapshots") or []),
         "started_at": started_at,
         "finished_at": taipei_now(),
         "unix_start": unix_start,
@@ -328,6 +413,7 @@ def run_formal(schema) -> dict:
     played = []
     fault = None
     snapshots = []
+    preserved = {"status": None, "snapshots": [], "snapshot": None}
     try:
         for name in CLASSES:
             if time.perf_counter() >= deadline:
@@ -348,12 +434,7 @@ def run_formal(schema) -> dict:
                 break
     finally:
         handle.close()
-        if snapshots:
-            copy_diagnostics(snapshots, directory / "diagnostics")
-        elif fault in STOP_REASONS or fault == "fault":
-            fresh = diagnostic_names() - before
-            if fresh:
-                copy_diagnostics(list(fresh), directory / "diagnostics")
+        preserved = close_checked("formal", directory, before, snapshots, fault)
     elapsed = time.perf_counter() - origin
     if elapsed > FORMAL_WALL_S and fault is None:
         fault = "wall"
@@ -388,6 +469,8 @@ def run_formal(schema) -> dict:
         summary = dict(summary, complete=False, label="未完成")
     else:
         summary["label"] = judge(summary)
+    if fault and preserved.get("status") != "未完成":
+        preserved = close_checked("formal", directory, before, snapshots, fault)
     return {
         "complete": complete,
         "reason": None if complete else fault,
@@ -400,7 +483,8 @@ def run_formal(schema) -> dict:
         "monotonic_s": round(elapsed, 6),
         "unix_start": unix_start,
         "unix_end": time.time(),
-        "snapshots": [str(path) for path in snapshots],
+        "snapshot": preserved.get("snapshot"),
+        "snapshots": list(preserved.get("snapshots") or []),
     }
 
 
@@ -420,6 +504,7 @@ def write_report(result: dict) -> None:
         "",
         "continue-2 是看過 #668 三條續訓結果後選出的候選。#668 的整組判定維持未定。這份報告單獨成立，不與該輪合併，也不改寫該輪結論。",
         "",
+        f"原預定版本：`{SCHEDULED_PROGRAM}`",
         f"執行 SHA：`{result.get('program')}`",
         f"起點 SHA256：`{START_SHA256}`",
         f"候選 SHA256：`{CANDIDATE_SHA256}`",

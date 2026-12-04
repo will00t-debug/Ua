@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 PYTHON = Path(__file__).resolve().parent
@@ -55,6 +56,83 @@ def test_rule_seeds_and_frozen_records():
     assert tied["low"] == 0.0
 
 
+def test_fake_fault_saves_a_snapshot_for_both_flows():
+    from eval_continue2_v2 import SCHEDULED_PROGRAM, close_checked, execution_program
+
+    source = (PYTHON / "eval_continue2_v2.py").read_text(encoding="utf-8")
+    assert "copy_diagnostics(" not in source
+    assert 'close_checked("probe"' in source
+    assert 'close_checked("formal"' in source
+    assert '"program": SCHEDULED_PROGRAM' not in source
+    assert SCHEDULED_PROGRAM.startswith("cd2a6a3")
+    try:
+        execution_program(SCHEDULED_PROGRAM)
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("the scheduled version was accepted as the execution SHA")
+    assert execution_program("a" * 40) == "a" * 40
+
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw)
+        folder = root / "diagnostics"
+        folder.mkdir()
+        (folder / "old.json").write_text('{"reason":"historical"}', encoding="utf-8")
+        fresh = folder / "new.json"
+        fresh.write_text('{"reason":"representation","match_seed":11}', encoding="utf-8")
+        outside_dir = root / "outside-source"
+        outside_dir.mkdir()
+        (outside_dir / "old.json").write_text('{"reason":"historical"}', encoding="utf-8")
+        outside = root / "captured.json"
+        outside.write_text('{"reason":"representation","match_seed":12}', encoding="utf-8")
+        before = {"old.json"}
+
+        for kind in ("probe", "formal"):
+            dest = root / f"{kind}-string"
+            saved = close_checked(kind, dest, before, [str(outside)], "representation", outside_dir)
+            assert saved["status"] == "未完成"
+            assert saved["flow"] == kind
+            assert saved["snapshots"] == ["captured.json"]
+            assert (dest / "diagnostics" / "captured.json").read_text(encoding="utf-8") == outside.read_text(encoding="utf-8")
+            assert not (dest / "diagnostics" / "old.json").exists()
+            stopped = json.loads((dest / "stopped.json").read_text(encoding="utf-8"))
+            assert stopped["diagnostic"]["snapshot"] == "captured.json"
+
+        for kind in ("probe", "formal"):
+            dest = root / f"{kind}-name"
+            saved = close_checked(kind, dest, before, ["new.json"], "representation", folder)
+            assert saved["status"] == "未完成"
+            assert saved["snapshots"] == ["new.json"]
+            assert (dest / "diagnostics" / "new.json").is_file()
+            assert not (dest / "diagnostics" / "old.json").exists()
+
+        for kind in ("probe", "formal"):
+            dest = root / f"{kind}-diff"
+            saved = close_checked(kind, dest, before, [], "representation", folder)
+            assert saved["status"] == "未完成"
+            assert saved["snapshots"] == ["new.json"]
+            assert not (dest / "diagnostics" / "old.json").exists()
+
+        quiet = root / "quiet"
+        quiet.mkdir()
+        (quiet / "old.json").write_text('{"reason":"historical"}', encoding="utf-8")
+        for kind in ("probe", "formal"):
+            dest = root / f"{kind}-missing"
+            saved = close_checked(
+                kind, dest, {"old.json"}, [str(quiet / "old.json"), "old.json"], "representation", quiet,
+            )
+            assert saved["status"] == "未完成"
+            assert saved["snapshots"] == []
+            assert saved["snapshot"] == "未取得快照"
+            stopped = json.loads((dest / "stopped.json").read_text(encoding="utf-8"))
+            assert stopped["snapshot"] == "未取得快照"
+            assert stopped["diagnostic"]["snapshot"] == "未取得快照"
+            copied = list((dest / "diagnostics").glob("*.json")) if (dest / "diagnostics").is_dir() else []
+            assert copied == []
+            assert (quiet / "old.json").read_text(encoding="utf-8") == '{"reason":"historical"}'
+
+
 if __name__ == "__main__":
     test_rule_seeds_and_frozen_records()
+    test_fake_fault_saves_a_snapshot_for_both_flows()
     print("continue-2 v2 checks passed")
