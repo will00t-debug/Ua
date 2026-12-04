@@ -55,3 +55,4 @@ jobs:
           python training/gym-maskable/python/test_phase2_c1_confirm.py
           python training/gym-maskable/python/test_phase2_c1_v2_accept.py
           python training/gym-maskable/python/test_phase2_c1_order_cap.py
+          python training/gym-maskable/python/test_retrain1_prototype.py

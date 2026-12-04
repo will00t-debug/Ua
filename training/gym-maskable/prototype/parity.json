@@ -1,0 +1,60 @@
+{
+  "weight_sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+  "onnx_sha256": "5cb7b8143da31d480bed239bffe7d46ce230b8a0de10f969b365ab4abaa90c20",
+  "decisions": 50,
+  "max_logit_abs": 6.4373016357421875e-06,
+  "max_prob_abs": 4.76837158203125e-07,
+  "max_value_abs": 2.980232238769531e-07,
+  "max_step_ms": 20.213,
+  "load_ms": 32.038,
+  "kinds": {
+    "opening": {
+      "seed": 80,
+      "step": 0,
+      "action": 2,
+      "reference_action": 2,
+      "logit_abs": 4.76837158203125e-07,
+      "prob_abs": 0.0,
+      "value_abs": 3.3527612686157227e-08,
+      "legal": 2,
+      "phase": "setup",
+      "pending": "opening-mulligan"
+    },
+    "attack": {
+      "seed": 80,
+      "step": 18,
+      "action": 220,
+      "reference_action": 220,
+      "logit_abs": 4.76837158203125e-07,
+      "prob_abs": 2.3283064365386963e-10,
+      "value_abs": 1.1920928955078125e-07,
+      "legal": 2,
+      "phase": "attack",
+      "pending": ""
+    },
+    "block": {
+      "seed": 80,
+      "step": 20,
+      "action": 236,
+      "reference_action": 236,
+      "logit_abs": 1.1920928955078125e-06,
+      "prob_abs": 1.7881393432617188e-07,
+      "value_abs": 2.9802322387695312e-08,
+      "legal": 2,
+      "phase": "attack",
+      "pending": "block"
+    },
+    "pending": {
+      "seed": 80,
+      "step": 21,
+      "action": 9,
+      "reference_action": 9,
+      "logit_abs": 2.384185791015625e-07,
+      "prob_abs": 1.4901161193847656e-08,
+      "value_abs": 2.384185791015625e-07,
+      "legal": 2,
+      "phase": "attack",
+      "pending": "life-trigger"
+    }
+  }
+}

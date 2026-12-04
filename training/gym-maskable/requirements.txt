@@ -6,3 +6,6 @@ gymnasium==1.4.0
 numpy==2.5.5
 sb3-contrib==2.9.2
 stable-baselines3==2.9.2
+# Executes the frozen retrain-1 graph. These packages do not train or quantize it.
+onnx==1.16.2
+onnxruntime==1.19.2

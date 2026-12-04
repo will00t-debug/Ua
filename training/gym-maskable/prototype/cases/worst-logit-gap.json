@@ -1,0 +1,16 @@
+{
+  "action": 520,
+  "reference_action": 520,
+  "logit_abs": 6.4373016357421875e-06,
+  "prob_abs": 3.67872416973114e-08,
+  "value": -0.36497247219085693,
+  "reference_value": -0.36497244238853455,
+  "value_abs": 2.9802322387695312e-08,
+  "elapsed_s": 0.008273803003248759,
+  "legal": 6,
+  "seed": 80,
+  "step": 37,
+  "kind": null,
+  "phase": "main",
+  "pending": ""
+}
