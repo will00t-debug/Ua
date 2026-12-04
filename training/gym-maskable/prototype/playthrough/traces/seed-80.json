@@ -1,0 +1,388 @@
+{
+  "seed": 80,
+  "mode": "human",
+  "model_seat": 0,
+  "first": 0,
+  "operations": [
+    {
+      "op": "match",
+      "code": 200,
+      "steps": 1,
+      "pending": "opening-mulligan"
+    },
+    {
+      "op": "double",
+      "index": 2,
+      "label": "保留這手牌",
+      "pending": "opening-mulligan",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 8,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 9,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 10,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 17,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 18,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 19,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 20,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 21,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 更木 剣八",
+      "pending": "opening-mulligan",
+      "steps": 28,
+      "next_pending": "block"
+    },
+    {
+      "op": "double",
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "block",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "double",
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 33,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 34,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 35,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 36,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 野晒",
+      "pending": "life-trigger",
+      "steps": 41,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 43,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 45,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 46,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 47,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 48,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 49,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 卍解",
+      "pending": "life-trigger",
+      "steps": 59,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 62,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 63,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 64,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 500,
+      "label": "打出 卯ノ花 烈 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 65,
+      "next_pending": "effect-discard-gate"
+    },
+    {
+      "op": "double",
+      "index": 5,
+      "label": "不支付成本",
+      "pending": "effect-discard-gate",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 406,
+      "label": "打出 日番谷 冬獅郎 能量區 第2格",
+      "pending": "effect-discard-gate",
+      "steps": 67,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 408,
+      "label": "打出 更木 剣八 能量區 第3格",
+      "pending": "effect-discard-gate",
+      "steps": 68,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "effect-discard-gate",
+      "steps": 69,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "effect-discard-gate",
+      "steps": 79,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "effect-discard-gate",
+      "steps": 81,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "effect-discard-gate",
+      "steps": 83,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "effect-discard-gate",
+      "steps": 85,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "effect-discard-gate",
+      "steps": 87,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "effect-discard-gate",
+      "steps": 89,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "effect-discard-gate",
+      "steps": 91,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "effect-discard-gate",
+      "steps": 93,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "effect-discard-gate",
+      "steps": 94,
+      "next_pending": ""
+    }
+  ],
+  "fault": null
+}

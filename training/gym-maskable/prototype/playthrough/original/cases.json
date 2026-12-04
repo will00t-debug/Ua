@@ -1,0 +1,52 @@
+{
+  "header": {
+    "program_sha": "38855ee5e7bc20f364b858db8766dd4bae4d9639",
+    "weight_sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+    "onnx_sha256": "5cb7b8143da31d480bed239bffe7d46ce230b8a0de10f969b365ab4abaa90c20",
+    "manifest_sha256": "72192bc802d3f9206e21e0e042aa067077720f14b01f778ab0575c3f39e71f07",
+    "onnx_bytes": 708723,
+    "quantized": false,
+    "locks": {
+      "confirm": "未定",
+      "accept": "通過",
+      "accept_program": "dd4260a232a6b6fcd8557e27b6b34a7312680c00"
+    },
+    "started_taipei": "2026-12-04 10:58:12 台北時間"
+  },
+  "cases": [
+    {
+      "seed": 80,
+      "mode": "human",
+      "model_seat": 0,
+      "first": 0,
+      "finished": false,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 94,
+      "buttons": {
+        "opening": 1,
+        "attack": 0,
+        "block": 7,
+        "life": 6,
+        "effect": 1
+      },
+      "issues": [
+        "同一組選項文字重複：chooseHandLimit 更木 剣八、chooseHandLimit 野晒、chooseHandLimit 卍解、chooseHandLimit 藍染 惣右介、chooseHandLimit 藍染 惣右介、chooseHandLimit 日番谷 冬獅郎、chooseHandLimit 更木 剣八、chooseHandLimit 藍染 惣右介、chooseHandLimit 日番谷 冬獅郎",
+        "同一組選項文字重複：chooseHandLimit 野晒、chooseHandLimit 卍解、chooseHandLimit 藍染 惣右介、chooseHandLimit 藍染 惣右介、chooseHandLimit 日番谷 冬獅郎、chooseHandLimit 更木 剣八、chooseHandLimit 藍染 惣右介、chooseHandLimit 日番谷 冬獅郎、chooseHandLimit 更木 剣八",
+        "同一組選項文字重複：chooseHandLimit 卍解、chooseHandLimit 藍染 惣右介、chooseHandLimit 藍染 惣右介、chooseHandLimit 日番谷 冬獅郎、chooseHandLimit 更木 剣八、chooseHandLimit 藍染 惣右介、chooseHandLimit 日番谷 冬獅郎、chooseHandLimit 更木 剣八、chooseHandLimit 日番谷 冬獅郎",
+        "按鈕只顯示內部動作名稱：chooseDiscardGate",
+        "同一組選項文字重複：chooseDiscardGate、chooseDiscardGate 藍染 惣右介、chooseDiscardGate 藍染 惣右介、chooseDiscardGate 日番谷 冬獅郎、chooseDiscardGate 更木 剣八、chooseDiscardGate 藍染 惣右介、chooseDiscardGate 日番谷 冬獅郎、chooseDiscardGate 更木 剣八、chooseDiscardGate 日番谷 冬獅郎",
+        "同一組選項文字重複：下一階段、打出 日番谷 冬獅郎 能量區 第2格、打出 日番谷 冬獅郎 能量區 第3格、打出 日番谷 冬獅郎 能量區 第4格、打出 日番谷 冬獅郎 前線 第1格、打出 日番谷 冬獅郎 前線 第2格、打出 日番谷 冬獅郎 前線 第3格、打出 日番谷 冬獅郎 前線 第4格、打出 更木 剣八 能量區 第2格、打出 更木 剣八 能量區 第3格、打出 更木 剣八 能量區 第4格、打出 更木 剣八 前線 第1格、打出 更木 剣八 前線 第2格、打出 更木 剣八 前線 第3格、打出 更木 剣八 前線 第4格、打出 日番谷 冬獅郎 能量區 第2格、打出 日番谷 冬獅郎 能量區 第3格、打出 日番谷 冬獅郎 能量區 第4格、打出 日番谷 冬獅郎 前線 第1格、打出 日番谷 冬獅郎 前線 第2格、打出 日番谷 冬獅郎 前線 第3格、打出 日番谷 冬獅郎 前線 第4格、打出 日番谷 冬獅郎 能量區 第2格、打出 日番谷 冬獅郎 能量區 第3格、打出 日番谷 冬獅郎 能量區 第4格、打出 日番谷 冬獅郎 前線 第1格、打出 日番谷 冬獅郎 前線 第2格、打出 日番谷 冬獅郎 前線 第3格、打出 日番谷 冬獅郎 前線 第4格",
+        "同一組選項文字重複：下一階段、打出 更木 剣八 能量區 第3格、打出 更木 剣八 能量區 第4格、打出 更木 剣八 前線 第1格、打出 更木 剣八 前線 第2格、打出 更木 剣八 前線 第3格、打出 更木 剣八 前線 第4格、打出 日番谷 冬獅郎 能量區 第3格、打出 日番谷 冬獅郎 能量區 第4格、打出 日番谷 冬獅郎 前線 第1格、打出 日番谷 冬獅郎 前線 第2格、打出 日番谷 冬獅郎 前線 第3格、打出 日番谷 冬獅郎 前線 第4格、打出 日番谷 冬獅郎 能量區 第3格、打出 日番谷 冬獅郎 能量區 第4格、打出 日番谷 冬獅郎 前線 第1格、打出 日番谷 冬獅郎 前線 第2格、打出 日番谷 冬獅郎 前線 第3格、打出 日番谷 冬獅郎 前線 第4格"
+      ],
+      "leaks": [
+        "頁面回應含有內部 UID"
+      ],
+      "fault": null
+    }
+  ],
+  "orders": {
+    "ok": true,
+    "note": "這一輪只重測部分案例，排序快照沿用上一份。"
+  }
+}

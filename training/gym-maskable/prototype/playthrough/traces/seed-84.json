@@ -1,0 +1,47 @@
+{
+  "seed": 84,
+  "mode": "mirror",
+  "model_seat": 0,
+  "first": 0,
+  "operations": [
+    {
+      "op": "match",
+      "code": 200,
+      "steps": 32,
+      "pending": ""
+    },
+    {
+      "op": "double-continue",
+      "codes": [
+        200,
+        409
+      ],
+      "steps": 32
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 96,
+      "from": 64
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 128,
+      "from": 96
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 160,
+      "from": 128
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 161,
+      "from": 160
+    }
+  ],
+  "fault": null
+}

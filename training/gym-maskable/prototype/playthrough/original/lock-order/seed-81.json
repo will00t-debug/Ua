@@ -1,0 +1,160 @@
+{
+  "seed": 81,
+  "mode": "human",
+  "model_seat": 0,
+  "first": 1,
+  "operations": [
+    {
+      "op": "match",
+      "code": 200,
+      "steps": 0,
+      "pending": "opening-mulligan"
+    },
+    {
+      "op": "double",
+      "index": 2,
+      "label": "保留這手牌",
+      "pending": "opening-mulligan",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 3,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 4,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 5,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 11,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 12,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 13,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 14,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 19,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 20,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 21,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 22,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 23,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 野晒",
+      "pending": "opening-mulligan",
+      "steps": 29,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 30,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 409,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": null,
+      "next_pending": null
+    }
+  ],
+  "fault": null
+}

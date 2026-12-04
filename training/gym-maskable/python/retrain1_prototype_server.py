@@ -303,39 +303,39 @@ def make_handler(actor: OnnxActor):
             if not gate.acquire(blocking=False):
                 self._send(409, {"error": "對局正在處理上一個操作"})
                 return
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(length) if length else b"{}"
+            code, payload = 500, {"error": "未完成"}
             try:
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b"{}"
                 request = json.loads(raw.decode("utf-8"))
                 if self.path == "/api/match":
                     if match["current"] is not None:
                         match["current"].close()
                     current = Match(actor)
                     match["current"] = current
-                    self._send(200, current.start(
+                    code, payload = 200, current.start(
                         str(request.get("mode") or "human"),
                         int(request.get("seed")),
                         int(request.get("modelSeat")),
                         int(request.get("first")),
-                    ))
-                    return
-                current = match["current"]
-                if current is None:
-                    self._send(409, {"error": "no match"})
-                    return
-                if self.path == "/api/act":
-                    self._send(200, current.act(int(request.get("index"))))
-                    return
-                if self.path == "/api/continue":
-                    self._send(200, current.continue_play())
-                    return
-                self._send(404, {"error": "not found"})
+                    )
+                else:
+                    current = match["current"]
+                    if current is None:
+                        code, payload = 409, {"error": "no match"}
+                    elif self.path == "/api/act":
+                        code, payload = 200, current.act(int(request.get("index")))
+                    elif self.path == "/api/continue":
+                        code, payload = 200, current.continue_play()
+                    else:
+                        code, payload = 404, {"error": "not found"}
             except MatchBusy as error:
-                self._send(409, {"error": str(error)})
+                code, payload = 409, {"error": str(error)}
             except Exception as error:
-                self._send(400, {"error": str(error)})
+                code, payload = 400, {"error": str(error)}
             finally:
                 gate.release()
+            self._send(code, payload)
 
     return Handler
 

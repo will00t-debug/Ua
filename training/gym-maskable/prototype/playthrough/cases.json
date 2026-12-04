@@ -1,0 +1,187 @@
+{
+  "header": {
+    "program_sha": "38855ee5e7bc20f364b858db8766dd4bae4d9639",
+    "weight_sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+    "onnx_sha256": "5cb7b8143da31d480bed239bffe7d46ce230b8a0de10f969b365ab4abaa90c20",
+    "manifest_sha256": "72192bc802d3f9206e21e0e042aa067077720f14b01f778ab0575c3f39e71f07",
+    "onnx_bytes": 708723,
+    "quantized": false,
+    "locks": {
+      "confirm": "未定",
+      "accept": "通過",
+      "accept_program": "dd4260a232a6b6fcd8557e27b6b34a7312680c00"
+    },
+    "started_taipei": "2026-12-04 11:02:33 台北時間"
+  },
+  "cases": [
+    {
+      "seed": 80,
+      "mode": "human",
+      "model_seat": 0,
+      "first": 0,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 94,
+      "buttons": {
+        "opening": 1,
+        "attack": 0,
+        "block": 7,
+        "life": 6,
+        "effect": 1
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 81,
+      "mode": "human",
+      "model_seat": 0,
+      "first": 1,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 153,
+      "buttons": {
+        "opening": 1,
+        "attack": 1,
+        "block": 8,
+        "life": 6,
+        "effect": 4
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 82,
+      "mode": "human",
+      "model_seat": 1,
+      "first": 0,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 105,
+      "buttons": {
+        "opening": 1,
+        "attack": 0,
+        "block": 7,
+        "life": 3,
+        "effect": 8
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 83,
+      "mode": "human",
+      "model_seat": 1,
+      "first": 1,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 1,
+      "steps": 111,
+      "buttons": {
+        "opening": 1,
+        "attack": 2,
+        "block": 7,
+        "life": 6,
+        "effect": 4
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 84,
+      "mode": "mirror",
+      "model_seat": 0,
+      "first": 0,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 161,
+      "buttons": {
+        "opening": 0,
+        "attack": 0,
+        "block": 0,
+        "life": 0,
+        "effect": 0
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 85,
+      "mode": "mirror",
+      "model_seat": 0,
+      "first": 1,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 131,
+      "buttons": {
+        "opening": 0,
+        "attack": 0,
+        "block": 0,
+        "life": 0,
+        "effect": 0
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 86,
+      "mode": "mirror",
+      "model_seat": 1,
+      "first": 0,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 154,
+      "buttons": {
+        "opening": 0,
+        "attack": 0,
+        "block": 0,
+        "life": 0,
+        "effect": 0
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    },
+    {
+      "seed": 87,
+      "mode": "mirror",
+      "model_seat": 1,
+      "first": 1,
+      "finished": true,
+      "end_reason": "normal",
+      "winner": 0,
+      "steps": 153,
+      "buttons": {
+        "opening": 0,
+        "attack": 0,
+        "block": 0,
+        "life": 0,
+        "effect": 0
+      },
+      "issues": [],
+      "leaks": [],
+      "fault": null
+    }
+  ],
+  "orders": {
+    "ok": true,
+    "note": "兩張同名公開生命以 RAID 與 COLOR 區分；兩張登場效果分別對到敵方前線 REST 與手牌效果。暗牌與內部 UID 沒有出現。這不是八局完整對局。"
+  },
+  "repairs": [
+    "labels",
+    "lock-before-send",
+    "trigger-spot"
+  ]
+}
