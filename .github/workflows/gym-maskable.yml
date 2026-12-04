@@ -40,6 +40,7 @@ jobs:
           node --test tests/gym-maskable-feasibility.test.mjs
           node --test tests/entity-candidate.test.mjs
           node --test tests/order-cap-fault.test.mjs
+          node --test tests/retrain1-order-labels.test.mjs
       - name: Action mask, SubprocVecEnv, and a tiny MaskablePPO learn
         env:
           PYTHONPATH: training/gym-maskable/python

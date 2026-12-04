@@ -136,10 +136,14 @@ def export_graph(path: Path = ONNX_PATH, manifest: Path = MANIFEST_PATH) -> dict
         opset_version=17,
         dynamo=False,
     )
+    try:
+        shown = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        shown = path.name
     document = {
         "weight": WEIGHT.relative_to(ROOT).as_posix(),
         "weight_sha256": EXPECTED_SHA256,
-        "onnx": path.relative_to(ROOT).as_posix(),
+        "onnx": shown,
         "onnx_sha256": sha256(path),
         "opset": 17,
         "quantized": False,
@@ -150,14 +154,18 @@ def export_graph(path: Path = ONNX_PATH, manifest: Path = MANIFEST_PATH) -> dict
     return document
 
 
-def _manifest() -> dict:
-    document = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+def read_manifest(path: Path = MANIFEST_PATH, graph: Path = ONNX_PATH) -> dict:
+    document = json.loads(path.read_text(encoding="utf-8"))
     if document.get("weight_sha256") != EXPECTED_SHA256 or document.get("quantized") is not False:
         raise RuntimeError("prototype manifest does not describe the frozen unquantized export")
-    if sha256(ONNX_PATH) != document["onnx_sha256"]:
+    if sha256(graph) != document["onnx_sha256"]:
         raise RuntimeError("exported graph hash does not match the manifest")
     require_weight()
     return document
+
+
+def _manifest() -> dict:
+    return read_manifest()
 
 
 def unpack(obs: np.ndarray, schema: dict) -> dict:
@@ -236,13 +244,13 @@ def decide(logits: np.ndarray, mask: np.ndarray) -> dict:
 class OnnxActor:
     """The simulator's execution path. It does not load the PyTorch policy."""
 
-    def __init__(self, path: Path = ONNX_PATH):
+    def __init__(self, path: Path = ONNX_PATH, manifest: Path = MANIFEST_PATH):
         import onnxruntime as ort
 
         started = time.perf_counter()
-        document = _manifest()
-        if path.resolve() != ONNX_PATH.resolve():
-            raise RuntimeError("the prototype loads the exported graph next to its manifest")
+        if path.resolve() == ONNX_PATH.resolve() and manifest.resolve() != MANIFEST_PATH.resolve():
+            raise RuntimeError("the committed graph uses its committed manifest")
+        document = read_manifest(manifest, path)
         self.schema = document["schema"]
         self.session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
         self.load_s = time.perf_counter() - started
