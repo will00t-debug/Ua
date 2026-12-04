@@ -1,0 +1,24 @@
+{
+  "games": 12,
+  "class_games": {
+    "start": 4,
+    "continue-2": 4,
+    "mirror": 4
+  },
+  "class_seconds": {
+    "start": 20.494132,
+    "continue-2": 20.233904,
+    "mirror": 37.113424
+  },
+  "elapsed_s": 77.841738,
+  "projected_s": 4981.853453697637,
+  "accepted": false,
+  "stopped": null,
+  "snapshot": null,
+  "snapshots": [],
+  "started_at": "2026-12-04 16:45 台北時間",
+  "finished_at": "2026-12-04 16:46 台北時間",
+  "unix_start": 1796373907.2877493,
+  "unix_end": 1796373985.129526,
+  "weights": "not saved"
+}
