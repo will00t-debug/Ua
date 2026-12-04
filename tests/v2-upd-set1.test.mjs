@@ -1075,6 +1075,31 @@ test('the previous-raid AP cut works in hand, and the raid-turn bonus needs a fa
  assert.equal(assertUniversalMatch(pack,s),true);
 });
 
+test('UPD-1-073 low-BP grant lasts the attack and expires on the next turn',()=>{
+ const counts=deckOf({'UPD-1-073':2,'UPD-1-069':4});
+ let s=reach(counts,173);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-069','energy',i);
+ const base=seat(s,0,'UPD-1-069','front',0);
+ const top=hold(s,0,'UPD-1-073');
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid);
+ s=act(s,a=>a.mode==='low'&&a.uid===top.uid);
+ const vodka=()=>s.players[0].front.find(c=>c?.uid===top.uid);
+ assert.equal(vodka().lowBpUnblockable.bp,3000);
+ assert.equal(universalImpact(pack,s,vodka()),1);
+ while(s.phase!=='attack')s=act(s,a=>a.type==='next');
+ s=act(s,a=>a.type==='attack'&&a.uid===top.uid);
+ while(s.pending)s=act(s,a=>a.uid==null||a.mode==='skip',s.pending.player);
+ assert.equal(s.phase,'attack');
+ assert.equal(vodka().lowBpUnblockable.bp,3000);
+ s=act(s,a=>a.type==='next');
+ assert.equal(s.active,1);
+ assert.equal(s.phase,'start');
+ assert.equal(vodka().lowBpUnblockable,undefined);
+ const lived=vodka();
+ lived.lowBpUnblockable={turn:s.turn,stamp:lived.fieldEntryStamp,bp:3000};
+ assert.throws(()=>assertUniversalMatch(pack,s),/Forged low-BP unblockable/);
+});
+
 test('Haru Urara reenters from a hand leave only with yellow energy and stops at 113',()=>{
  const counts=deckOf({'UPD-1-017':4,'UPD-1-026':4,'UPD-1-002':4});
  let s=reach(counts,96);

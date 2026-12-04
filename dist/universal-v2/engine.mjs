@@ -2751,6 +2751,7 @@ function clearTurnBattleGrants(unit){
  delete unit.mustBlockGranted;
  delete unit.attackWinDrawGranted;
  delete unit.blockAtLeastGranted;
+ delete unit.lowBpUnblockable;
  delete unit.firstAttackBlockAtLeast;
  delete unit.readyOnAttackGranted;
  // 「このターン中」 selection and battle flags. The next turn's startTurn
@@ -31100,8 +31101,10 @@ export function assertUniversalMatch(pack,s){
     const mark='|umaLow|'+physical.uid;
     if(typeof key!=='string'||!key.endsWith(mark))return false;
     const uid=key.slice(0,-mark.length);
-    const source=[...field(s.players[owner]),...s.players[owner].outside,
-     ...(s.players[owner].removed||[])].find(c=>c?.uid===uid);
+    // The grant lasts this turn after the printed source is buried, bounced,
+    // or otherwise leaves the visible line. The same lookup already proves
+    // the BP-ceiling grant.
+    const source=physicalAnywhere(s.players[owner],uid);
     return !!source&&(card(pack,source).effects?.onPlay||[]).some(e=>
      e.op==='grantLowBlock'&&e.bp===lowBlock.bp);
    });
