@@ -13,6 +13,29 @@ export const SOLO_SETUP_URL='/universal-v2-preview.html';
 const MAX_AGE=24*60*60*1000;
 const isPlain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const validFirst=x=>x===0||x===1;
+const validFirstChoice=x=>validFirst(x)||x==='random';
+
+// Keep the player's preference in the launch handoff. Resolve it only when
+// starting a fresh match; the reducer and replay always use a numeric seat.
+export function resolveSoloFirst(choice,{cryptoSource=globalThis.crypto,random=Math.random}={}){
+ if(validFirst(choice))return choice;
+ if(choice!=='random')throw Error('請重新選擇先後手。');
+ if(cryptoSource?.getRandomValues){
+  try{
+   const sample=new Uint32Array(1);
+   cryptoSource.getRandomValues(sample);
+   return sample[0]&1; // Equal number of even and odd UInt32 values.
+  }catch{/* Use the browser's fallback random source. */}
+ }
+ const fraction=random();
+ if(typeof fraction!=='number'||!Number.isFinite(fraction)||fraction<0||fraction>=1)
+  throw Error('無法隨機選擇先後手。');
+ return fraction<0.5?0:1;
+}
+
+export function matchesSoloFirst(choice,first){
+ return validFirst(first)&&(choice==='random'||choice===first);
+}
 const validDifficulty=x=>['easy','normal','hard','learned'].includes(x);
 const WS=DESIGNATED_BLEACH_DECKS.find(item=>item.key==='white-sword');
 const WS_COUNTS=Object.freeze(Object.fromEntries((WS?.entries||[]).map(item=>[item.cardId,item.copies])));
@@ -23,7 +46,7 @@ export function isDesignatedWhiteSword(packId,counts){
 }
 
 export function prepareSoloBattle({mine,foe,first,difficulty,recordDeckId=null,whiteSwordV2=false,now=Date.now(),nonce=0}){
- if(!validFirst(first)||!validDifficulty(difficulty)||!Number.isSafeInteger(now)||now<1)
+ if(!validFirstChoice(first)||!validDifficulty(difficulty)||!Number.isSafeInteger(now)||now<1)
   throw Error('請重新選擇對戰設定。');
  if(whiteSwordV2===true&&!isDesignatedWhiteSword(foe?.pack?.id,foe?.counts))
   throw Error('白劍專屬 AI 僅適用電腦使用指定 50 張白劍牌組。');
@@ -62,7 +85,7 @@ export function loadSoloBattle(storage,{now=Date.now()}={}){
  if(!isPlain(data)||data.version!==1||typeof data.id!=='string'||
   !/^\d{10,17}-\d{1,10}$/.test(data.id)||
   !Number.isSafeInteger(data.createdAt)||data.createdAt>now+60000||
-  now-data.createdAt>MAX_AGE||!validFirst(data.first)||
+  now-data.createdAt>MAX_AGE||!validFirstChoice(data.first)||
   !validDifficulty(data.difficulty)||!Array.isArray(data.decks)||data.decks.length!==2||
   !(data.recordDeckId===null||typeof data.recordDeckId==='string'&&data.recordDeckId.length<=80)||
   !(data.whiteSwordV2===undefined||typeof data.whiteSwordV2==='boolean'))

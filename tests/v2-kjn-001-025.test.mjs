@@ -962,6 +962,123 @@ test('KJN-1-016 doubles the attack, forces only the first block, and can recover
  takeLife(ids,16004,'KJN-1-016','raid');
 });
 
+// Official UA52BT/KJN-1-016 + Q2115–Q2117. A facedown attached to
+// Claire before Raid is still under the resulting character.
+for(const hasSid of [true,false])test(`KJN-1-016 inherits a facedown tucked before Raid; Sid=${hasSid}`,()=>{
+ const ids=['KJN-1-016','KJN-1-013','KJN-1-019','KJN-1-002','KJN-1-014','KJN-1-010','KJN-1-026','KJN-1-023'];
+ let s=main(ids,hasSid?16005:16006);
+ pay(s,['KJN-1-026','KJN-1-014','KJN-1-023']);
+ const base=put(s,0,'KJN-1-013','front',0,true);
+ if(hasSid)put(s,0,'KJN-1-019','front',1,true);
+ const aurora=put(s,0,'KJN-1-002','energy',3,true);
+ s=activate(s,aurora.uid);
+ s=choose(s,a=>a.mode==='host'&&a.uid===base.uid);
+ s=choose(s,a=>a.mode==='discard');
+ const raider=toHand(s,0,'KJN-1-016');
+ s=raidOnto(s,raider.uid,base.uid);
+ const live=find(s,0,raider.uid);
+ assert.equal(live.stack[0].under[0].uid,aurora.uid);
+ assert.equal(live.stack[0].under[0].faceDown,true);
+ const raidedBp=bp(s,0,raider.uid);
+ assert.equal(!!live.kjnFirstMustBlock,hasSid);
+ const spare=put(s,0,'KJN-1-002','energy',3,true);
+ const canTuckAgain=legal(s,a=>a.type==='activate'&&a.uid===spare.uid)&&
+  legal(activate(s,spare.uid),a=>a.mode==='host'&&a.uid===raider.uid);
+ const wall=put(s,1,'KJN-1-010','front',0,true);
+ setLife(s,1,['KJN-1-010','KJN-1-010','KJN-1-010']);
+ s=toPhase(s,'attack');
+ s=attack(s,raider.uid);
+ assert.equal(find(s,0,raider.uid).ready,true,'first attack must re-activate Claire');
+ assert.equal(raidedBp,5000);
+ assert.equal(canTuckAgain,false,'Claire already has a facedown under her Raid base');
+ assert.equal(legal(s,a=>a.type==='chooseBlock'&&a.uid===null),!hasSid);
+ s=choose(s,a=>a.uid===wall.uid);
+ assert.equal(legal(s,a=>a.type==='attack'&&a.uid===raider.uid),true);
+ s=attack(s,raider.uid);
+ assert.equal(legal(s,a=>a.type==='chooseBlock'&&a.uid===null),true);
+ s=choose(s,a=>a.uid===null);
+ assert.equal(find(s,0,raider.uid).ready,false);
+ assert.equal(legal(s,a=>a.type==='attack'&&a.uid===raider.uid),false);
+ assertUniversalMatch(packs,s);
+});
+
+test('KJN-1-016 inherits retirement recovery and KJN-1-038 targeting protection from a pre-Raid facedown',()=>{
+ const ids=['KJN-1-016','KJN-1-013','KJN-1-002','KJN-1-014','KJN-1-010','KJN-1-026','KJN-1-023','KJN-1-038'];
+ let s=main(ids,16007);
+ pay(s,['KJN-1-026','KJN-1-014','KJN-1-023']);
+ const base=put(s,0,'KJN-1-013','front',0,true);
+ const aurora=put(s,0,'KJN-1-002','energy',3,true);
+ s=activate(s,aurora.uid);
+ s=choose(s,a=>a.mode==='host'&&a.uid===base.uid);
+ s=choose(s,a=>a.mode==='discard');
+ const raider=toHand(s,0,'KJN-1-016');
+ s=raidOnto(s,raider.uid,base.uid);
+ const protection=toHand(s,0,'KJN-1-038');
+ s=choose(s,a=>a.type==='event'&&a.uid===protection.uid);
+ s=choose(s,a=>a.mode==='skip');
+ assert.equal(s.pending.step,'tax');
+ assert.equal(legal(s,a=>a.mode==='tax'&&a.uid===raider.uid),true);
+ s=choose(s,a=>a.mode==='skip');
+ const hitter=put(s,0,'KJN-1-010','front',2,true);
+ setLife(s,1,['KJN-1-038','KJN-1-010']);
+ s=toPhase(s,'attack');
+ s=hit(s,hitter.uid);
+ s=choose(s,a=>a.mode==='special'&&a.uid===raider.uid);
+ assert.equal(s.pending.step,'recoverClaire');
+ s=choose(s,a=>a.mode==='hand'&&a.uid===base.uid);
+ assert.equal(s.players[0].hand.some(c=>c.uid===base.uid),true);
+ assert.equal(s.players[0].outside.some(c=>c.uid===aurora.uid),true);
+ assertUniversalMatch(packs,s);
+});
+
+test('KJN-1-015 gains its own-turn BP and Impact from a pre-Raid facedown',()=>{
+ const ids=['KJN-1-015','KJN-1-012','KJN-1-002','KJN-1-026','KJN-1-010'];
+ let s=main(ids,15005);
+ pay(s,['KJN-1-026','KJN-1-026','KJN-1-010']);
+ const base=put(s,0,'KJN-1-012','front',0,true);
+ const aurora=put(s,0,'KJN-1-002','energy',3,true);
+ s=activate(s,aurora.uid);
+ s=choose(s,a=>a.mode==='host'&&a.uid===base.uid);
+ s=choose(s,a=>a.mode==='discard');
+ const raider=toHand(s,0,'KJN-1-015');
+ s=raidOnto(s,raider.uid,base.uid);
+ if(s.pending)s=choose(s,a=>a.mode==='skip');
+ assert.equal(bp(s,0,raider.uid),5000);
+ assert.equal(universalImpact(pack,s,find(s,0,raider.uid)),1);
+ assertUniversalMatch(packs,s);
+ s=passTo(s,1,'main');
+ assert.equal(bp(s,0,raider.uid),4000);
+ assert.equal(universalImpact(pack,s,find(s,0,raider.uid)),0);
+});
+
+for(const mode of ['no-facedown','ordinary','silenced'])test(`KJN-1-016 cannot double attack without live Raid bonus: ${mode}`,()=>{
+ const ids=['KJN-1-016','KJN-1-013','KJN-1-002','KJN-1-014','KJN-1-010','KJN-1-026','KJN-1-023'];
+ let s=main(ids,16008);
+ pay(s,['KJN-1-026','KJN-1-014','KJN-1-023']);
+ const raider=toHand(s,0,'KJN-1-016');
+ if(mode==='ordinary')s=play(s,raider.uid);
+ else{
+  const base=put(s,0,'KJN-1-013','front',0,true);
+  s=raidOnto(s,raider.uid,base.uid);
+ }
+ const unit=find(s,0,raider.uid);
+ unit.ready=true;
+ if(mode!=='no-facedown'){
+  const aurora=put(s,0,'KJN-1-002','energy',3,true);
+  s=activate(s,aurora.uid);
+  s=choose(s,a=>a.mode==='host'&&a.uid===raider.uid);
+  s=choose(s,a=>a.mode==='discard');
+ }
+ if(mode==='silenced')silence(s,find(s,0,raider.uid));
+ assert.equal(bp(s,0,raider.uid),4000);
+ setLife(s,1,['KJN-1-010','KJN-1-010']);
+ s=toPhase(s,'attack');
+ s=hit(s,raider.uid);
+ assert.equal(find(s,0,raider.uid).ready,false);
+ assert.equal(legal(s,a=>a.type==='attack'&&a.uid===raider.uid),false);
+ assertUniversalMatch(packs,s);
+});
+
 test('KJN-1-017 reveals one yellow event or field and orders the rest privately',()=>{
  const ids=['KJN-1-017','KJN-1-035','KJN-1-037','KJN-1-010','KJN-1-026'];
  let s=main(ids,17001);

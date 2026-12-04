@@ -7,7 +7,7 @@ test('a pending effect cannot fill the phone with the source card illustration',
  const ui=read('universal-v2/online-battle-ui.mjs');
  const css=read('online-battle.css');
  assert.match(ui,/class:'dialog pending panel online-compact-effect-dialog'/);
- assert.match(ui,/class:'online-effect-scroll'},actions,effectSource,lookedAt/);
+ assert.match(ui,/class:'online-effect-scroll'},attackLifeSummary.*?actions,effectSource,lookedAt/);
  assert.match(ui,/decisionButtons.length>0&&decisionButtons.length<=2/,'only simple legal choices move to the footer');
  assert.match(ui,/max-width:76px;max-height:104px;object-fit:contain/);
  assert.match(ui,/grid-template-columns:76px minmax\(0,1fr\)/);
@@ -23,7 +23,7 @@ test('all online card choice galleries cap illustrations and allow inner scrolli
  const online=read('online.mjs');
  assert.equal((online.match(/grid-template-columns:repeat\(auto-fill,minmax\(86px,100px\)\)/g)||[]).length,4);
  assert.equal((online.match(/max-height:138px;aspect-ratio:63\/88/g)||[]).length,5);
- assert.match(online,/online-battle-ui\.mjs\?v=20261125mill2/);
+ assert.match(online,/online-battle-ui\.mjs\?v=20261201attacklife/);
 });
 
 test('online.html directly preloads the scoped battle sheet and updates the version',()=>{

@@ -1,7 +1,7 @@
 // UA52BT scripts. The engine passes zone helpers; this file does not import it.
 // Printed 「まで」 includes zero. A name-once lock is spent only when the
 // printed condition applies. Registration is not an official FAQ certification.
-import {cardHasName,cardHasTrait} from './field-conditions.mjs';
+import {cardHasName,cardHasTrait,hasFacedownUnder} from './field-conditions.mjs?v=20261201claire';
 import {originalEffectsDisabled} from './continuous-states.mjs';
 
 const SID='シド・カゲノー';
@@ -220,7 +220,7 @@ function tuckField(pack,s,owner,uid,host,sourceUid){
  A.record(pack,s,{physical,owner,from:detached.from,to:'raid-under',reason:'own-effect',sourceUid:host.uid});
 }
 function hosts(s,owner){
- return chars(s,owner,c=>named(A.pack,c,CLAIRE,s)&&facedowns(c).length===0);
+ return chars(s,owner,c=>named(A.pack,c,CLAIRE,s)&&!hasFacedownUnder(c));
 }
 function offerPay(s,spec,reason,next){
  const hand=plOf(s,spec.player).hand;
@@ -869,7 +869,7 @@ export function resolveKjnPending(pack,s,action){
    if(loc)A.retire(pack,s,1-owner,loc.line,loc.slot);
   }
   const pool=chars(s,owner,c=>named(pack,c,CLAIRE,s)&&def(pack,c).raidName&&
-   (c.stack||[]).some(x=>x.faceDown!==true)&&facedowns(c).length);
+   (c.stack||[]).some(x=>x.faceDown!==true)&&hasFacedownUnder(c));
   if(pool.length)hold(s,{player:owner,sourceUid:q.sourceUid,id:q.id,step:'tax'},[
    {type:'kjn',mode:'skip'},...pool.map(c=>({type:'kjn',mode:'tax',uid:c.uid}))]);
  }else if(step==='tax'&&a.mode==='tax'){

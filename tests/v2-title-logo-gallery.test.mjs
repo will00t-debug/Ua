@@ -6,25 +6,31 @@ import {TITLE_LOGOS,titleLogo} from '../dist/title-logos.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-// Commons has no Toriko wordmark. The tile uses catalogue art instead of an invented logo.
-const NO_WORDMARK=new Set(['toriko','dgm','mgs','mcr','gim','upd']);
+// Browser-verified standalone wordmarks replace the failed official card-catalogue thumbnails.
+const RECOVERED_LOGOS={
+ mcr:{image:'https://upload.wikimedia.org/wikipedia/commons/3/3e/Super_Dimension_Fortress_Macross_logo.webp',source:'https://commons.wikimedia.org/wiki/File:Super_Dimension_Fortress_Macross_logo.webp'},
+ toriko:{image:'https://king-cr.jp/special/toriko/images/logo.png',source:'https://king-cr.jp/special/toriko/'},
+ dgm:{image:'https://static.wikia.nocookie.net/dgrayman/images/3/38/D.Gray-man_Logo.PNG/revision/latest/scale-to-width-down/1200?cb=20190802093122',source:'https://dgrayman.fandom.com/wiki/D.Gray-man_(Manga)'},
+ gim:{image:'https://upload.wikimedia.org/wikipedia/commons/1/1a/THE_IDOLM%40STER_Gakuen_Logo.png',source:'https://commons.wikimedia.org/wiki/File:THE_IDOLM@STER_Gakuen_Logo.png'}
+};
 const build=()=>renderVisualDeckBuilder({
  titles:TITLES.map(title=>({id:title.id,label:title.label,cards:[
   {id:title.id+'-sample',image:'assets/cards/example-card.png',name:'代表卡',type:'character',energy:0}
  ]})),titleId:'bleach',ready:false
 });
 
-test('every registered work displays its actual Wikimedia series wordmark, not a card thumbnail',()=>{
- assert.equal(Object.keys(TITLE_LOGOS).length,TITLES.length-NO_WORDMARK.size);
- assert.deepEqual(new Set(Object.keys(TITLE_LOGOS)),new Set(TITLES.map(t=>t.id).filter(id=>!NO_WORDMARK.has(id))));
+test('every registered work displays its actual series wordmark, not a card thumbnail',()=>{
+ const wordmarked=TITLES.filter(title=>title.id!=='upd');
+ assert.equal(Object.keys(TITLE_LOGOS).length,wordmarked.length);
+ assert.deepEqual(new Set(Object.keys(TITLE_LOGOS)),new Set(wordmarked.map(t=>t.id)));
  const markup=build();
  assert.equal((markup.match(/class="vdb-title-tile/g)||[]).length,TITLES.length);
- assert.equal((markup.match(/class="vdb-title-logo"/g)||[]).length,TITLES.length-NO_WORDMARK.size);
- assert.equal((markup.match(/src="assets\/cards\/example-card\.png"/g)||[]).length,NO_WORDMARK.size);
+ assert.equal((markup.match(/class="vdb-title-logo"/g)||[]).length,wordmarked.length);
+ assert.equal((markup.match(/src="assets\/cards\/example-card\.png"/g)||[]).length,1);
  for(const title of TITLES){
-  if(NO_WORDMARK.has(title.id)){
-   assert.equal(titleLogo(title.id),null);
-   assert.ok(markup.includes('data-title="'+title.id+'"'));
+  if(title.id==='upd'){
+   assert.equal(titleLogo('upd'),null);
+   assert.ok(markup.includes('data-title="upd"'));
    continue;
   }
   const logo=titleLogo(title.id);
@@ -32,14 +38,21 @@ test('every registered work displays its actual Wikimedia series wordmark, not a
   const wordmark=title.id==='imc'||title.id==='rnk'
    ?/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[a-f0-9]\/[a-f0-9]{2}\/.+\.png$/
    :/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[a-f0-9]\/[a-f0-9]{2}\/.+\.svg$/;
-  assert.match(logo.image,wordmark,title.id);
+  if(Object.hasOwn(RECOVERED_LOGOS,title.id)){
+   assert.equal(logo.image,RECOVERED_LOGOS[title.id].image);
+   assert.equal(logo.source,RECOVERED_LOGOS[title.id].source);
+   assert.doesNotMatch(logo.image,/unionarena-tcg\.com|cardlist|img_thumbnail_/);
+   assert.equal(logo.format,undefined);
+  }else{
+   assert.match(logo.image,wordmark,title.id);
+   assert.match(logo.source,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+  }
   if(title.id==='imc'){
    assert.equal(logo.image,'https://upload.wikimedia.org/wikipedia/commons/b/b4/THE_IDOLM%40STER_CINDERELLA_GIRLS_Logo.png');
   }
   if(title.id==='rnk'){
    assert.equal(logo.image,'https://upload.wikimedia.org/wikipedia/commons/4/42/Rurouni_Kenshin_2023_Anime_Logo.png');
   }
-  assert.match(logo.source,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
   assert.ok(markup.includes('data-title="'+title.id+'"'));
   assert.ok(markup.includes('src="'+logo.image.replaceAll('&','&amp;')+'"'));
   assert.ok(markup.includes('alt="'+logo.label+' Logo"'));
@@ -48,9 +61,10 @@ test('every registered work displays its actual Wikimedia series wordmark, not a
 
 test('logo errors show text fallback and attribution is accessible',()=>{
  const html=build();
- assert.equal((html.match(/this\.nextElementSibling\.hidden=false/g)||[]).length,TITLES.length-NO_WORDMARK.size);
- assert.equal((html.match(/class="vdb-title-logo-fallback" hidden/g)||[]).length,TITLES.length-NO_WORDMARK.size);
+ assert.equal((html.match(/this\.nextElementSibling\.hidden=false/g)||[]).length,TITLES.length-1);
+ assert.equal((html.match(/class="vdb-title-logo-fallback" hidden/g)||[]).length,TITLES.length-1);
  assert.match(html,/referrerpolicy="no-referrer"/);
+ assert.doesNotMatch(html,/data-logo-format="catalogue"|img_thumbnail_(?:mcr|trk|dgm)/);
  assert.match(html,/loading="lazy" decoding="async"/);
  assert.match(html,/<summary>作品 Logo 來源與授權<\/summary>/);
  assert.match(html,/CC BY-SA 4\.0/);
@@ -81,4 +95,13 @@ test('unknown or future series without a known brand logo keep compatible artwor
  assert.match(html,/src="new-title-card\.png"/);
  assert.doesNotMatch(html,/class="vdb-title-logo"/);
  assert.doesNotMatch(html,/作品 Logo 來源與授權/);
+});
+
+test('logo repair reaches the deck builder through fresh cache versions',()=>{
+ const html=read('dist/index.html');
+ const editor=read('dist/v2-deck-editor.mjs');
+ const builder=read('dist/visual-deck-builder.mjs');
+ assert.match(html,/v2-deck-editor\.mjs\?v=[^"]*logos21sources1"/);
+ assert.match(editor,/visual-deck-builder\.mjs\?v=[^']*logos21sources1'/);
+ assert.match(builder,/title-logos\.mjs\?v=20261130logoSources1'/);
 });

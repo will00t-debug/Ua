@@ -10,6 +10,15 @@ import {raidBoxListed} from './raid-box.mjs';
 // a host are already outside these field loops. The rule-manual glossary
 // calls that card 「裏向きのカード」.
 export function printedFieldCard(c){return !!c&&c.faceDown!==true;}
+// A face-down card attached before Raid remains below the visible character.
+// Test existence across the character's entire pile, not just the array on
+// its top physical card. Keep count/payment predicates separate: a face-up
+// Raid base is not a facedown, nor is it a new field character.
+export function hasFacedownUnder(c){
+ const inspect=x=>(x.under||[]).some(v=>v.faceDown===true||inspect(v))||
+  (x.stack||[]).some(v=>v.faceDown===true||inspect(v));
+ return !!c&&inspect(c);
+}
 // Q1946: the name printed at the top stays the original name. An alias is
 // additional. Q87 applies that extra name in hand, deck, outside, field,
 // removed, and the other zones. Q50/Q55: a card buried under a Raid is not
@@ -248,12 +257,12 @@ export function matchesV2LiveCondition(s,owner,sourceUid,condition,printed,energ
    (c.stack||[]).some(v=>v.faceDown===true||facedown(v)));
   return facedown(physical);
  }
- // Direct facedown cards under this physical card. A Raid stack layer and
- // a nested under-card do not satisfy 「このキャラの下」.
+ // 「このキャラの下」 includes facedowns already under the face-up Raid base;
+ // a face-up base alone does not satisfy the condition.
  if(condition.kind==='selfFacedownUnder'){
   const areas=[s.players[owner].front,s.players[owner].energy];
   const physical=areas.flat().find(c=>c?.uid===sourceUid);
-  return !!(physical&&(physical.under||[]).some(v=>v.faceDown===true));
+  return hasFacedownUnder(physical);
  }
  // Any own character that entered front or energy from outside this turn.
  // The reason is not limited to an own effect.

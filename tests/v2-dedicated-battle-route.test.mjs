@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {verifiedTtgRedPilotDeck,verifiedBleachPurplePilotDeck}
  from '../dist/universal-v2/verified-real-decks.mjs';
 import {newUniversalMatch,assertUniversalMatch,legalUniversalActions}
  from '../dist/universal-v2/engine.mjs';
-import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,
+import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveSoloFirst,matchesSoloFirst,
  SOLO_BATTLE_ENTRY_KEY,SOLO_BATTLE_PROGRESS_KEY,SOLO_BATTLE_URL,SOLO_SETUP_URL}
  from '../dist/universal-v2/solo-battle-session.mjs';
+
+import {makeUniversalPreviewReplay,replayUniversalPreview} from '../dist/universal-v2/preview-replay.mjs';
 
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 function fakeStorage(){
@@ -115,4 +118,124 @@ test('setup launches the new URL and battle-only boot preserves V2 reducer, AI a
  assert.match(code,/function renderOpeningMulligan\(target,s\)/);
  assert.match(code,/const seed=generateMatchSeed\(\)/);
  assert.doesNotMatch(read('dist/universal-v2-battle.html'),/app\.mjs|match-runtime\.mjs/);
+});
+
+test('random first player is a real setup preference, preserved across the dedicated route',()=>{
+ const storage=fakeStorage();
+ const original=launch({first:'random'});
+ assert.equal(original.first,'random');
+ saveSoloBattle(storage,original);
+ const data=loadSoloBattle(storage,{now:now+10});
+ assert.equal(data.config.first,'random');
+ assert.throws(()=>launch({first:'ai'}),/設定/);
+ storage.setItem(SOLO_BATTLE_ENTRY_KEY,JSON.stringify({...original,first:'invalid'}));
+ assert.equal(loadSoloBattle(storage,{now}),null);
+ const setup=read('dist/universal-v2-preview.html'),code=read('dist/universal-v2-preview.mjs');
+ assert.match(setup,/<select id="first-player"><option value="human">你先手<\/option><option value="ai">電腦先手<\/option><option value="random">隨機<\/option><\/select>/);
+ assert.match(code,/firstChoice==='random'\?'random'/);
+ assert.match(code,/\['human','ai','random'\]\.includes\(saved.first\)/);
+ assert.match(code,/const first=resolveSoloFirst\(app.launch.config.first\)/);
+ assert.match(code,/隨機結果：/);
+});
+
+test('random selection resolves both seats without bias and does not sample explicit choices',()=>{
+ const samples=[0,1,0xfffffffe,0xffffffff,1,1];
+ const cryptoSource={getRandomValues(a){a[0]=samples.shift();return a;}};
+ assert.equal(resolveSoloFirst(0,{cryptoSource}),0);
+ assert.equal(resolveSoloFirst(1,{cryptoSource}),1);
+ assert.deepEqual(Array.from({length:6},()=>resolveSoloFirst('random',{cryptoSource})),[0,1,0,1,1,1]);
+ assert.equal(samples.length,0);
+ assert.equal(resolveSoloFirst('random',{cryptoSource:null,random:()=>0.499999}),0);
+ assert.equal(resolveSoloFirst('random',{cryptoSource:null,random:()=>0.5}),1);
+ assert.throws(()=>resolveSoloFirst('other'),/先後手/);
+ assert.throws(()=>resolveSoloFirst('random',{cryptoSource:null,random:()=>NaN}),/先後手/);
+});
+
+test('fresh random matches use their sampled numeric seat for opening and exact replay; saved progress is not rerolled',()=>{
+ const storage=fakeStorage();
+ saveSoloBattle(storage,launch({first:'random'}));
+ for(const nextSeat of [0,1]){
+  const data=loadSoloBattle(storage,{now:now+10});
+  const first=resolveSoloFirst(data.config.first,{cryptoSource:{getRandomValues(a){a[0]=nextSeat;return a;}}});
+  const options={decks:data.decks.map(d=>d.counts),seed:31337,first,openingMulligan:true,attackerChoosesLife:true};
+  const state=newUniversalMatch(data.packs,options);
+  const replay=makeUniversalPreviewReplay(data.packs,options);
+  assert.equal(state.first,first);
+  assert.equal(state.pending.player,first);
+  assert.equal(replay.first,first);
+  assert.equal(matchesSoloFirst(data.config.first,replay.first),true);
+  assert.deepEqual(replayUniversalPreview(data.packs,replay),state);
+  assert.equal(matchesSoloFirst(first,first),true);
+  assert.equal(matchesSoloFirst(1-first,first),false);
+ }
+ for(const invalid of ['random','0',null,2,undefined])
+  assert.equal(matchesSoloFirst('random',invalid),false);
+ const code=read('dist/universal-v2-preview.mjs');
+ assert.match(code,/!matchesSoloFirst\(cfg.first,data.replay.first\)/);
+ assert.match(code,/data.state.first!==data.replay.first/);
+ assert.match(code,/if\(!restoreBattleProgress\(\)\)void startGame\(\)/);
+});
+
+test('actual solo page handlers hand off random preference, roll once per game and restore without rerolling',async()=>{
+ const code=read('dist/universal-v2-preview.mjs');
+ // Execute the production setup, launch and session recovery handlers with
+ // real deck validation, reducer, replay and session helpers. Only the DOM,
+ // clock/entropy and the presentation/AI scheduling side effects are stubbed.
+ const handlers=code.slice(code.indexOf('function saveBattleProgress(){'),code.indexOf('function noteAiRecord(state){'))+
+  code.slice(code.indexOf('async function launchBattle(){'),code.indexOf('function downloadBlob(content,type,filename){'));
+ const sessionStorage=fakeStorage(),draws=[0,1];
+ const choices={'my-title':{value:'mine'},'ai-title':{value:'foe'},
+  'first-player':{value:'random'},'ai-level':{value:'normal'}};
+ const app={dismissedPublicMoveIds:new Set(),dismissedTriggerKeys:new Set()};
+ let seed=100,route=null,randomCalls=0;
+ const context=vm.createContext({IS_BATTLE_PAGE:false,app,sessionStorage,
+  $:id=>choices[id],decks:{mine:mine(),foe:foe()},designatedReady:new Map(),
+  whiteSwordOn:()=>false,ensureLearnedPolicy:async()=>true,
+  alertText:message=>{throw Error(message);},window:{location:{assign:url=>{route=url;}}},
+  prepareSoloBattle,saveSoloBattle,SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY,
+  generateMatchSeed:()=>++seed,resolveSoloFirst:choice=>resolveSoloFirst(choice,{
+   cryptoSource:{getRandomValues(a){randomCalls++;a[0]=draws.shift();return a;}}
+  }),matchesSoloFirst,newUniversalMatch,assertUniversalMatch,makeUniversalPreviewReplay,
+  resetAi(){},render(){},driveAi(){},coachApi:()=>({begin(){}}),
+  coachHeaderNow:()=>null,newCoachMatchId:()=>null});
+ vm.runInContext(handlers,context);
+ await vm.runInContext('launchBattle()',context);
+ assert.equal(route,SOLO_BATTLE_URL);
+ assert.equal(randomCalls,0,'the lobby should not consume the random seat');
+ context.IS_BATTLE_PAGE=true;
+ app.launch=loadSoloBattle(sessionStorage);
+ assert.equal(app.launch.config.first,'random');
+ app.packs=app.launch.packs;
+ await vm.runInContext('startGame()',context);
+ assert.equal(app.state.first,0);
+ assert.equal(app.replay.first,0);
+ assert.equal(randomCalls,1);
+ const initial=JSON.parse(sessionStorage.getItem(SOLO_BATTLE_PROGRESS_KEY));
+ app.state=null;app.replay=null;
+ assert.equal(vm.runInContext('restoreBattleProgress()',context),true);
+ assert.equal(app.state.first,0);
+ assert.equal(app.replay.seed,initial.replay.seed);
+ assert.equal(randomCalls,1,'refresh must not resample the seat');
+ await vm.runInContext('startGame()',context);
+ assert.equal(app.state.first,1);
+ assert.equal(app.replay.first,1);
+ assert.equal(app.state.pending.player,1);
+ assert.notEqual(app.replay.seed,initial.replay.seed);
+ assert.equal(randomCalls,2);
+ const second=JSON.parse(sessionStorage.getItem(SOLO_BATTLE_PROGRESS_KEY));
+ app.state=null;app.replay=null;
+ assert.equal(vm.runInContext('restoreBattleProgress()',context),true);
+ assert.equal(app.state.first,1);
+ assert.equal(randomCalls,2);
+ // A corrupted snapshot cannot pretend a different seat was chosen.
+ sessionStorage.setItem(SOLO_BATTLE_PROGRESS_KEY,JSON.stringify({...second,replay:{...second.replay,first:0}}));
+ assert.equal(vm.runInContext('restoreBattleProgress()',context),false);
+ sessionStorage.setItem(SOLO_BATTLE_PROGRESS_KEY,JSON.stringify(second));
+ app.launch.config.first=0;
+ assert.equal(vm.runInContext('restoreBattleProgress()',context),false);
+ app.launch.config.first=1;
+ assert.equal(vm.runInContext('restoreBattleProgress()',context),true);
+ await vm.runInContext('startGame()',context);
+ assert.equal(app.state.first,1);
+ assert.equal(randomCalls,2,'explicit manual choice must not consume random entropy');
 });

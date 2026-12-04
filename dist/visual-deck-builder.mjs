@@ -1,6 +1,6 @@
 import {renderCardEffectText,cardEffectDisplayText} from './card-effect-display.mjs?v=20261121effect5pngonce1doubleblock1rez065badges1';
 import {renderDeckRecord} from './deck-records.mjs';
-import {titleLogo} from './title-logos.mjs?v=20261116rnk';
+import {titleLogo} from './title-logos.mjs?v=20261130logoSources1';
 import {coverChoices,displayCoverCard,validDeckCoverId} from './deck-cover-selection.mjs';
 
 function vdbEsc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

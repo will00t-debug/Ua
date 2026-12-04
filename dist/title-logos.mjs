@@ -1,6 +1,6 @@
 // Logos are genuine title wordmarks, not representative card art.
-// Attribution/source pages: Wikimedia Commons. Trademark ownership stays
-// with the respective series' rights holders. Files are loaded from Wikimedia
+// Attribution/source pages: Wikimedia Commons, publisher and publicly hosted title sources. Trademark ownership stays
+// with the respective series' rights holders. Files are loaded from their original sources
 // rather than copied into the card/engine data or serialized into decks.
 export const TITLE_LOGOS=Object.freeze({
  bleach:Object.freeze({
@@ -123,6 +123,43 @@ export const TITLE_LOGOS=Object.freeze({
   label:'新世紀福音戰士新劇場版',
   source:'https://commons.wikimedia.org/wiki/File:Evangelion_3.0%2B1.0_logo.svg',
   credit:'khara',
+  license:'PD text logo'
+ }),
+ // Standalone franchise wordmarks, independently verified in a browser.
+ // The former UNION ARENA catalogue image URLs failed in the live gallery.
+ mcr:Object.freeze({
+  image:'https://upload.wikimedia.org/wikipedia/commons/3/3e/Super_Dimension_Fortress_Macross_logo.webp',
+  label:'超時空要塞',
+  source:'https://commons.wikimedia.org/wiki/File:Super_Dimension_Fortress_Macross_logo.webp',
+  credit:'BIGWEST',
+  license:'PD text logo'
+ }),
+ toriko:Object.freeze({
+  image:'https://king-cr.jp/special/toriko/images/logo.png',
+  label:'美食獵人',
+  source:'https://king-cr.jp/special/toriko/',
+  credit:'島袋光年／集英社；King Records',
+  license:'原權利人所有（外部圖片）'
+ }),
+ dgm:Object.freeze({
+  image:'https://static.wikia.nocookie.net/dgrayman/images/3/38/D.Gray-man_Logo.PNG/revision/latest/scale-to-width-down/1200?cb=20190802093122',
+  label:'驅魔少年',
+  source:'https://dgrayman.fandom.com/wiki/D.Gray-man_(Manga)',
+  credit:'星野桂／集英社・テレビ東京・電通・TMS',
+  license:'原權利人所有（外部圖片）'
+ }),
+ mgs:Object.freeze({
+  image:'https://upload.wikimedia.org/wikipedia/commons/4/47/Monogatari_Series_Text_Logo_Full.svg',
+  label:'〈物語〉系列',
+  source:'https://commons.wikimedia.org/wiki/File:Monogatari_Series_Text_Logo_Full.svg',
+  credit:'Aniplex',
+  license:'PD text logo'
+ }),
+ gim:Object.freeze({
+  image:'https://upload.wikimedia.org/wikipedia/commons/1/1a/THE_IDOLM%40STER_Gakuen_Logo.png',
+  label:'學園偶像大師',
+  source:'https://commons.wikimedia.org/wiki/File:THE_IDOLM@STER_Gakuen_Logo.png',
+  credit:'Bandai Namco Entertainment',
   license:'PD text logo'
  })
 });

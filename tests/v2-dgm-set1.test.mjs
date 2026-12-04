@@ -526,7 +526,7 @@ test('the next 30 prints use shared programs and keep the closed-window gates',(
  fuel(none,0,'purple',4);
  const fourteenth=take(none,0,'DGM-1-077');
  none.players[0].hand.push(fourteenth);
- none=use(none,action=>action.type==='event'&&action.uid===fourteenth.uid);
+ assert.equal(legalUniversalActions(packs,none).some(action=>action.type==='event'&&action.uid===fourteenth.uid),false);
  assert.equal(none.pending,null);
 });
 
