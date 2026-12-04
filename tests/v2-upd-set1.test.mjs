@@ -11,7 +11,8 @@ import {createUpdBattlePack,officialV2Pack} from '../dist/universal-v2/official-
 import {editorV2Status} from '../dist/v2-editor-compat.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- assertUniversalMatch,universalBp,universalImpact} from '../dist/universal-v2/engine.mjs';
+ assertUniversalMatch,universalBp,universalImpact,universalImpactNull,
+ universalCardEnergy} from '../dist/universal-v2/engine.mjs';
 
 const pack=createUpdStagingPack();
 
@@ -244,5 +245,615 @@ test('four front characters grant the printed impact',()=>{
  seat(s,0,'UPD-1-002','front',2);
  seat(s,0,'UPD-1-002','front',3);
  assert.equal(universalImpact(pack,s,mejiro),1);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+const BATCH=['UPD-1-005','UPD-1-042','UPD-1-023','UPD-1-075','UPD-1-055','UPD-1-051','UPD-1-054','UPD-1-009','UPD-1-024','UPD-1-070','UPD-1-093','UPD-1-050','UPD-1-052','UPD-1-113','UPD-1-110','UPD-1-087','UPD-1-031','UPD-1-066','UPD-1-020','UPD-1-001','UPD-1-021','UPD-1-109','UPD-1-095','UPD-1-047','UPD-1-108','UPD-1-034','UPD-1-016','UPD-1-102','UPD-1-091','UPD-1-072'];
+
+test('thirty more whole prints enter and raid frames stay out',()=>{
+ for(const id of BATCH)assert.equal(updSharedProgram(updCatalog().byId.get(id)).ready,true);
+ for(const id of UPD_RAID_FRAME_IDS)assert.equal(pack.cards[id],undefined);
+ assert.equal(pack.cards['UPD-1-023'].lineDirectionGrant.toFrontBp,1000);
+ assert.equal(pack.cards['UPD-1-051'].mainAbility.op,'moveSelfFromEnergyOnce');
+ assert.equal(pack.cards['UPD-1-016'].printedImpact,1);
+ assert.equal(pack.cards['UPD-1-102'].readyOnAttackCount,1);
+});
+
+function hold(s,player,cardId){
+ const card=take(s,player,cardId);
+ s.players[player].hand.push(card);
+ return card;
+}
+function onlyHand(s,player,cards){
+ const keep=new Set(cards.map(c=>c.uid));
+ const hand=s.players[player].hand;
+ const rest=hand.filter(c=>!keep.has(c.uid));
+ s.players[player].deck.push(...rest);
+ s.players[player].hand=cards;
+}
+function quietAp(s){
+ for(const side of s.players)for(const ap of side.apCards)ap.ready=false;
+}
+
+test('a line change grants by direction and entry does not',()=>{
+ const counts=deckOf({'UPD-1-023':4,'UPD-1-002':4});
+ let s=reach(counts,21);
+ const horse=seat(s,0,'UPD-1-023','energy',0);
+ const stepper=seat(s,0,'UPD-1-023','front',0);
+ const before=s.players[0].hand.length;
+ s.phase='move';
+ s=act(s,a=>a.type==='move'&&a.uid===horse.uid);
+ const front=s.players[0].front.find(c=>c?.uid===horse.uid);
+ assert.equal(universalBp(pack,s,front),4000);
+ assert.equal(s.players[0].hand.length,before);
+ s=act(s,a=>a.type==='step'&&a.uid===stepper.uid);
+ const back=s.players[0].energy.find(c=>c?.uid===stepper.uid);
+ assert.equal(universalBp(pack,s,back),3000);
+ assert.equal(s.players[0].hand.length,before+1);
+ const fresh=hold(s,0,'UPD-1-023');
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-002','energy',i+1);
+ s.phase='main';
+ s=act(s,a=>a.type==='play'&&a.uid===fresh.uid&&a.line==='front');
+ const entered=s.players[0].front.find(c=>c?.uid===fresh.uid);
+ assert.equal(universalBp(pack,s,entered),3000);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('optional self-retire draws two and declining draws nothing',()=>{
+ const counts=deckOf({'UPD-1-055':4});
+ let s=reach(counts,22);
+ const card=hold(s,0,'UPD-1-055');
+ const hand=s.players[0].hand.length;
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid);
+ assert.equal(s.pending.kind,'effect-retire-self-draw');
+ s=act(s,a=>a.mode==='skip');
+ assert.equal(s.players[0].hand.length,hand-1);
+ assert.equal([...s.players[0].front,...s.players[0].energy].some(c=>c?.uid===card.uid),true);
+ const again=hold(s,0,'UPD-1-055');
+ const marked=s.players[0].hand.length;
+ s=act(s,a=>a.type==='play'&&a.uid===again.uid&&a.line==='energy');
+ s=act(s,a=>a.mode==='retire');
+ assert.equal(s.players[0].outside.some(c=>c.uid===again.uid),true);
+ assert.equal(s.players[0].hand.length,marked-1+2);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('an energy-line entry places one hand card outside',()=>{
+ const counts=deckOf({'UPD-1-009':4,'UPD-1-016':4});
+ let s=reach(counts,23);
+ const victim=hold(s,0,'UPD-1-016');
+ const card=hold(s,0,'UPD-1-009');
+ onlyHand(s,0,[card,victim]);
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].hand.some(c=>c.uid===victim.uid),true);
+ const energy=hold(s,0,'UPD-1-009');
+ onlyHand(s,0,[energy,victim]);
+ const deck=s.players[0].deck.length;
+ s=act(s,a=>a.type==='play'&&a.uid===energy.uid&&a.line==='energy');
+ assert.equal(s.pending.kind,'effect-discard');
+ s=act(s,a=>a.uid===victim.uid);
+ assert.equal(s.players[0].outside.some(c=>c.uid===victim.uid),true);
+ assert.equal(s.players[0].hand.length,1);
+ assert.equal(s.players[0].deck.length,deck-1);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the energy move pays one AP, does not rest, and sets the block ceiling',()=>{
+ const counts=deckOf({'UPD-1-051':4,'UPD-1-036':4,'UPD-1-005':4,'UPD-1-002':4});
+ let s=reach(counts,24);
+ const card=seat(s,0,'UPD-1-051','energy',0);
+ const readyBefore=s.players[0].apCards.filter(c=>c.ready).length;
+ s=act(s,a=>a.type==='activate'&&a.uid===card.uid&&a.mode==='energyFrontOnce');
+ assert.equal(card.ready,true);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,readyBefore-1);
+ assert.equal(s.pending.kind,'effect-line-move');
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.uid===null),false);
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===card.uid);
+ s=act(s,a=>a.type==='chooseLineSlot'&&a.slot===0);
+ assert.equal(s.players[0].front.some(c=>c?.uid===card.uid),true);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='energyFrontOnce'),false);
+ const wall=seat(s,1,'UPD-1-005','front',0);
+ const low=seat(s,1,'UPD-1-002','front',1);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===card.uid);
+ const blocks=legalUniversalActions(pack,s,1).filter(a=>a.type==='chooseBlock').map(a=>a.uid);
+ assert.equal(blocks.includes(wall.uid),false);
+ assert.equal(blocks.includes(low.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('only own-effect hand leaves raise the printed BP',()=>{
+ const counts=deckOf({'UPD-1-024':4,'UPD-1-009':4,'UPD-1-002':4});
+ let s=reach(counts,25);
+ const card=seat(s,0,'UPD-1-024','front',0);
+ assert.equal(universalBp(pack,s,card),1500);
+ const first=hold(s,0,'UPD-1-002');
+ const entry=hold(s,0,'UPD-1-009');
+ onlyHand(s,0,[entry,first]);
+ s=act(s,a=>a.type==='play'&&a.uid===entry.uid&&a.line==='energy');
+ s=act(s,a=>a.uid===first.uid);
+ assert.equal(universalBp(pack,s,card),1500);
+ const second=hold(s,0,'UPD-1-002');
+ const other=hold(s,0,'UPD-1-009');
+ onlyHand(s,0,[other,second]);
+ s=act(s,a=>a.type==='play'&&a.uid===other.uid&&a.line==='energy'&&a.slot===1);
+ s=act(s,a=>a.uid===second.uid);
+ assert.equal(universalBp(pack,s,card),3000);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a move-phase step does not open the low-BP block lock',()=>{
+ const counts=deckOf({'UPD-1-052':4,'UPD-1-036':4,'UPD-1-013':4,'UPD-1-002':4,'UPD-1-005':4,'UPD-1-012':4});
+ let s=reach(counts,26);
+ const card=seat(s,0,'UPD-1-052','front',0);
+ const walker=seat(s,0,'UPD-1-012','front',1);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-002','energy',i);
+ s.phase='move';
+ s=act(s,a=>a.type==='step'&&a.uid===walker.uid);
+ const low=seat(s,1,'UPD-1-002','front',0);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===card.uid);
+ assert.equal(legalUniversalActions(pack,s,1).some(a=>a.type==='chooseBlock'&&a.uid===low.uid),true);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null,1);
+ s.phase='main';
+ s.pending=null;
+ const later=[...s.players[0].front,...s.players[0].energy].find(c=>c?.uid===card.uid);
+ const shift=hold(s,0,'UPD-1-013');
+ s=act(s,a=>a.type==='play'&&a.uid===shift.uid);
+ const mover=s.players[0].front.find(c=>c&&c.uid!==later.uid)||s.players[0].energy.find(c=>c&&c.uid!==later.uid);
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===mover.uid);
+ s=act(s,a=>a.type==='chooseLineSlot');
+ s.phase='attack';
+ const body=[...s.players[0].front,...s.players[0].energy].find(c=>c?.uid===card.uid);
+ body.ready=true;
+ const small=s.players[1].front.find(c=>c?.uid===low.uid)||seat(s,1,'UPD-1-002','front',0);
+ s=act(s,a=>a.type==='attack'&&a.uid===body.uid);
+ assert.equal(legalUniversalActions(pack,s,1).some(a=>a.type==='chooseBlock'&&a.uid===small.uid),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a named witness may replace the printed front result',()=>{
+ const counts=deckOf({'UPD-1-031':4,'UPD-1-011':4,'UPD-1-002':4,'UPD-1-004':4});
+ let s=reach(counts,27);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-011','energy',i);
+ const foe=seat(s,1,'UPD-1-004','front',0);
+ const event=hold(s,0,'UPD-1-031');
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ assert.deepEqual(legalUniversalActions(pack,s).map(a=>a.mode),['base']);
+ s=act(s,a=>a.mode==='base');
+ s=act(s,a=>a.uid===foe.uid);
+ assert.equal(s.players[1].front.find(c=>c?.uid===foe.uid).ready,false);
+ const witness=seat(s,0,'UPD-1-002','front',0);
+ const second=hold(s,0,'UPD-1-031');
+ const other=seat(s,1,'UPD-1-004','front',1);
+ s=act(s,a=>a.type==='event'&&a.uid===second.uid);
+ assert.deepEqual(legalUniversalActions(pack,s).map(a=>a.mode).sort(),['base','instead']);
+ s=act(s,a=>a.mode==='base');
+ s=act(s,a=>a.type==='chooseRestBp'&&a.uid===other.uid);
+ assert.equal(s.players[1].front.find(c=>c?.uid===other.uid).ready,false);
+ assert.equal(s.players[1].front.some(c=>c?.uid===other.uid),true);
+ assert.equal(witness.uid.length>0,true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the named witness raises the retirement cap',()=>{
+ const counts=deckOf({'UPD-1-109':4,'UPD-1-069':4,'UPD-1-082':4,'UPD-1-005':4});
+ let s=reach(counts,28);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-069','energy',i);
+ const wall=seat(s,1,'UPD-1-005','front',0);
+ const event=hold(s,0,'UPD-1-109');
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===event.uid),false);
+ seat(s,0,'UPD-1-082','front',0);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===event.uid),true);
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.uid===wall.uid);
+ assert.equal(s.players[1].outside.some(c=>c.uid===wall.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the previous hand card draws or reduces AP',()=>{
+ const counts=deckOf({'UPD-1-091':4,'UPD-1-069':4,'UPD-1-072':4,'UPD-1-088':4});
+ let s=reach(counts,29);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-069','energy',i);
+ const first=hold(s,0,'UPD-1-091');
+ onlyHand(s,0,[first]);
+ const before=s.players[0].deck.length;
+ s=act(s,a=>a.type==='play'&&a.uid===first.uid&&a.line==='front');
+ assert.equal(s.players[0].deck.length,before);
+ const vodka=hold(s,0,'UPD-1-069');
+ const next=hold(s,0,'UPD-1-091');
+ onlyHand(s,0,[vodka,next]);
+ s=act(s,a=>a.type==='play'&&a.uid===vodka.uid&&a.line==='energy'&&a.slot===3);
+ const drawn=s.players[0].deck.length;
+ s=act(s,a=>a.type==='play'&&a.uid===next.uid&&a.line==='front'&&a.slot===1);
+ assert.equal(s.players[0].deck.length,drawn-1);
+ const scarlet=hold(s,0,'UPD-1-088');
+ const discount=hold(s,0,'UPD-1-072');
+ onlyHand(s,0,[scarlet,discount]);
+ for(const ap of s.players[0].apCards)ap.ready=true;
+ s=act(s,a=>a.type==='play'&&a.uid===scarlet.uid&&a.line==='front'&&a.slot===2);
+ quietAp(s);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='play'&&a.uid===discount.uid),false);
+ const rich=hold(s,0,'UPD-1-091');
+ onlyHand(s,0,[rich,discount]);
+ for(const ap of s.players[0].apCards)ap.ready=true;
+ s=act(s,a=>a.type==='play'&&a.uid===rich.uid&&a.line==='front'&&a.slot===3);
+ quietAp(s);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='play'&&a.uid===discount.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('exclusive Mejiro field draws when the character retires',()=>{
+ const counts=deckOf({'UPD-1-054':4,'UPD-1-057':4,'UPD-1-044':4,'UPD-1-109':4,'UPD-1-069':4});
+ let s=reach(counts,30);
+ const live=seat(s,1,'UPD-1-054','front',0);
+ seat(s,1,'UPD-1-057','energy',0);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-069','energy',i);
+ const deck=s.players[1].deck.length;
+ const event=hold(s,0,'UPD-1-109');
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.uid===live.uid);
+ assert.equal(s.players[1].outside.some(c=>c.uid===live.uid),true);
+ assert.equal(s.players[1].deck.length,deck-1);
+ const other=seat(s,1,'UPD-1-054','front',0);
+ const foreign=seat(s,1,'UPD-1-044','front',1);
+ const again=hold(s,0,'UPD-1-109');
+ const after=s.players[1].deck.length;
+ s=act(s,a=>a.type==='event'&&a.uid===again.uid);
+ s=act(s,a=>a.uid===other.uid);
+ assert.equal(s.players[1].outside.some(c=>c.uid===other.uid),true);
+ assert.equal(s.players[1].deck.length,after);
+ assert.equal(foreign.cardId,'UPD-1-044');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('attack phase end may move the energy character and a full front removes',()=>{
+ const counts=deckOf({'UPD-1-075':4,'UPD-1-002':4});
+ let s=reach(counts,41);
+ const horse=seat(s,0,'UPD-1-075','energy',0);
+ s.phase='attack';
+ s=dispatchUniversalAction(pack,s,{type:'next'});
+ assert.equal(s.pending.kind,'effect-line-move');
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===null);
+ assert.equal(s.players[0].energy.some(c=>c?.uid===horse.uid),true);
+ s=reach(counts,42);
+ const mover=seat(s,0,'UPD-1-075','energy',0);
+ const occupied=[];
+ for(let i=0;i<4;i++)occupied.push(seat(s,0,'UPD-1-002','front',i));
+ s.phase='attack';
+ s=dispatchUniversalAction(pack,s,{type:'next'});
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===mover.uid);
+ s=act(s,a=>a.type==='chooseLineSlot'&&a.replaceUid===occupied[0].uid);
+ assert.equal(s.players[0].front.some(c=>c?.uid===mover.uid),true);
+ assert.equal(s.players[0].removed.some(c=>c.uid===occupied[0].uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a named witness grants impact and opponent-turn BP stays on that turn',()=>{
+ const counts=deckOf({'UPD-1-005':4,'UPD-1-011':4,'UPD-1-042':4,'UPD-1-036':4});
+ let s=reach(counts,43);
+ const oguri=seat(s,0,'UPD-1-005','front',0);
+ assert.equal(universalImpact(pack,s,oguri),0);
+ const witness=seat(s,0,'UPD-1-011','energy',0);
+ assert.equal(universalImpact(pack,s,oguri),1);
+ s=reach(counts,44);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-036','energy',i);
+ const wall=seat(s,1,'UPD-1-005','front',0);
+ const card=hold(s,0,'UPD-1-042');
+ onlyHand(s,0,[card]);
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ const played=s.players[0].front.find(c=>c?.uid===card.uid);
+ assert.equal(universalBp(pack,s,played),2000);
+ s=act(s,a=>a.type==='chooseTarget'&&a.uid===wall.uid);
+ s.active=1;
+ const body=s.players[0].front.find(c=>c?.uid===card.uid);
+ const reduced=s.players[1].front.find(c=>c?.uid===wall.uid);
+ assert.equal(universalBp(pack,s,body),4000);
+ assert.equal(universalBp(pack,s,reduced),3000);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('an exclusive trait may draw the top or the bottom',()=>{
+ const counts=deckOf({'UPD-1-113':4,'UPD-1-036':4,'UPD-1-044':4});
+ let s=reach(counts,45);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-036','energy',i);
+ const card=hold(s,0,'UPD-1-113');
+ onlyHand(s,0,[card]);
+ const bottom=s.players[0].deck.at(-1).cardId;
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ assert.equal(s.pending.kind,'effect-deck-end');
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='bottom'),true);
+ s=act(s,a=>a.type==='chooseDeckEnd'&&a.mode==='bottom');
+ assert.equal(s.players[0].hand.some(c=>c.cardId===bottom),true);
+ s=reach(counts,46);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-036','energy',i);
+ seat(s,0,'UPD-1-044','front',0);
+ const blocked=hold(s,0,'UPD-1-113');
+ onlyHand(s,0,[blocked]);
+ const deck=s.players[0].deck.length;
+ s=act(s,a=>a.type==='play'&&a.uid===blocked.uid&&a.line==='front'&&a.slot===1);
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].deck.length,deck);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a step shift chooses another stepped character',()=>{
+ const counts=deckOf({'UPD-1-110':4,'UPD-1-012':4,'UPD-1-002':4});
+ let s=reach(counts,47);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-002','energy',i);
+ const other=seat(s,0,'UPD-1-012','front',0);
+ const card=hold(s,0,'UPD-1-110');
+ onlyHand(s,0,[card]);
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='energy'&&a.slot===2);
+ assert.equal(s.pending.choices.includes(card.uid),false);
+ assert.equal(s.pending.choices.includes(other.uid),true);
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===other.uid);
+ s=act(s,a=>a.type==='chooseLineSlot'&&a.slot===3);
+ assert.equal(s.players[0].energy.some(c=>c?.uid===other.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a front source keeps the buff until the next own turn',()=>{
+ const counts=deckOf({'UPD-1-087':4,'UPD-1-069':4});
+ let s=reach(counts,48);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-069','energy',i);
+ const ally=s.players[0].energy[0];
+ const card=hold(s,0,'UPD-1-087');
+ onlyHand(s,0,[card]);
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ s=act(s,a=>a.type==='chooseOwnBuff'&&a.uid===ally.uid);
+ const kept=s.players[0].energy.find(c=>c?.uid===ally.uid);
+ assert.equal(Number.isInteger(kept.buffs.at(-1).untilOwnTurnStart),true);
+ const later=hold(s,0,'UPD-1-087');
+ onlyHand(s,0,[later]);
+ for(const ap of s.players[0].apCards)ap.ready=true;
+ s=act(s,a=>a.type==='play'&&a.uid===later.uid&&a.line==='energy'&&a.slot===3);
+ const target=s.players[0].front.find(c=>c?.uid===card.uid);
+ s=act(s,a=>a.type==='chooseOwnBuff'&&a.uid===target.uid);
+ const short=s.players[0].front.find(c=>c?.uid===card.uid);
+ assert.equal(short.buffs.at(-1).untilTurn,s.turn);
+ assert.equal(short.buffs.at(-1).untilOwnTurnStart,undefined);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a named witness may bounce instead of retiring',()=>{
+ const counts=deckOf({'UPD-1-066':4,'UPD-1-036':4,'UPD-1-002':4,'UPD-1-057':4});
+ let s=reach(counts,49);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-036','energy',i);
+ const foe=seat(s,1,'UPD-1-002','front',0);
+ const event=hold(s,0,'UPD-1-066');
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ assert.deepEqual(legalUniversalActions(pack,s).map(a=>a.mode),['base']);
+ s=act(s,a=>a.mode==='base');
+ s=act(s,a=>a.type==='chooseBounceBp'&&a.uid===foe.uid);
+ assert.equal(s.players[1].hand.some(c=>c.uid===foe.uid),true);
+ const queen=seat(s,0,'UPD-1-057','front',0);
+ const other=seat(s,1,'UPD-1-002','front',0);
+ const second=hold(s,0,'UPD-1-066');
+ for(const ap of s.players[0].apCards)ap.ready=true;
+ s=act(s,a=>a.type==='event'&&a.uid===second.uid);
+ assert.deepEqual(legalUniversalActions(pack,s).map(a=>a.mode).sort(),['base','instead']);
+ s=act(s,a=>a.mode==='instead');
+ s=act(s,a=>a.type==='chooseRetireBp'&&a.uid===other.uid);
+ assert.equal(s.players[1].outside.some(c=>c.uid===other.uid),true);
+ assert.equal(queen.cardId,'UPD-1-057');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('three or fewer cards may draw and then pay for two more',()=>{
+ const counts=deckOf({'UPD-1-020':4,'UPD-1-002':4});
+ let s=reach(counts,50);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-002','energy',i);
+ const card=hold(s,0,'UPD-1-020');
+ onlyHand(s,0,[card]);
+ const deck=s.players[0].deck.length;
+ const ready=s.players[0].apCards.filter(c=>c.ready).length;
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ assert.equal(s.players[0].deck.length,deck-1);
+ assert.equal(s.pending.kind,'effect-pay-draw');
+ s=act(s,a=>a.type==='choosePayDraw'&&a.mode==='skip');
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,ready-1);
+ assert.equal(s.players[0].deck.length,deck-1);
+ const crowded=s.players[0].deck.splice(0,4);
+ const again=hold(s,0,'UPD-1-020');
+ onlyHand(s,0,[again,...crowded]);
+ for(const ap of s.players[0].apCards)ap.ready=true;
+ const held=s.players[0].deck.length;
+ s=act(s,a=>a.type==='play'&&a.uid===again.uid&&a.line==='energy'&&a.slot===3);
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].deck.length,held);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('retirement grants this-turn impact null to the chosen card',()=>{
+ const counts=deckOf({'UPD-1-001':4,'UPD-1-011':4,'UPD-1-109':4,'UPD-1-069':4});
+ let s=reach(counts,51);
+ const live=seat(s,1,'UPD-1-001','front',0);
+ const ally=seat(s,1,'UPD-1-011','front',1);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-069','energy',i);
+ const event=hold(s,0,'UPD-1-109');
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.uid===live.uid);
+ assert.equal(s.pending.kind,'effect-impact-null-turn');
+ s=act(s,a=>a.type==='chooseImpactNullTurn'&&a.uid===ally.uid,1);
+ const granted=s.players[1].front.find(c=>c?.uid===ally.uid);
+ assert.equal(universalImpactNull(pack,s,granted),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the hand-gated rest buff excludes this character',()=>{
+ const counts=deckOf({'UPD-1-021':4,'UPD-1-002':4});
+ let s=reach(counts,52);
+ const card=seat(s,0,'UPD-1-021','front',0);
+ const ally=seat(s,0,'UPD-1-002','front',1);
+ const extras=s.players[0].deck.splice(0,4);
+ onlyHand(s,0,extras);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='restBuffHand'),false);
+ onlyHand(s,0,[]);
+ s=act(s,a=>a.type==='activate'&&a.uid===card.uid&&a.mode==='restBuffHand');
+ assert.equal(s.players[0].front.find(c=>c?.uid===card.uid).ready,false);
+ assert.equal(s.pending.choices.includes(card.uid),false);
+ assert.equal(s.pending.choices.includes(ally.uid),true);
+ s=act(s,a=>a.type==='chooseOwnBuff'&&a.uid===null);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('seven generated energy opens the buff and does not rest',()=>{
+ const counts=deckOf({'UPD-1-095':4,'UPD-1-101':4});
+ let s=reach(counts,53);
+ const card=seat(s,0,'UPD-1-095','front',0);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-101','energy',i);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='energyGateBuff'),false);
+ seat(s,0,'UPD-1-101','energy',3);
+ s=act(s,a=>a.type==='activate'&&a.uid===card.uid&&a.mode==='energyGateBuff');
+ assert.equal(s.players[0].front.find(c=>c?.uid===card.uid).ready,true);
+ s=act(s,a=>a.type==='chooseOwnBuff'&&a.uid===card.uid);
+ assert.equal(universalBp(pack,s,s.players[0].front.find(c=>c?.uid===card.uid)),5500);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='energyGateBuff'),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('bottoming a low-energy character draws and adds this turn energy',()=>{
+ const counts=deckOf({'UPD-1-047':4,'UPD-1-036':4});
+ let s=reach(counts,54);
+ const card=seat(s,0,'UPD-1-047','energy',0);
+ const small=seat(s,0,'UPD-1-036','energy',1);
+ assert.equal(universalCardEnergy(pack,s,0,card),2);
+ const deck=s.players[0].deck.length;
+ s=act(s,a=>a.type==='activate'&&a.uid===card.uid&&a.mode==='restBottomEnergy');
+ s=act(s,a=>a.type==='chooseBottomColor'&&a.uid===small.uid);
+ const body=s.players[0].energy.find(c=>c?.uid===card.uid);
+ assert.equal(body.ready,false);
+ assert.equal(universalCardEnergy(pack,s,0,body),3);
+ assert.equal(s.players[0].deck.at(-1).uid,small.uid);
+ assert.equal(s.players[0].deck.length,deck);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a field payment does not draw and then raises BP',()=>{
+ const counts=deckOf({'UPD-1-108':4,'UPD-1-016':4,'UPD-1-069':4});
+ let s=reach(counts,55);
+ const field=seat(s,0,'UPD-1-108','energy',0);
+ const ally=seat(s,0,'UPD-1-069','front',0);
+ onlyHand(s,0,[]);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='fieldRestHand'),false);
+ const pay=hold(s,0,'UPD-1-016');
+ onlyHand(s,0,[pay]);
+ const deck=s.players[0].deck.length;
+ s=act(s,a=>a.type==='activate'&&a.uid===field.uid&&a.mode==='fieldRestHand');
+ s=act(s,a=>a.type==='chooseDiscard'&&a.uid===pay.uid);
+ assert.equal(s.players[0].deck.length,deck);
+ assert.equal(s.players[0].outside.some(c=>c.uid===pay.uid),true);
+ assert.equal(s.pending.kind,'effect-buff-own');
+ s=act(s,a=>a.type==='chooseOwnBuff'&&a.uid===ally.uid);
+ assert.equal(universalBp(pack,s,s.players[0].front.find(c=>c?.uid===ally.uid)),2500);
+ assert.equal(s.players[0].energy.find(c=>c?.uid===field.uid).ready,false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('retirement may recover one final trigger',()=>{
+ const counts=deckOf({'UPD-1-034':4,'UPD-1-029':4,'UPD-1-002':4,'UPD-1-109':4,'UPD-1-069':4});
+ let s=reach(counts,56);
+ const live=seat(s,1,'UPD-1-034','front',0);
+ const finalCard=take(s,1,'UPD-1-029');
+ const plain=take(s,1,'UPD-1-002');
+ s.players[1].outside.push(finalCard,plain);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-069','energy',i);
+ const event=hold(s,0,'UPD-1-109');
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.uid===live.uid);
+ assert.equal(s.pending.kind,'effect-recover-outside');
+ assert.deepEqual(s.pending.choices,[finalCard.uid]);
+ s=act(s,a=>a.type==='chooseOutsideRecovery'&&a.uid===finalCard.uid,1);
+ assert.equal(s.players[1].hand.some(c=>c.uid===finalCard.uid),true);
+ assert.equal(s.players[1].outside.some(c=>c.uid===plain.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('the first attack readies again and a hand card returns this card to the top',()=>{
+ const counts=deckOf({'UPD-1-102':4,'UPD-1-069':4,'UPD-1-109':4,'UPD-1-082':4,'UPD-1-002':4});
+ let s=reach(counts,57);
+ const card=seat(s,0,'UPD-1-102','front',0);
+ seat(s,1,'UPD-1-002','front',0);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===card.uid);
+ assert.equal(s.players[0].front.find(c=>c?.uid===card.uid).ready,true);
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===null,1);
+ assert.equal([...s.players[0].front,...s.players[0].energy].find(c=>c?.uid===card.uid).ready,true);
+ s=reach(counts,58);
+ const retired=seat(s,1,'UPD-1-102','front',0);
+ seat(s,0,'UPD-1-082','front',0);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-069','energy',i);
+ const pay=hold(s,1,'UPD-1-002');
+ onlyHand(s,1,[pay]);
+ const event=hold(s,0,'UPD-1-109');
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.uid===retired.uid);
+ s=act(s,a=>a.type==='chooseRestBp'&&a.uid===null,1);
+ assert.equal(s.pending.kind,'effect-optional-hand-top');
+ s=act(s,a=>a.type==='chooseHandDeckTop'&&a.uid===pay.uid,1);
+ assert.equal(s.players[1].deck[0].uid,retired.uid);
+ assert.equal(s.players[1].outside.some(c=>c.uid===pay.uid),true);
+ assert.equal(s.players[1].hand.some(c=>c.uid===retired.uid),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('both names on the line apply both block floors',()=>{
+ const counts=deckOf({'UPD-1-050':4,'UPD-1-052':4,'UPD-1-051':4,'UPD-1-002':4,'UPD-1-005':4});
+ let s=reach(counts,59);
+ const card=seat(s,0,'UPD-1-050','front',0);
+ const hayahide=seat(s,0,'UPD-1-052','front',1);
+ seat(s,0,'UPD-1-051','front',2);
+ const low=seat(s,1,'UPD-1-002','front',0);
+ const high=seat(s,1,'UPD-1-005','front',1);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===card.uid);
+ const blocks=legalUniversalActions(pack,s,1).filter(a=>a.type==='chooseBlock');
+ assert.equal(blocks.some(a=>a.uid===low.uid),false);
+ assert.equal(blocks.some(a=>a.uid===high.uid),false);
+ s=reach(counts,62);
+ const open=seat(s,0,'UPD-1-050','front',0);
+ seat(s,0,'UPD-1-051','front',1);
+ const small=seat(s,1,'UPD-1-002','front',0);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===open.uid);
+ assert.equal(legalUniversalActions(pack,s,1).some(a=>a.type==='chooseBlock'&&a.uid===small.uid),true);
+ assert.equal(hayahide.cardId,'UPD-1-052');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('two other low-energy front characters raise BP',()=>{
+ const counts=deckOf({'UPD-1-093':4,'UPD-1-069':4,'UPD-1-070':4,'UPD-1-088':4});
+ let s=reach(counts,60);
+ const card=seat(s,0,'UPD-1-093','front',0);
+ assert.equal(universalBp(pack,s,card),1500);
+ const one=seat(s,0,'UPD-1-069','front',1);
+ assert.equal(universalBp(pack,s,card),1500);
+ seat(s,0,'UPD-1-070','front',2);
+ assert.equal(universalBp(pack,s,card),3000);
+ one.faceDown=true;
+ assert.equal(universalBp(pack,s,card),1500);
+ const scarlet=seat(s,0,'UPD-1-088','energy',0);
+ const vodka=seat(s,0,'UPD-1-070','front',3);
+ const blocker=seat(s,1,'UPD-1-069','front',0);
+ s.phase='attack';
+ s=act(s,a=>a.type==='attack'&&a.uid===vodka.uid);
+ assert.equal(legalUniversalActions(pack,s,1).some(a=>a.type==='chooseBlock'&&a.uid===blocker.uid),true);
+ scarlet.faceDown=true;
+ assert.equal(legalUniversalActions(pack,s,1).some(a=>a.type==='chooseBlock'&&a.uid===blocker.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('playing from hand is not an own-effect leave',()=>{
+ const counts=deckOf({'UPD-1-016':4,'UPD-1-002':4});
+ let s=reach(counts,61);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-002','energy',i);
+ const card=hold(s,0,'UPD-1-016');
+ onlyHand(s,0,[card]);
+ const deck=s.players[0].deck.length;
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ assert.equal(s.players[0].deck.length,deck);
+ assert.equal(universalImpact(pack,s,s.players[0].front.find(c=>c?.uid===card.uid)),1);
  assert.equal(assertUniversalMatch(pack,s),true);
 });

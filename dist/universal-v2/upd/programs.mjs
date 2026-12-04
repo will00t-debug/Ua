@@ -20,6 +20,10 @@ const IMPACT_A=norm('【インパクト無効】（このキャラとバトル�
 const IMPACT_B=norm('【インパクト無効】（このキャラとバトルをしたキャラはこのバトル中、【インパクト】を失う）');
 const STEP=norm('【ステップ】（自分の移動フェイズにフロントLからエナジーLへ移動できる）');
 const DOUBLE_BLOCK=norm('【2回ブロック】（このキャラがこのターン初めてブロックした時、アクティブにする）');
+const DOUBLE_ATTACK=norm('【2回アタック】（このキャラがこのターン初めてアタックした時、アクティブにする）');
+const IMPACT_ONE=norm('【インパクト（1）】（アタックしてバトルに勝利した時、相手に1ダメージ）');
+const ENERGY_END=norm('【エナジーLにある場合】自分のアタックフェイズ終了時、このキャラをフロントLに移動させてもよい。');
+const ENERGY_FRONT={op:'moveSelfFromEnergyOnce',oncePerTurn:true};
 
 function pending(reason='pending-shared-program'){return {ready:false,reason};}
 function dsl(extra){return {ready:true,implementation:'dsl',effects:{},...extra};}
@@ -144,5 +148,118 @@ export function updSharedProgram(card){
  const wake=effect.match(/^【登場時】このキャラをアクティブにする。〈([^〉]+)〉のこの効果は1ターンに1回のみ発動する。$/);
  if(card.type==='character'&&wake&&wake[1]===card.nameJa)
   return finish(onPlay({op:'oncePerTurnGate',scope:'name',optional:false,then:[{op:'activeSelf'}]}));
+ const stepNamedImpact=effect.match(new RegExp('^'+STEP+'【自分のターン中】自分の場に〈([^〉]+)〉がある場合、このキャラは【インパクト（1）】を得る。$'));
+ if(card.type==='character'&&stepNamedImpact&&stepNamedImpact[1].trim())
+  return finish(dsl({step:true,passiveBonuses:[{impact:1,condition:nameOn(stepNamedImpact[1],'field','own')}]}));
+ const oppTurnDown=effect.match(/^【相手のターン中】このキャラはBP\+(\d+)。【登場時】BP(\d+)以上の相手の場のキャラを1枚まで選び、このターン中、BP-(\d+)。$/);
+ if(card.type==='character'&&oppTurnDown){
+  const up=Number(oppTurnDown[1]),floor=Number(oppTurnDown[2]),down=Number(oppTurnDown[3]);
+  if(up%500||floor%500||down%500||!up||!down)return pending();
+  return finish(dsl({opponentTurnBp:up,effects:{onPlay:[{op:'enemyBpDown',bp:down,optional:true,minBp:floor,zone:'field'}]}}));
+ }
+ const direction=effect.match(new RegExp('^'+STEP+'このキャラがエナジーLからフロントLに移動した時、このキャラはこのターン中、BP\\+(\\d+)。このキャラがフロントLからエナジーLに移動した時、カードを(\\d+)枚引く。$'));
+ if(card.type==='character'&&direction){
+  const bp=Number(direction[1]),draw=Number(direction[2]);
+  if(bp%500||!bp||draw!==1)return pending();
+  return finish(dsl({step:true,lineDirectionGrant:{toFrontBp:bp,toEnergyDraw:draw}}));
+ }
+ if(card.type==='character'&&effect===ENERGY_END+norm('【退場時】相手のフロントLのキャラを1枚まで選び、レストにする。'))
+  return finish(dsl({energyEndMayFront:true,effects:{onRetire:[{op:'restOppFrontOne',optional:true}]}}));
+ const selfRetire=effect.match(/^【登場時】このキャラを退場させてもよい。そうした場合、カードを(\d+)枚引く。$/);
+ if(card.type==='character'&&selfRetire&&Number(selfRetire[1])===2)
+  return finish(onPlay({op:'mayRetireSelfDraw',count:2}));
+ const energyMove=effect.match(/^このキャラはBP(\d+)以上のキャラにブロックされない。【起動メイン】【エナジーLにある場合】【ターン1】このキャラをフロントLに移動させる。$/);
+ if(card.type==='character'&&energyMove&&Number(energyMove[1])===4000)
+  return finish(dsl({blockBpRestriction:{relation:'atLeast',bp:4000,condition:null},mainAbility:ENERGY_FRONT}));
+ const exclusiveLeave=effect.match(/^【退場時】自分の場のカードに「([^」]+)」以外の特徴がない場合、カードを1枚引く。$/);
+ if(card.type==='character'&&exclusiveLeave&&exclusiveLeave[1].trim())
+  return finish(dsl({effects:{onRetire:[{op:'ifLiveThen',when:{kind:'ownFieldNoOtherTrait',turn:'any',zone:'field',trait:exclusiveLeave[1]},then:[{op:'draw',count:1}]}]}}));
+ if(card.type==='character'&&effect===norm('【登場時】【エナジーLにある場合】自分の手札を1枚場外に置く。'))
+  return finish(onPlay({op:'handOutsideIfEnergy'}));
+ const outsideBp=effect.match(/^【自分のターン中】このターン中に自分の効果で自分の手札を(\d+)枚以上場外に置いている場合、このキャラはBP\+(\d+)。$/);
+ if(card.type==='character'&&outsideBp){
+  const min=Number(outsideBp[1]),bp=Number(outsideBp[2]);
+  if(min!==2||bp%500||!bp)return pending();
+  return finish(dsl({passiveBonuses:[{bp,condition:{kind:'ownEffectHandOutsideAtLeast',turn:'own',min}}]}));
+ }
+ const raidBlock=effect.match(/^自分の場に〈([^〉]+)〉がある場合、このキャラはレイド状態のキャラにブロックされない。$/);
+ if(card.type==='character'&&raidBlock&&raidBlock[1].trim())
+  return finish(dsl({unblockedByRaidedName:raidBlock[1]}));
+ const frontEnergyBp=effect.match(new RegExp('^'+IMPACT_A+'【自分のターン中】自分のフロントLに必要エナジーが(\\d+)以下の他のキャラが(\\d+)枚以上ある場合、このキャラはBP\\+(\\d+)。$'));
+ if(card.type==='character'&&frontEnergyBp){
+  const maxEnergy=Number(frontEnergyBp[1]),min=Number(frontEnergyBp[2]),bp=Number(frontEnergyBp[3]);
+  if(maxEnergy!==3||min!==2||bp%500||!bp)return pending();
+  return finish(dsl({impactNull:true,passiveBonuses:[{bp,condition:{kind:'ownOtherFrontEnergyAtMost',turn:'own',maxEnergy,min}}]}));
+ }
+ const pairBlock=effect.match(/^このキャラと同じラインに〈([^〉]+)〉と〈([^〉]+)〉がある場合、このキャラは「このキャラはBP(\d+)以下のキャラにブロックされない。」と「このキャラはBP(\d+)以上のキャラにブロックされない。」を得る。【起動メイン】【エナジーLにある場合】【ターン1】このキャラをフロントLに移動させる。$/);
+ if(card.type==='character'&&pairBlock){
+  const atMost=Number(pairBlock[3]),atLeast=Number(pairBlock[4]);
+  if(!pairBlock[1].trim()||!pairBlock[2].trim()||pairBlock[1]===pairBlock[2]||atMost!==3000||atLeast!==4000)
+   return pending();
+  return finish(dsl({sameLineBlockPair:{names:[pairBlock[1],pairBlock[2]],atMost,atLeast},mainAbility:ENERGY_FRONT}));
+ }
+ const movedBlock=effect.match(/^【自分のターン中】このターン中に移動フェイズ以外で自分か相手の場のキャラが移動している場合、このキャラは「このキャラはBP(\d+)以下のキャラにブロックされない。」を得る。$/);
+ if(card.type==='character'&&movedBlock&&Number(movedBlock[1])===3000)
+  return finish(dsl({blockBpRestriction:{relation:'atMost',bp:3000,condition:{kind:'nonMovePhaseLineMove',turn:'own'}}}));
+ const deckEnd=effect.match(/^【登場時】自分の場のカードに「([^」]+)」以外の特徴がない場合、自分の山札の上か下からカードを1枚引く。$/);
+ if(card.type==='character'&&deckEnd&&deckEnd[1].trim())
+  return finish(onPlay({op:'drawEndIfExclusiveTrait',trait:deckEnd[1]}));
+ if(card.type==='character'&&effect===STEP+norm('【登場時】【退場時】自分の場の【ステップ】を持つ他のキャラを1枚まで選び、別のラインに移動させる。'))
+  return finish(dsl({step:true,effects:{onPlay:[{op:'mayShiftStepOther'}],onRetire:[{op:'mayShiftStepOther'}]}}));
+ const duration=effect.match(new RegExp('^'+STEP+'【登場時】自分の場のキャラを1枚まで選び、『このターン中』、BP\\+(\\d+)。このキャラがフロントLにある場合、『次の自分のターン開始時まで』に代わる。$'));
+ if(card.type==='character'&&duration&&Number(duration[1])===2000)
+  return finish(dsl({step:true,effects:{onPlay:[{op:'buffOwnByFrontDuration',bp:2000,optional:true}]}}));
+ const mayInstead=effect.match(/^BP(\d+)以下の相手のフロントLのキャラを1枚選び、『([^』]+)』。自分の場に〈([^〉]+)〉がある場合、『退場させる』に代えてもよい。$/);
+ if(card.type==='event'&&mayInstead&&Number(mayInstead[1])===5000&&mayInstead[3].trim()){
+  const base=mayInstead[2]==='レストにする。それは次の1回アクティブにならない'?'restSkip':
+   mayInstead[2]==='手札に戻す'?'bounce':null;
+  if(!base)return pending();
+  return finish(onPlay({op:'frontBaseOrInstead',base,instead:'retire',bp:5000,name:mayInstead[3],optional:false}));
+ }
+ const payDraw=effect.match(/^【登場時】自分の手札が(\d+)枚以下の場合、「カードを(\d+)枚引く。その後、APを(\d+)支払ってもよい。そうした場合、さらにカードを(\d+)枚引く。」をする。$/);
+ if(card.type==='character'&&payDraw){
+  const handAtMost=Number(payDraw[1]),first=Number(payDraw[2]),pay=Number(payDraw[3]),more=Number(payDraw[4]);
+  if(handAtMost!==3||first!==1||pay!==1||more!==2)return pending();
+  return finish(onPlay({op:'drawThenMayPayDraw',handAtMost,first,pay,more}));
+ }
+ if(card.type==='character'&&effect===IMPACT_A+ENERGY_END+norm('【退場時】自分の場のキャラを1枚まで選び、このターン中、【インパクト無効】を与える。'))
+  return finish(dsl({impactNull:true,energyEndMayFront:true,effects:{onRetire:[{op:'grantImpactNullThisTurn',optional:true}]}}));
+ const handRest=effect.match(/^【登場時】自分の手札が(\d+)枚以下の場合、カードを1枚引く。【起動メイン】【レストにする】【ターン1】自分の手札が\1枚以下の場合のみ発動できる。自分の場の他のキャラを1枚まで選び、このターン中、BP\+(\d+)。$/);
+ if(card.type==='character'&&handRest){
+  const maxHand=Number(handRest[1]),bp=Number(handRest[2]);
+  if(maxHand!==3||bp!==1000)return pending();
+  return finish(dsl({effects:{onPlay:[{op:'ifLiveThen',when:{kind:'ownHandCountAtMost',turn:'any',max:maxHand},then:[{op:'draw',count:1}]}]},
+   mainAbility:{op:'restBuffIfHand',oncePerTurn:true,rest:true,maxHand,bp,optional:true,excludeSelf:true}}));
+ }
+ const namedCap=effect.match(/^『BP(\d+)以下』の相手のフロントLのキャラを1枚選び、退場させる。自分の場に〈([^〉]+)〉がある場合、『BP(\d+)以下』に代わる。$/);
+ if(card.type==='event'&&namedCap&&namedCap[2].trim()){
+  const base=Number(namedCap[1]),named=Number(namedCap[3]);
+  if(base!==3000||named!==5000)return pending();
+  return finish(onPlay({op:'retireOppFrontByNameCap',base,named,name:namedCap[2],optional:false}));
+ }
+ const energyBuff=effect.match(new RegExp('^'+IMPACT_A+'【起動メイン】【ターン1】自分のエナジーが(\\d+)以上ある場合のみ発動できる。自分の場のキャラを1枚選び、このターン中、BP\\+(\\d+)。$'));
+ if(card.type==='character'&&energyBuff){
+  const minEnergy=Number(energyBuff[1]),bp=Number(energyBuff[2]);
+  if(minEnergy!==7||bp!==1500)return pending();
+  return finish(dsl({impactNull:true,mainAbility:{op:'energyGateBuff',oncePerTurn:true,minEnergy,bp,optional:false}}));
+ }
+ const bottomEnergy=effect.match(/^【起動メイン】【レストにする】必要エナジーが(\d+)以下の自分の場のキャラを1枚自分の山札の下に置く。そうした場合、カードを1枚引き、このキャラはこのターン中、発生エナジー\+【(黄|青|緑)】。$/);
+ if(card.type==='character'&&bottomEnergy&&bottomEnergy[2]===ink&&Number(bottomEnergy[1])===3)
+  return finish(dsl({mainAbility:{op:'restBottomDrawEnergy',rest:true,maxEnergy:3,draw:1,extraEnergy:1,color:card.color}}));
+ if(card.type==='field'&&effect===norm('【起動メイン】【レストにする】【手札を1枚場外に置く】自分の場のキャラを1枚選び、このターン中、BP+1500。'))
+  return finish(dsl({mainAbility:{op:'fieldRestHandBuff',rest:true,hand:1,bp:1500,optional:false}}));
+ if(card.type==='character'&&effect===ENERGY_END+norm('【退場時】自分の場外から【ファイナルトリガー】を持つカードを1枚まで手札に加える。'))
+  return finish(dsl({energyEndMayFront:true,effects:{onRetire:[{op:'recoverOutsideTrigger',trigger:'final',max:1,optional:true}]}}));
+ const colorOutside=effect.match(new RegExp('^このカードが自分の(黄|青|緑)のカードの効果で手札から場外に置かれた時、カードを1枚引く。'+IMPACT_ONE+'$'));
+ if(card.type==='character'&&colorOutside&&colorOutside[1]===ink)
+  return finish(dsl({printedImpact:1,handOutsideByColorDraw:{color:card.color,draw:1}}));
+ if(card.type==='character'&&effect===DOUBLE_ATTACK+norm('【退場時】相手のフロントLのキャラを1枚まで選び、レストにする。自分の手札を1枚場外に置いてもよい。そうした場合、このカードを自分の山札の上に置く。'))
+  return finish(dsl({readyOnAttackCount:1,effects:{onRetire:[{op:'restOppFrontOne',optional:true},{op:'mayHandThenSelfDeckTop'}]}}));
+ const previousDraw=effect.match(/^【登場時】このターン中に自分がこのカードの直前に手札から使用したカードが〈([^〉]+)〉の場合、カードを1枚引く。$/);
+ if(card.type==='character'&&previousDraw&&previousDraw[1].trim())
+  return finish(onPlay({op:'drawIfPreviousHandName',name:previousDraw[1]}));
+ const previousAp=effect.match(/^このターン中に自分が直前に手札から使用したカードが必要エナジーが(\d+)以上の〈([^〉]+)〉の場合、手札にあるこのカードの消費APを-1する。$/);
+ if(card.type==='character'&&previousAp&&previousAp[2].trim()&&Number(previousAp[1])===3)
+  return finish(dsl({previousHandApCut:{name:previousAp[2],minEnergy:3,amount:1}}));
  return pending();
 }

@@ -1,7 +1,7 @@
-import {cardHasName} from './field-conditions.mjs?v=20261125mcr12';
+import {cardHasName} from './field-conditions.mjs?v=20261204upd2';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 // Presentation-only adapters for the isolated V2 preview.
-import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd1';
+import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd2';
 import {describeActivation} from './activation-labels.mjs?v=20261201gim2c';
 // NEVER generate or accept an action outside legalUniversalActions().
 export const V2_PHASE_LABELS=Object.freeze({
@@ -55,6 +55,13 @@ export const V2_PENDING_LABELS=Object.freeze({
  'effect-entry-rest-front':'將前線 ACTIVE 角色轉為 REST',
  'effect-retire-tuck-active':'可退場 1 張其他角色，裏向放在此角色下方並 ACTIVE','end-hand-limit':'手牌上限',
  'effect-discard':'選擇棄牌','effect-move-self':'選擇移動位置','effect-discard-cost':'支付棄牌成本',
+ 'effect-retire-self-draw':'可讓這張卡退場並抽 2 張',
+ 'effect-deck-end':'從牌庫上面或下面抽 1 張',
+ 'effect-front-mode':'選擇印刷的處理，或在指定角色在場時改為退場',
+ 'effect-pay-draw':'可支付 1 點 AP，再抽 2 張',
+ 'effect-impact-null-turn':'可給 1 張己方角色本回合的衝擊無效',
+ 'effect-optional-hand-top':'可將 1 張手牌放到場外，再把退場的卡放到牌庫上面',
+ 'effect-bottom-color':'將 1 張必要能量 3 以下的角色放到牌庫下面',
  'effect-may-draw-discard':'選擇是否抽牌並棄牌',
  'effect-discard-gate':'是否支付棄牌成本',
  'effect-remove-outside':'可將己方場外卡移入移除區',
@@ -780,6 +787,20 @@ function unlabeledChoiceLabel(action,{pack,state}={}){
   const retire=Number.isInteger(q?.min)&&count>=q.min;
   return card(retire?'使 這張卡 退場':'將 這張卡 返回手牌');
  }
+ if(type==='chooseRetireSelfDraw')
+  return action.mode==='retire'?'使這張卡退場並抽 2 張':'不使這張卡退場';
+ if(type==='chooseDeckEnd')
+  return action.mode==='bottom'?'從牌庫下面抽 1 張':'從牌庫上面抽 1 張';
+ if(type==='chooseFrontMode')
+  return action.mode==='instead'?'改為使對方前線角色退場':'照印刷的方式處理對方前線角色';
+ if(type==='choosePayDraw')
+  return action.mode==='pay'?'支付 1 點 AP，再抽 2 張':'不支付 AP';
+ if(type==='chooseImpactNullTurn')
+  return action.uid==null?'不給予衝擊無效':card('本回合使這張卡獲得衝擊無效');
+ if(type==='chooseHandDeckTop')
+  return action.uid==null?'不將手牌放到場外':card('將這張手牌放到場外，並把退場的卡放到牌庫上面');
+ if(type==='chooseBottomColor')
+  return card('將這張卡放到自己的牌庫下面');
  const picks={
   chooseActiveAny:['不使角色活動','使這張卡活動'],
   chooseActiveEither:['使這張卡活動','使這張卡活動'],

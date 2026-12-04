@@ -1,9 +1,9 @@
 // Staging pack for Uma Musume cards whose full Japanese print is a shared
 // V2 profile. Raid-frame cards stay in the catalog until every framed keyword
 // is gated. This is not full-set certification.
-import {updCatalog} from '../upd/catalog.mjs?v=20261204upd1';
-import {updSharedProgram} from './upd/programs.mjs?v=20261204upd1';
-import {createUpdSharedStagingPack} from './upd-shared-adapter.mjs?v=20261204upd1';
+import {updCatalog} from '../upd/catalog.mjs?v=20261204upd2';
+import {updSharedProgram} from './upd/programs.mjs?v=20261204upd2';
+import {createUpdSharedStagingPack} from './upd-shared-adapter.mjs?v=20261204upd2';
 
 export const UPD_STAGING_IDS=Object.freeze(updCatalog().deck
  .filter(card=>updSharedProgram(card).ready===true)

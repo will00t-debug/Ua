@@ -6,13 +6,13 @@ import {DISCOUNT_KIND,grantHandDiscount,grantHandDiscountFromUsedEvent,handPlayA
 // docs/v2-handoff/V2-do-not-regress.md before adding a card here.
 import {validateUniversalDeck} from './pack.mjs';
 import {assignPointCards,assertPointCardIdentities} from './point-cards.mjs';
-import {appendCompletedMove,matchesCompletedMove,V2_MOVE_REASONS} from './zone-move-events.mjs';
+import {appendCompletedMove,matchesCompletedMove,V2_MOVE_REASONS} from './zone-move-events.mjs?v=20261204upd2';
 import {planSimultaneousLifeReveal} from './life-reveal-batch.mjs';
 import {selectionHandDiscardTaxPlan} from './selection-hand-tax.mjs';
 import {matchesPrintedRequiredEnergyAtLeast,matchesPrintedRequiredEnergyAtMost,matchesPrintedRequiredEnergyExact} from './ap-discounts.mjs?v=20261125mcr12';
 import {cardHasName,cardHasTrait,cardCountsAsEvent,printedFieldCard,usedOwnEventThisTurn,matchesOwnDistinctTraits,matchesV2LiveCondition,
  ownRestPrintedBpCount,countOwnPrintedTrait,countOppRestCharacters,countOwnPrintedApAtLeast,countOwnDistinctTraitNames,retiredThisTurn,countOwnOutsideDistinctPrintedNames,
- countOwnOutsidePhysicalGroups,countOwnOutsideEventTriggerKinds,mamiOutsideEventBonus} from './field-conditions.mjs?v=20261125mcr12';
+ countOwnOutsidePhysicalGroups,countOwnOutsideEventTriggerKinds,mamiOutsideEventBonus} from './field-conditions.mjs?v=20261204upd2';
 import {bindMmm2,runMmm2Job,legalMmm2Pending,resolveMmm2Pending,
  legalMmm2Activations,activateMmm2,finishU045Look} from './mmm-exedra-runtime.mjs';
 import {bindIys,runIysJob,legalIysPending,resolveIysPending,
@@ -1976,6 +1976,7 @@ function matchesOutsidePrintedFilter(pack,c,filter){
  return true;
 }
 function matchesOutsideRecovery(pack,s,c,q){
+ if(q.trigger==='final')return card(pack,c).trigger==='final';
  if(q.filters)return matchesSearch(pack,s,c,{filters:q.filters,logic:q.logic});
  if(q.filter)return matchesFilter(pack,s,c,q.filter);
  if(q.outsideFilter)return matchesOutsidePrintedFilter(pack,c,q.outsideFilter);
@@ -2107,6 +2108,35 @@ function noteRemovedByOwnEffect(pack,s,physical,owner){
  const pay=card(pack,physical).removedPayRetire;
  if(pay)s.effectQueue.unshift({op:'payApRetireFront',owner,sourceUid:live.uid,...pay});
 }
+function previousHandUse(s,owner,exceptUid){
+ const hits=(s.zoneMoveEvents||[]).filter(e=>e.turn===s.turn&&e.owner===owner&&
+  e.controller===owner&&e.from==='hand'&&e.reason==='rule'&&
+  ['front','energy','outside','removed'].includes(e.to)&&e.uid!==exceptUid);
+ return hits.length?hits[hits.length-1]:null;
+}
+function noteLineDirectionGrant(pack,s,physical,owner,from,to){
+ const rule=card(pack,physical).lineDirectionGrant;
+ if(!rule||physical.faceDown===true||originalEffectsDisabled(s,physical))return;
+ if(!raidBoxTextLive(pack,physical,'lineDirectionGrant'))return;
+ if(!['front','energy'].includes(from)||!['front','energy'].includes(to)||from===to)return;
+ if(from==='energy'&&to==='front'){
+  physical.buffs??=[];
+  physical.buffs.push({bp:rule.toFrontBp,untilTurn:s.turn});
+ }
+ if(from==='front'&&to==='energy')
+  draw(pack,s,owner,rule.toEnergyDraw,{reason:'own-effect',sourceUid:physical.uid});
+}
+function noteHandOutsideColorDraw(pack,s,physical,owner,event){
+ const rule=card(pack,physical).handOutsideByColorDraw;
+ if(!rule||event.from!=='hand'||event.to!=='outside'||event.reason!=='own-effect')return;
+ if(event.owner!==owner||event.controller!==owner||event.sourceColor!==rule.color)return;
+ if(!raidBoxTextLive(pack,physical,'handOutsideByColorDraw'))return;
+ if(typeof event.sourceUid==='string'){
+  const cause=locateMoveCause(s,event.sourceUid,physical,event.from);
+  if(cause.card?.faceDown===true)return;
+ }
+ draw(pack,s,owner,rule.draw,{reason:'own-effect',sourceUid:physical.uid});
+}
 function recordCompletedMove(pack,s,{physical,owner,controller=owner,from,to,reason,sourceUid=null,attachedToUid=null,wasFaceDown=false,deckPosition=null,revealed=false}){
  if(card(pack,physical).energyLineForbidden&&to==='energy'&&from!=='energy')
   throw Error('This character cannot enter or move to the energy line');
@@ -2120,12 +2150,16 @@ function recordCompletedMove(pack,s,{physical,owner,controller=owner,from,to,rea
   if(deckPosition!=='top'&&deckPosition!=='bottom')deckPosition='bottom';
   revealed=revealed===true;
  }else{deckPosition=null;revealed=false;}
+ const lineSwap=['front','energy'].includes(from)&&['front','energy'].includes(to);
  const event=appendCompletedMove(s,{uid:physical.uid,cardId:physical.cardId,owner,controller,
   from,to,reason,sourceUid,sourceCardId:source?.cardId??null,
   sourceName:definition?.name??null,sourceColor:definition?.color??null,
   sourceOnField:located.onField,sourceTraits:printedTraitTokens(definition),
-  attachedToUid,wasFaceDown,deckPosition,revealed});
+  attachedToUid,wasFaceDown,deckPosition,revealed,
+  ...(lineSwap?{movePhase:s.phase}:{})});
  noteOwnEffectPresence(pack,s,physical,owner,from,to,reason);
+ noteLineDirectionGrant(pack,s,physical,owner,from,to);
+ noteHandOutsideColorDraw(pack,s,physical,owner,event);
  if(card(pack,physical).type==='character'&&['front','energy'].includes(to)&&
   !['front','energy'].includes(from)){
   s.fieldEntryNames[owner].push(card(pack,physical).name);
@@ -5995,6 +6029,15 @@ function continueEffectQueue(pack,s){
     s.pending={kind:'effect-suzuha-attack-end',player:owner,sourceUid:job.sourceUid,
      sourceStamp:job.sourceStamp,bp:job.bp,choices:pl.hand.map(c=>c.uid)};
    }
+  }else if(job.op==='offerEnergyEndFront'){
+   const pos=location(s,owner,job.sourceUid);
+   if(pos&&pos.line==='energy'&&pos.c.fieldEntryStamp===job.sourceStamp&&
+    pos.c.faceDown!==true&&!originalEffectsDisabled(s,pos.c)&&
+    card(pack,pos.c).energyEndMayFront===true&&
+    raidBoxTextLive(pack,pos.c,'energyEndMayFront'))
+    s.pending={kind:'effect-line-move',player:owner,sourceUid:pos.c.uid,
+     choices:[pos.c.uid],optional:true,excludeName:null,includeSelf:true,
+     traitless:false,eventSource:true};
   }else if(job.op==='offerEnergyAttackMove'){
    const pos=location(s,owner,job.sourceUid);
    const slots=[];
@@ -9522,6 +9565,83 @@ function continueEffectQueue(pack,s){
    if(fronts.length&&energies.length)s.pending={kind:'effect-swap-lines',player:owner,
     sourceUid:job.sourceUid,step:'front',excludeSelf:exclude,optional:true,choices:fronts};
    }
+  }else if(job.op==='mayRetireSelfDraw'){
+   const loc=location(s,owner,job.sourceUid);
+   if(loc&&loc.c.faceDown!==true&&!originalEffectsDisabled(s,loc.c))
+    s.pending={kind:'effect-retire-self-draw',player:owner,sourceUid:job.sourceUid,
+     line:loc.line,slot:loc.slot,count:job.count};
+  }else if(job.op==='handOutsideIfEnergy'){
+   const loc=location(s,owner,job.sourceUid);
+   if(loc&&loc.line==='energy'&&loc.c.faceDown!==true&&!originalEffectsDisabled(s,loc.c)&&
+    raidBoxTextLive(pack,loc.c,'handOutsideIfEnergy')&&pl.hand.length)
+    s.pending={kind:'effect-discard',player:owner,sourceUid:job.sourceUid};
+  }else if(job.op==='drawEndIfExclusiveTrait'){
+   const loc=location(s,owner,job.sourceUid);
+   const live=loc&&loc.c.faceDown!==true&&!originalEffectsDisabled(s,loc.c)&&
+    raidBoxTextLive(pack,loc.c,'drawEndIfExclusiveTrait')&&pl.deck.length&&
+    matchesV2LiveCondition(s,owner,job.sourceUid,
+     {kind:'ownFieldNoOtherTrait',turn:'any',zone:'field',trait:job.trait},
+     c=>card(pack,c));
+   if(live)s.pending={kind:'effect-deck-end',player:owner,sourceUid:job.sourceUid,
+    trait:job.trait,bottom:pl.deck.length>1};
+  }else if(job.op==='mayShiftStepOther'){
+   const choices=field(pl).filter(c=>c.uid!==job.sourceUid&&c.faceDown!==true&&
+    !originalEffectsDisabled(s,c)&&card(pack,c).type==='character'&&
+    card(pack,c).step===true&&raidBoxTextLive(pack,c,'step')&&
+    !facedownMoveBanned(pack,s,c)).map(c=>c.uid);
+   if(choices.length)s.pending={kind:'effect-line-move',player:owner,sourceUid:job.sourceUid,
+    choices,optional:true,excludeName:null,includeSelf:false,traitless:false,eventSource:true};
+  }else if(job.op==='buffOwnByFrontDuration'){
+   const choices=field(pl).filter(c=>card(pack,c).type==='character'&&c.faceDown!==true)
+    .map(c=>c.uid);
+   if(choices.length)s.pending={kind:'effect-buff-own',player:owner,sourceUid:job.sourceUid,
+    choices,filter:{field:'type',value:'character'},bp:job.bp,optional:true,
+    excludeSelf:false,durationBySourceFront:true};
+  }else if(job.op==='frontBaseOrInstead'){
+   const foe=s.players[1-owner];
+   const choices=foe.front.filter(c=>c&&bp(pack,s,c)<=job.bp&&
+    cardEffectTargetPayable(pack,s,owner,c.uid,0,job.sourceUid)).map(c=>c.uid);
+   const named=field(pl).some(c=>c.faceDown!==true&&
+    cardHasName(card(pack,c),job.name,originalEffectsDisabled(s,c)));
+   if(!choices.length)throw Error('Front choice lost its mandatory target');
+   s.pending={kind:'effect-front-mode',player:owner,sourceUid:job.sourceUid,
+    base:job.base,instead:job.instead,bp:job.bp,name:job.name,choices,
+    modes:named?['base','instead']:['base']};
+  }else if(job.op==='drawThenMayPayDraw'){
+   if(pl.hand.length<=job.handAtMost){
+    draw(pack,s,owner,job.first,{reason:'own-effect',sourceUid:job.sourceUid});
+    if(pl.deck.length&&pl.apCards.some(c=>c.ready))
+     s.pending={kind:'effect-pay-draw',player:owner,sourceUid:job.sourceUid,
+      pay:job.pay,more:job.more};
+   }
+  }else if(job.op==='grantImpactNullThisTurn'){
+   const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character'&&
+    Number.isInteger(c.fieldEntryStamp)).map(c=>c.uid);
+   if(choices.length)s.pending={kind:'effect-impact-null-turn',player:owner,
+    sourceUid:job.sourceUid,choices,optional:true};
+  }else if(job.op==='retireOppFrontByNameCap'){
+   const named=field(pl).some(c=>c.faceDown!==true&&
+    cardHasName(card(pack,c),job.name,originalEffectsDisabled(s,c)));
+   const limit=named?job.named:job.base;
+   const foe=s.players[1-owner];
+   const choices=foe.front.filter(c=>c&&bp(pack,s,c)<=limit&&
+    cardEffectTargetPayable(pack,s,owner,c.uid,0,job.sourceUid)).map(c=>c.uid);
+   if(!choices.length)throw Error('Named retirement cap lost its target');
+   s.pending={kind:'effect-retire-bp',player:owner,sourceUid:job.sourceUid,
+    choices,limit,optional:false};
+  }else if(job.op==='recoverOutsideTrigger'){
+   const choices=pl.outside.filter(c=>card(pack,c).trigger===job.trigger).map(c=>c.uid);
+   if(choices.length)s.pending={kind:'effect-recover-outside',player:owner,
+    sourceUid:job.sourceUid,choices,optional:true,trigger:job.trigger};
+  }else if(job.op==='drawIfPreviousHandName'){
+   const previous=previousHandUse(s,owner,job.sourceUid);
+   const printed=previous&&card(pack,{uid:previous.uid,cardId:previous.cardId});
+   if(printed&&cardHasName(printed,job.name,false))
+    draw(pack,s,owner,1,{reason:'own-effect',sourceUid:job.sourceUid});
+  }else if(job.op==='mayHandThenSelfDeckTop'){
+   if(pl.hand.length&&pl.outside.some(c=>c.uid===job.sourceUid))
+    s.pending={kind:'effect-optional-hand-top',player:owner,sourceUid:job.sourceUid,
+     choices:pl.hand.map(c=>c.uid)};
   }else if(job.op==='mayShiftOwnCharacter'||job.op==='mayShiftOwnOnPlay'){
    const names=job.op==='mayShiftOwnCharacter'&&Array.isArray(job.names)?job.names:null;
    const choices=field(pl).filter(c=>{
@@ -16818,7 +16938,7 @@ function resolveChoice(s,a,pack){
   moveOwnedLinear(pack,s,{owner:q.player,from:'hand',to:'outside',index,
    controller:q.kind==='effect-discard'&&/^[01]-/.test(q.sourceUid||'')
     ?Number(q.sourceUid[0]):q.player,
-   reason:q.thenDeploy?'payment':q.kind==='effect-discard'
+   reason:q.handPayment||q.thenDeploy?'payment':q.kind==='effect-discard'
     ?(q.sourceUid?.startsWith(q.player+'-')?'own-effect':'opponent-effect')
     :'payment',sourceUid:q.sourceUid});
   const remaining=(q.remaining??1)-1;
@@ -16871,6 +16991,16 @@ function resolveChoice(s,a,pack){
       name:q.thenRetire.name,draw:q.thenRetire.draw,choices,optional:true};
      return;
     }
+   }
+   if(Number.isInteger(q.thenFieldBuff)){
+    const src=location(s,q.player,q.sourceUid);
+    const ability=src&&card(pack,src.c).mainAbility;
+    const choices=field(p).filter(c=>printedFieldCard(c)&&card(pack,c).type==='character').map(c=>c.uid);
+    if(!ability||ability.op!=='fieldRestHandBuff'||ability.bp!==q.thenFieldBuff||!choices.length)
+     throw Error('Unproven field hand buff');
+    s.pending={kind:'effect-buff-own',player:q.player,sourceUid:q.sourceUid,choices,
+     filter:{field:'type',value:'character'},bp:q.thenFieldBuff,optional:false,excludeSelf:false};
+    return;
    }
    s.pending=null;continueEffectQueue(pack,s);
   }
@@ -17504,7 +17634,16 @@ function resolveChoice(s,a,pack){
   }else{
   target.buffs??=[];
   const buffAmount=fieldBonus?q.fieldBonusBp:(bonusNamed?q.bonusBp:amount);
-  target.buffs.push(untilNamed?{bp:amount,untilOwnTurnStart:s.players[q.player].ownTurns+1}:
+  if(q.durationBySourceFront===true){
+   const source=location(s,q.player,q.sourceUid);
+   const printed=source&&(card(pack,source.c).effects?.onPlay||[]).some(e=>
+    e.op==='buffOwnByFrontDuration'&&e.bp===q.bp&&e.optional===true);
+   if(!printed)throw Error('Unproven front-duration buff');
+  }
+  const sourceOnFront=q.durationBySourceFront===true&&
+   p.front.some(c=>c?.uid===q.sourceUid&&c.faceDown!==true);
+  target.buffs.push(sourceOnFront?{bp:amount,untilOwnTurnStart:s.players[q.player].ownTurns+1,
+   sourceUid:q.sourceUid}:untilNamed?{bp:amount,untilOwnTurnStart:s.players[q.player].ownTurns+1}:
    {bp:buffAmount,untilTurn:s.turn});
   }
   if(Array.isArray(q.activeIfFrontHasAllNames)&&q.activeIfFrontHasAllNames.every(name=>
@@ -18937,6 +19076,86 @@ function resolveChoice(s,a,pack){
   continueEffectQueue(pack,s);
   finishPending(s);
   return;
+ }
+ if(q.kind==='effect-retire-self-draw'){
+  const loc=location(s,q.player,q.sourceUid);
+  if(a.mode==='skip'){s.pending=null;continueEffectQueue(pack,s);return;}
+  if(a.mode!=='retire'||!loc||loc.line!==q.line||loc.slot!==q.slot)
+   throw Error('Self-retire draw lost its character');
+  s.pending=null;
+  s.effectQueue.unshift({op:'draw',count:q.count,owner:q.player,sourceUid:q.sourceUid});
+  retire(pack,s,q.player,loc.line,loc.slot,{by:'self',controller:q.player,sourceUid:q.sourceUid});
+  continueEffectQueue(pack,s);return;
+ }
+ if(q.kind==='effect-deck-end'){
+  if(a.mode!=='top'&&!(a.mode==='bottom'&&q.bottom===true))
+   throw Error('Deck end needs the printed side');
+  if(!p.deck.length)throw Error('Deck end has no card');
+  const index=a.mode==='top'?0:p.deck.length-1;
+  moveOwnedLinear(pack,s,{owner:q.player,from:'deck',to:'hand',index,
+   reason:'own-effect',sourceUid:q.sourceUid});
+  s.pending=null;continueEffectQueue(pack,s);return;
+ }
+ if(q.kind==='effect-front-mode'){
+  if(!q.modes.includes(a.mode))throw Error('Front mode is not printed');
+  const foe=s.players[1-q.player];
+  const choices=q.choices.filter(uid=>foe.front.some(c=>c?.uid===uid&&bp(pack,s,c)<=q.bp));
+  if(!choices.length)throw Error('Front mode lost its target');
+  if(a.mode==='instead')
+   s.pending={kind:'effect-retire-bp',player:q.player,sourceUid:q.sourceUid,
+    choices,limit:q.bp,optional:false};
+  else if(q.base==='bounce')
+   s.pending={kind:'effect-bounce-bp',player:q.player,sourceUid:q.sourceUid,
+    choices,limit:q.bp,optional:false};
+  else s.pending={kind:'effect-rest-bp',player:q.player,sourceUid:q.sourceUid,
+   choices,limit:q.bp,optional:false,skipNextActive:true};
+  return;
+ }
+ if(q.kind==='effect-pay-draw'){
+  if(a.mode==='skip'){s.pending=null;continueEffectQueue(pack,s);return;}
+  if(a.mode!=='pay'||!p.apCards.some(c=>c.ready)||!p.deck.length)
+   throw Error('Optional AP draw is not open');
+  spendAp(p,q.pay);
+  noteEffectApPaid(pack,s,q.player,q.sourceUid);
+  draw(pack,s,q.player,q.more,{reason:'own-effect',sourceUid:q.sourceUid});
+  s.pending=null;continueEffectQueue(pack,s);return;
+ }
+ if(q.kind==='effect-impact-null-turn'){
+  if(a.uid===null){
+   if(q.optional!==true)throw Error('Impact null grant cannot be skipped');
+   s.pending=null;continueEffectQueue(pack,s);return;
+  }
+  const target=field(p).find(c=>c.uid===a.uid);
+  if(!target||!q.choices.includes(a.uid)||!Number.isInteger(target.fieldEntryStamp))
+   throw Error('Illegal this-turn impact null');
+  target.impactNullThisTurn={turn:s.turn,stamp:target.fieldEntryStamp};
+  s.pending=null;continueEffectQueue(pack,s);return;
+ }
+ if(q.kind==='effect-optional-hand-top'){
+  if(a.uid===null){s.pending=null;continueEffectQueue(pack,s);return;}
+  const index=p.hand.findIndex(c=>c.uid===a.uid);
+  const outside=p.outside.findIndex(c=>c.uid===q.sourceUid);
+  if(index<0||!q.choices.includes(a.uid)||outside<0)
+   throw Error('Deck-top payment lost its cards');
+  moveOwnedLinear(pack,s,{owner:q.player,from:'hand',to:'outside',index,
+   reason:'own-effect',sourceUid:q.sourceUid});
+  moveOwnedLinear(pack,s,{owner:q.player,from:'outside',to:'deck',
+   index:p.outside.findIndex(c=>c.uid===q.sourceUid),deckPosition:'top',revealed:false,
+   reason:'own-effect',sourceUid:q.sourceUid});
+  s.pending=null;continueEffectQueue(pack,s);return;
+ }
+ if(q.kind==='effect-bottom-color'){
+  const found=location(s,q.player,a.uid);
+  if(!found||!q.choices.includes(a.uid)||card(pack,found.c).energy>q.maxEnergy||
+   card(pack,found.c).type!=='character')
+   throw Error('Bottom placement lost its low-energy character');
+  tuckFieldBottom(pack,s,q.player,found.line,found.slot,q.sourceUid);
+  s.pending=null;
+  s.effectQueue.unshift(
+   {op:'draw',count:q.draw,owner:q.player,sourceUid:q.sourceUid},
+   {op:'grantSelfColorEnergyThisTurn',amount:q.extraEnergy,color:q.color,
+    owner:q.player,sourceUid:q.sourceUid});
+  continueEffectQueue(pack,s);return;
  }
  if(q.kind==='effect-line-move'){
   if(a.uid===null){
@@ -21534,6 +21753,21 @@ function legalPending(pack,s){
    Number.isInteger(lowBlock.bp))
    floors.push({relation:'atMost',bp:lowBlock.bp});
   if(ceilingLive)floors.push({relation:'atLeast',bp:ceiling.bp});
+  const pair=card(pack,attacker).sameLineBlockPair;
+  if(pair&&!originalEffectsDisabled(s,attacker)&&attacker.faceDown!==true&&
+   raidBoxTextLive(pack,attacker,'sameLineBlockPair')){
+   const owner=Number(String(attacker.uid).split('-')[0]);
+   const line=s.players[owner].front.some(c=>c?.uid===attacker.uid)?'front':
+    s.players[owner].energy.some(c=>c?.uid===attacker.uid)?'energy':null;
+   const mates=line?s.players[owner][line].filter(c=>c&&c.faceDown!==true&&
+    card(pack,c).type==='character'):[];
+   const both=pair.names.every(name=>mates.some(c=>
+    cardHasName(card(pack,c),name,originalEffectsDisabled(s,c))));
+   if(both){
+    floors.push({relation:'atMost',bp:pair.atMost});
+    floors.push({relation:'atLeast',bp:pair.atLeast});
+   }
+  }
   const firstCeiling=attacker.firstAttackBlockAtLeast;
   const firstCeilingLive=!!firstCeiling&&firstCeiling.turn===s.turn&&
    firstCeiling.stamp===attacker.fieldEntryStamp&&(s.attacksByUid[attacker.uid]||0)===1;
@@ -21577,7 +21811,13 @@ function legalPending(pack,s){
    if(!min||originalEffectsDisabled(s,c))return true;
    return calcEnergy(pack,s,q.player)>=min;
   };
+  const raidName=card(pack,attacker).unblockedByRaidedName;
+  const raidShield=typeof raidName==='string'&&attacker.faceDown!==true&&
+   !originalEffectsDisabled(s,attacker)&&raidBoxTextLive(pack,attacker,'unblockedByRaidedName')&&
+   field(s.players[Number(String(attacker.uid).split('-')[0])]).some(c=>c&&c.faceDown!==true&&
+    cardHasName(card(pack,c),raidName,originalEffectsDisabled(s,c)));
   const candidates=p.front.filter(c=>c?.ready&&canBlock(c)&&energyBlock(c)&&
+   !(raidShield&&faceUpRaid(pack,c))&&
    battleNamesOpen(pack,s,q.player,c)&&
    !fieldRestrictions(s,q.player,c).some(r=>r.kind==='cannotBlock')&&
    !liveBlockBan(s,c)&&!belowPrintedBlockBan(pack,s,c)&&
@@ -23228,6 +23468,32 @@ function legalPending(pack,s){
    out.some(a=>a.mode==='raid'))return out.filter(a=>a.mode==='raid');
   return out;
  }
+ if(q.kind==='effect-retire-self-draw'){
+  const loc=location(s,q.player,q.sourceUid);
+  if(!loc)return [];
+  return [{type:'chooseRetireSelfDraw',mode:'retire'},{type:'chooseRetireSelfDraw',mode:'skip'}];
+ }
+ if(q.kind==='effect-deck-end'){
+  const modes=[{type:'chooseDeckEnd',mode:'top'}];
+  if(q.bottom===true)modes.push({type:'chooseDeckEnd',mode:'bottom'});
+  return modes;
+ }
+ if(q.kind==='effect-front-mode')
+  return q.modes.map(mode=>({type:'chooseFrontMode',mode}));
+ if(q.kind==='effect-pay-draw')
+  return [{type:'choosePayDraw',mode:'pay'},{type:'choosePayDraw',mode:'skip'}];
+ if(q.kind==='effect-impact-null-turn')return [
+  ...(q.optional?[{type:'chooseImpactNullTurn',uid:null}]:[]),
+  ...q.choices.filter(uid=>field(p).some(c=>c.uid===uid)).map(uid=>({type:'chooseImpactNullTurn',uid}))
+ ];
+ if(q.kind==='effect-optional-hand-top')return [
+  {type:'chooseHandDeckTop',uid:null},
+  ...q.choices.filter(uid=>p.hand.some(c=>c.uid===uid)).map(uid=>({type:'chooseHandDeckTop',uid}))
+ ];
+ if(q.kind==='effect-bottom-color')return q.choices
+  .filter(uid=>field(p).some(c=>c.uid===uid&&card(pack,c).type==='character'&&
+   card(pack,c).energy<=q.maxEnergy))
+  .map(uid=>({type:'chooseBottomColor',uid}));
  if(q.kind==='effect-line-move')return [
   ...q.choices.map(uid=>({type:'chooseLineMove',uid})),
   ...(q.optional===false?[]:[{type:'chooseLineMove',uid:null}])
@@ -24390,6 +24656,15 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
     !effectChoiceProtected(s,owner,c.uid,'event')&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
+  if(job.op==='frontBaseOrInstead'||job.op==='retireOppFrontByNameCap'){
+   const limit=job.op==='retireOppFrontByNameCap'&&
+    field(s.players[owner]).some(c=>c&&c.faceDown!==true&&
+     cardHasName(card(pack,c),job.name,originalEffectsDisabled(s,c)))?job.named:job.bp||job.base;
+   const cap=job.op==='frontBaseOrInstead'?job.bp:limit;
+   return enemy.front.some(c=>c&&bp(pack,s,c)<=cap&&
+    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
+  }
   if(job.op==='oppFrontRestBranch'){
    if(job.optional===true)return true;
    const cap=Number.isInteger(job.bp)?job.bp:null;
@@ -24841,6 +25116,13 @@ function handApPlan(pack,s,owner,d,opts={}){
  if(eventBoth?.amount===2&&Array.isArray(eventBoth.names)&&eventBoth.names.length===2&&
   eventBoth.names.every(name=>ownFieldHasPrintedName(pack,s,owner,name)))
   extra+=2;
+ const previousCut=d.previousHandApCut;
+ if(previousCut?.amount===1&&opts.from!=='outside'&&opts.from!=='removed'){
+  const previous=previousHandUse(s,owner,opts.uid);
+  const printed=previous&&card(pack,{uid:previous.uid,cardId:previous.cardId});
+  if(printed&&printed.energy>=previousCut.minEnergy&&
+   cardHasName(printed,previousCut.name,false))extra+=previousCut.amount;
+ }
  const includesCut=d.handApDiscountWhileNameIncludes;
  if(includesCut?.amount===1&&field(pl).some(c=>card(pack,c).type==='character'&&
   String(card(pack,c).name||'').includes(includesCut.includes)))extra+=1;
@@ -25493,6 +25775,7 @@ export function legalUniversalActions(pack,s){
     out.push({type:'outsideActivate',uid:c.uid});
   }
   offerCopiedMains(pack,s,p,pl,out);
+  offerUpdMains(pack,s,p,pl,out);
   offerSharedRestMains(pack,s,p,pl,out);
   if(s.phase==='main')for(const c of field(pl)){
    const printedMain=originalEffectsDisabled(s,c)||!raidBoxTextLive(pack,c,'main')?null:card(pack,c).mainAbility;
@@ -26458,6 +26741,99 @@ function consumeNextNamedHandEnergy(s,owner,d){
  pl.nextNamedHandEnergy=pl.nextNamedHandEnergy.filter(e=>!cardHasName(d,e.name)||
   (e.minEnergy!=null&&(d.energy||0)<e.minEnergy)||(e.minEnergy!=null&&e.color&&e.color!==d.color));
 }
+function updMainLive(pack,s,c){
+ return c&&c.faceDown!==true&&!originalEffectsDisabled(s,c)&&raidBoxTextLive(pack,c,'main');
+}
+function offerUpdMains(pack,s,p,pl,out){
+ if(s.phase!=='main'||!pl.apCards.some(c=>c.ready))return;
+ for(const c of field(pl)){
+  if(!updMainLive(pack,s,c))continue;
+  const ability=card(pack,c).mainAbility;
+  const used=s.mainAbilityUsedUids.includes(c.uid);
+  if(ability?.op==='moveSelfFromEnergyOnce'&&!used&&pl.energy.some(x=>x?.uid===c.uid))
+   out.push({type:'activate',uid:c.uid,mode:'energyFrontOnce'});
+  if(ability?.op==='restBuffIfHand'&&!used&&c.ready&&pl.hand.length<=ability.maxHand)
+   out.push({type:'activate',uid:c.uid,mode:'restBuffHand'});
+  if(ability?.op==='energyGateBuff'&&!used&&calcEnergy(pack,s,p)>=ability.minEnergy&&
+   field(pl).some(x=>x.faceDown!==true&&card(pack,x).type==='character'))
+   out.push({type:'activate',uid:c.uid,mode:'energyGateBuff'});
+  if(ability?.op==='restBottomDrawEnergy'&&c.ready&&
+   field(pl).some(x=>x.faceDown!==true&&card(pack,x).type==='character'&&
+    card(pack,x).energy<=ability.maxEnergy))
+   out.push({type:'activate',uid:c.uid,mode:'restBottomEnergy'});
+  if(ability?.op==='fieldRestHandBuff'&&c.ready&&pl.hand.length&&
+   field(pl).some(x=>x.faceDown!==true&&card(pack,x).type==='character'))
+   out.push({type:'activate',uid:c.uid,mode:'fieldRestHand'});
+ }
+}
+function activateUpdMain(pack,s,action,p,pl){
+ const selected=field(pl).find(c=>c.uid===action.uid);
+ const ability=selected&&card(pack,selected).mainAbility;
+ if(!selected||!ability||!updMainLive(pack,s,selected)||!pl.apCards.some(c=>c.ready))return false;
+ const used=s.mainAbilityUsedUids.includes(selected.uid);
+ if(ability.op==='moveSelfFromEnergyOnce'&&action.mode==='energyFrontOnce'){
+  if(used||!pl.energy.some(c=>c?.uid===selected.uid))
+   throw Error('Energy-line move is not legal');
+  spendAp(pl,1);
+  noteEffectApPaid(pack,s,p,selected.uid);
+  s.mainAbilityUsedUids.push(selected.uid);
+  s.pending={kind:'effect-line-move',player:p,sourceUid:selected.uid,
+   choices:[selected.uid],optional:false,excludeName:null,includeSelf:true,
+   traitless:false,eventSource:true};
+  return true;
+ }
+ if(ability.op==='restBuffIfHand'&&action.mode==='restBuffHand'){
+  if(used||!selected.ready||pl.hand.length>ability.maxHand)
+   throw Error('Hand-gated rest is not legal');
+  spendAp(pl,1);
+  noteEffectApPaid(pack,s,p,selected.uid);
+  noteOwnEffectRest(s,p,selected);
+  selected.ready=false;
+  s.mainAbilityUsedUids.push(selected.uid);
+  const choices=field(pl).filter(c=>c.uid!==selected.uid&&c.faceDown!==true&&
+   card(pack,c).type==='character').map(c=>c.uid);
+  if(choices.length)s.pending={kind:'effect-buff-own',player:p,sourceUid:selected.uid,
+   choices,filter:{field:'type',value:'character'},bp:ability.bp,optional:true,excludeSelf:true};
+  return true;
+ }
+ if(ability.op==='energyGateBuff'&&action.mode==='energyGateBuff'){
+  const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character').map(c=>c.uid);
+  if(used||calcEnergy(pack,s,p)<ability.minEnergy||!choices.length)
+   throw Error('Energy-gated buff is not legal');
+  spendAp(pl,1);
+  noteEffectApPaid(pack,s,p,selected.uid);
+  s.mainAbilityUsedUids.push(selected.uid);
+  s.pending={kind:'effect-buff-own',player:p,sourceUid:selected.uid,choices,
+   filter:{field:'type',value:'character'},bp:ability.bp,optional:false,excludeSelf:false};
+  return true;
+ }
+ if(ability.op==='restBottomDrawEnergy'&&action.mode==='restBottomEnergy'){
+  const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character'&&
+   card(pack,c).energy<=ability.maxEnergy).map(c=>c.uid);
+  if(!selected.ready||!choices.length)throw Error('Bottom energy main is not legal');
+  spendAp(pl,1);
+  noteEffectApPaid(pack,s,p,selected.uid);
+  noteOwnEffectRest(s,p,selected);
+  selected.ready=false;
+  s.pending={kind:'effect-bottom-color',player:p,sourceUid:selected.uid,choices,
+   maxEnergy:ability.maxEnergy,draw:ability.draw,extraEnergy:ability.extraEnergy,
+   color:ability.color};
+  return true;
+ }
+ if(ability.op==='fieldRestHandBuff'&&action.mode==='fieldRestHand'){
+  const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character').map(c=>c.uid);
+  if(!selected.ready||!pl.hand.length||!choices.length)
+   throw Error('Field hand buff is not legal');
+  spendAp(pl,1);
+  noteEffectApPaid(pack,s,p,selected.uid);
+  noteOwnEffectRest(s,p,selected);
+  selected.ready=false;
+  s.pending={kind:'effect-discard',player:p,sourceUid:selected.uid,
+   handPayment:true,thenFieldBuff:ability.bp};
+  return true;
+ }
+ return false;
+}
 function spendAp(pl,n){
  let remaining=n;for(const c of pl.apCards)if(c.ready&&remaining){c.ready=false;remaining--;}
  if(remaining)throw Error('Insufficient AP');
@@ -26673,6 +27049,13 @@ export function dispatchUniversalAction(pack,source,action,{actor:requested}={})
      if(!rule||!unit.ready||originalEffectsDisabled(s,unit)||!raidBoxTextLive(pack,unit,'attackEnd'))continue;
      s.effectQueue.push({op:'attackEndRestStrip',owner:p,sourceUid:unit.uid,name:rule.name});
     }
+    for(const unit of pl.energy.filter(Boolean)){
+     if(unit.faceDown===true||originalEffectsDisabled(s,unit)||
+      card(pack,unit).energyEndMayFront!==true)continue;
+     if(!raidBoxTextLive(pack,unit,'energyEndMayFront'))continue;
+     s.effectQueue.push({op:'offerEnergyEndFront',owner:p,sourceUid:unit.uid,
+      sourceStamp:unit.fieldEntryStamp});
+    }
     s.effectQueue.push({op:'advanceAfterAttack',owner:p});
    }
    continueEffectQueue(pack,s);
@@ -26719,6 +27102,7 @@ export function dispatchUniversalAction(pack,source,action,{actor:requested}={})
    if(typeof action.mode==='string'&&action.mode.startsWith('kmr:')){
     ensureKmr();activateKmr(pack,s,action);break;
    }
+   if(activateUpdMain(pack,s,action,p,pl))break;
    if(activateSharedPrint(printApi(),pack,s,action))break;
    if(activateSharedPrintMore(printApi(),pack,s,action))break;
    if(activateSharedPrintNext(printApi(),pack,s,action))break;
@@ -29582,7 +29966,7 @@ export function assertUniversalMatch(pack,s){
    s.players?.length!==2||!playerIndex(s.active)||
    !['playing','finished'].includes(s.status))throw Error('Incorrect pack/version or match state');
  refreshAbsentFieldNames(pack,s);
- if(s.pending&&(!playerIndex(s.pending.player)||!['effect-mcr','effect-mcr-finish','effect-gim-finish','opening-mulligan','effect-draw-counted','effect-top-distinct-take','effect-draw-up-to','effect-named-bottom','effect-discard-swap','effect-union-discard','effect-mill-scale','effect-facedown-hand','effect-retire-tuck','effect-reveal-union','effect-hand-rest-self','effect-outside-raid','effect-rest-battle','effect-locked-entry','effect-bounce-union','effect-retire-remove','effect-swap-fresh','effect-move-gen','effect-outside-bottom','effect-select-tax','effect-remove-aura','effect-pay-move','effect-move-line','effect-raid-source','effect-tuck-facedown','effect-strip-facedown','effect-named-facedown-strip','effect-look-under-hand','effect-look-under-order','effect-active-energy-buff','effect-pay-hand-move','effect-return-active','effect-hand-active','effect-front-open-hand','effect-opp-attack-ready','effect-field-rest-draw','effect-pay-hand-impact','effect-place-hand-outside','effect-trait-hand-outside','effect-gated-hand-retire','effect-named-follow','effect-named-kit','effect-active-self-or-ap','effect-remove-hand-main','effect-copy-main','effect-trigger-leave-rest','effect-trait-leave-draw','effect-optional-hand-outside','effect-except-hand-rest','effect-front-vacate','effect-mill-optional','effect-recover-any','effect-discard-any','effect-pay-hand-active','effect-life-order','effect-move-or-swap','effect-hand-active-or-raid','effect-opp-life-leave','effect-may-hand-rest','effect-opp-may-front-rest','effect-this-turn-block','phase-order','retirement-order','effect-move-order','effect-rest-tuck','effect-tuck-moved','effect-grant-cause','effect-hand-bottom','effect-pay-deploy-self','effect-deploy-self-active','effect-outside-hand-or-rest','effect-recover-under','effect-energy-front','effect-facedown-front','effect-entry-protect','block','attack-life-target','life-batch-order','life-trigger','effect-target','effect-target-many','effect-grant-attack','granted-attack-draw','effect-acquired-attack-draw','effect-discard','end-hand-limit','effect-recover-ap','private-top-choice','effect-peek-buff','effect-field-trait-bounce','effect-discard-scale','effect-scale-buff','effect-rest-impact','effect-hand-trait-active','effect-pay-raid-base','effect-raid-under-rest','effect-option-retire-own','effect-retire-own-other','effect-attack-win-draw','effect-entered-discard','effect-battle-energy-slot','effect-battle-energy-full','effect-opp-energy-move','effect-discard-hand-active','effect-rest-own-impact','effect-discard-active-unattacked','effect-active-unattacked','effect-recover-type','effect-hand-then-rest-deploy','effect-rest-deploy','effect-grant-attack-end','effect-attack-end-reactivate','effect-quiet-rest-draw','private-top-place','effect-retire-bp','effect-named-outside-bounce-retire','effect-optional-draw','effect-strip-raid-top','effect-retire-own-field','effect-retire-own-character','main-field-trait-retire','effect-rest-bp','effect-lock-move','effect-attack-ban','effect-own-front-protect','effect-grant-ap-tax','effect-grant-front-energy','raid-effect-order','effect-buff-trait','effect-buff-own','effect-active-own-named','effect-once-choice','main-two-buff','main-discard-buff','main-discard-self-retire','main-rest-front-energy','leave-replacement','effect-search-deck','effect-search-deck-multi','effect-top-inspect','effect-top-inspect-many','effect-top-filter-choice','effect-top-filter-many-choice','effect-top-order','effect-recover-outside','effect-outside-rest','effect-outside-name-rest','effect-outside-traitless-rest','effect-named-zone-entry','effect-hand-rest','effect-hand-rest-or-raid','effect-optional-pay-ap','effect-bounce-own','effect-discard-cost','effect-discard-gate','effect-remove-outside','effect-selection-hand-payment','attack-end-swap','effect-choice-mode','recovered-self-entry','effect-optional-mill','effect-pay-ap-deploy','effect-top-trait-outside','effect-line-move','effect-line-slot','effect-rest-two','effect-self-front','effect-raid-leave','effect-rest-lock','effect-rest-strip-lock','effect-grant-block-at-least','effect-may-draw-discard','effect-mill-up-to','effect-mill-recover-discard','effect-mill-recover','effect-grant-impact-null','effect-discard-up-to','effect-top-add-one','effect-distinct-trait-buff','effect-energy-mode','effect-may-then','effect-max-bp-impact','effect-outside-or-rest','effect-replay-base','effect-return-raid-base','effect-removed-self-grant','effect-buff-name-or-trait','effect-top-deploy-rest','effect-named-energy','effect-active-one-ap','effect-mode-discard','effect-outside-deck-top','effect-outside-names','effect-active-character','effect-raid-witness-order','effect-raid-attach','effect-raid-witness-move','effect-look-take','effect-discard-mode','effect-facedown-scale','effect-spend-facedown','effect-absorb-front','effect-simon-low','effect-replay-entry','effect-attack-end-raid','effect-retire-capture','effect-retire-at-least','effect-retire-at-most','effect-retire-scaled','effect-hand-bp-may','effect-hand-deploy-may','effect-hand-outside-active','effect-named-duration','effect-top-take-one','effect-reveal-optional','effect-referenced-bp','effect-outside-referenced','effect-reveal-retire','effect-retire-referenced','effect-hand-block','effect-hand-rest-entry','effect-active-other','effect-rest-own-front-draw','effect-raid-base-rest','effect-raid-source-rest','effect-raid-bottom-active','effect-rest-or-retire','effect-rest-skip-may-retire','effect-retire-named-draw','effect-rest-outside-events','effect-rested-retire-impact','effect-hand-named-rest','effect-grant-named-impact','effect-named-impact','effect-top-trait-event','effect-buff-either','effect-return-printed','effect-remove-named','effect-pay-named','effect-add-named','effect-reveal-bottom','effect-hand-top','effect-place-hand-top','private-top-or-outside','private-top-triggerless-hand','effect-rest-opp-if-name','effect-retire-opp-field','effect-rest-other-trait','effect-grant-unblocked-draw','effect-suppress-own-turn','effect-optional-own-trait-retire','effect-active-resting-front','effect-rest-named-then','effect-move-opp-cap','effect-move-opp-dest','effect-outside-union-top','effect-rest-front-ap','effect-discard-active','effect-outside-printed-rest','effect-grant-printed-block','effect-move-opp-front','effect-unblocked-rest','effect-energy-swap','effect-deck-named-play','effect-place-hand','effect-substitute-retire','effect-outside-printed-active','effect-bounce-include-self','effect-outside-rest-or-raid','effect-grant-bounce-instead','effect-remove-opp-field','effect-hand-reenter-under','effect-grant-impact','effect-entry-other-impact','effect-front-grant','effect-removed-enter','effect-grant-opp-block','effect-deploy-outside','effect-energy-skip-swap','effect-outside-cost-hand','effect-attack-aid','effect-attack-aid-grant','effect-tuck-damage','effect-active-own-trait','effect-tuck-hand-under','effect-chain-raid-facedown','effect-chain-raid-hand','effect-chain-discard','effect-outside-named-raid','effect-energy-trait-swap','effect-active-lines','effect-active-skip-pair','effect-pay-hand-outside','effect-play-outside-event','effect-release-facedown','effect-hand-trigger-card','effect-active-own-other','effect-grant-field-energy','effect-attack-end-rest','effect-named-energy-bounce','effect-trait-ban-move','effect-entry-rest-front','effect-grant-lose-ready','effect-outside-printed','effect-outside-except','effect-active-either','effect-rest-own','main-active-named','effect-buff-any','effect-retire-tuck-active','effect-grant-named','effect-hand-fresh-name','effect-energy-trait-front','effect-entry-sacrifice','effect-named-double','effect-field-sacrifice-replay','effect-swap-or-buff','effect-swap-pair','effect-mark-opp-start','effect-remove-hand','effect-remove-hand-scale','effect-remove-hand-cap','effect-name-energy-reveal','effect-revealed-energy-hand','effect-mandatory-hand-remove','effect-draw-instead','effect-reveal-opp-top','effect-choose-printed-energy','effect-top-trait-hand','effect-bounce-bp','effect-optional-tuck-under','effect-facedown-outside','effect-may-draw','effect-return-retired','effect-retire-other-front-name','effect-retire-missing-trait','effect-outside-color-trait-active','effect-retire-own-trait','effect-active-any','effect-equal-bp-pair','effect-printed-lock','effect-name-hand-remove','effect-named-field-protect','effect-required-energy','effect-active-energy-named','effect-top-hand-outside','effect-outside-exact-rest','effect-outside-trait-ap-rest','effect-outside-color-ap-rest','effect-outside-active-pair','effect-hand-rest-cap','effect-removed-name-outside','effect-hand-front-active','energy-line-attack-end-swap','effect-name-or-trait-impact','effect-first-attack-kit','effect-named-rest-ready','effect-named-keyword','effect-keyword-mode','effect-name-or-trait-ready','effect-name-or-trait-protect','effect-sacrifice-named','effect-rest-ap-lock','effect-life-to-hand','effect-own-life-outside','effect-life-active-self','effect-retire-life-or-hand','effect-hidden-life-hand','effect-rest-reenter','effect-hand-two-outside','effect-front-retire-look','effect-top-hand-one','effect-remove-own-other','effect-buff-other-trait','effect-active-traitless','effect-active-other-trait','effect-shift-slot','effect-energy-shift','effect-recover-event','effect-ordered-subset','effect-top-script','effect-bottom-own','effect-rest-own-field','effect-hand-active-noraid','effect-retire-trigger-ceiling','effect-retire-own-other','effect-move-opp-if-event','effect-remove-named-zones','effect-self-to-front','effect-remove-final','effect-hand-raise','effect-move-self','effect-grant-printed-ap','effect-different-field','effect-field-leave-remove','effect-suzuha-attack-end','effect-mayuri-fork','effect-printed-rest-raid','effect-zone-rest-raid','effect-removed-okabe-raid','effect-grant-retire','granted-retire-draw','effect-protect-gen','effect-raid-base-choice','effect-named-ap-outside','effect-attack-discard-active','effect-name-draw','effect-remove-outside-up-to','effect-removed-rest-pair','effect-top-character-outside','effect-peek-top-place','effect-remove-front-self','effect-bounce-named-cut','effect-front-bp-cut','effect-reveal-top-place','effect-reveal-trait-choice','effect-life-reenter-grant','effect-sayaka-reenter','effect-tuck-named','effect-hand-girl-rest','effect-mami-active','effect-discard-named-energy','effect-grant-below-printed','effect-block-floor','effect-block-ceiling','effect-swap-lines','effect-armed-draw','effect-life-mandatory','effect-trait-kit','effect-life-until','effect-named-fronts','effect-own-attack-kit','effect-active-except','effect-top-deploy','effect-top-take-ready','effect-outside-color-rest','effect-ingot-double','effect-grant-double','effect-attack-end-named','effect-return-then','effect-active-trait-buff','effect-return-trait','effect-rest-gen','effect-retire-field-gen','effect-raid-life','effect-wyrm-look','effect-bottom-retire','effect-outside-bottom','effect-life-leave','effect-grant-trait-draw','effect-triggerless-pair','effect-may-hand-ap','effect-tuck-outside-host','effect-retire-one-front','effect-grant-keyword','effect-buff-until','effect-rest-named-draw','effect-or-deploy','effect-hand-scaled','effect-rest-energy-sum','effect-discard-reenter','effect-reenter-rest','effect-strip-under','effect-tuck-host','effect-outside-pay','effect-outside-entry','effect-discard-one','effect-grant-survivor-damage','mmm2','iys','kjn','aot','aot2','kmr','kmr2','csm','effect-field-leave-deploy','effect-own-retire-front','effect-active-name-except','effect-facedown-up-to','effect-remove-trait-kit','effect-tuck-per-energy','effect-raid-top-instead','effect-pay-hand-kit','effect-retire-replay','effect-named-hand-tax','effect-discard-active-buff','effect-other-ap-tax','effect-front-ban','effect-sum-recover','effect-low-gen-front','effect-deploy-active-front','effect-active-name','effect-must-block-grant','effect-attack-draw-pay','effect-attack-draw-target','effect-attack-win-pay','effect-attack-win-rest','effect-opp-retire-instead','effect-print','effect-print-look','effect-next','effect-last','effect-vol2','effect-vol2-look'].includes(s.pending.kind)))
+ if(s.pending&&(!playerIndex(s.pending.player)||!['effect-mcr','effect-mcr-finish','effect-gim-finish','opening-mulligan','effect-retire-self-draw','effect-deck-end','effect-front-mode','effect-pay-draw','effect-impact-null-turn','effect-optional-hand-top','effect-bottom-color','effect-draw-counted','effect-top-distinct-take','effect-draw-up-to','effect-named-bottom','effect-discard-swap','effect-union-discard','effect-mill-scale','effect-facedown-hand','effect-retire-tuck','effect-reveal-union','effect-hand-rest-self','effect-outside-raid','effect-rest-battle','effect-locked-entry','effect-bounce-union','effect-retire-remove','effect-swap-fresh','effect-move-gen','effect-outside-bottom','effect-select-tax','effect-remove-aura','effect-pay-move','effect-move-line','effect-raid-source','effect-tuck-facedown','effect-strip-facedown','effect-named-facedown-strip','effect-look-under-hand','effect-look-under-order','effect-active-energy-buff','effect-pay-hand-move','effect-return-active','effect-hand-active','effect-front-open-hand','effect-opp-attack-ready','effect-field-rest-draw','effect-pay-hand-impact','effect-place-hand-outside','effect-trait-hand-outside','effect-gated-hand-retire','effect-named-follow','effect-named-kit','effect-active-self-or-ap','effect-remove-hand-main','effect-copy-main','effect-trigger-leave-rest','effect-trait-leave-draw','effect-optional-hand-outside','effect-except-hand-rest','effect-front-vacate','effect-mill-optional','effect-recover-any','effect-discard-any','effect-pay-hand-active','effect-life-order','effect-move-or-swap','effect-hand-active-or-raid','effect-opp-life-leave','effect-may-hand-rest','effect-opp-may-front-rest','effect-this-turn-block','phase-order','retirement-order','effect-move-order','effect-rest-tuck','effect-tuck-moved','effect-grant-cause','effect-hand-bottom','effect-pay-deploy-self','effect-deploy-self-active','effect-outside-hand-or-rest','effect-recover-under','effect-energy-front','effect-facedown-front','effect-entry-protect','block','attack-life-target','life-batch-order','life-trigger','effect-target','effect-target-many','effect-grant-attack','granted-attack-draw','effect-acquired-attack-draw','effect-discard','end-hand-limit','effect-recover-ap','private-top-choice','effect-peek-buff','effect-field-trait-bounce','effect-discard-scale','effect-scale-buff','effect-rest-impact','effect-hand-trait-active','effect-pay-raid-base','effect-raid-under-rest','effect-option-retire-own','effect-retire-own-other','effect-attack-win-draw','effect-entered-discard','effect-battle-energy-slot','effect-battle-energy-full','effect-opp-energy-move','effect-discard-hand-active','effect-rest-own-impact','effect-discard-active-unattacked','effect-active-unattacked','effect-recover-type','effect-hand-then-rest-deploy','effect-rest-deploy','effect-grant-attack-end','effect-attack-end-reactivate','effect-quiet-rest-draw','private-top-place','effect-retire-bp','effect-named-outside-bounce-retire','effect-optional-draw','effect-strip-raid-top','effect-retire-own-field','effect-retire-own-character','main-field-trait-retire','effect-rest-bp','effect-lock-move','effect-attack-ban','effect-own-front-protect','effect-grant-ap-tax','effect-grant-front-energy','raid-effect-order','effect-buff-trait','effect-buff-own','effect-active-own-named','effect-once-choice','main-two-buff','main-discard-buff','main-discard-self-retire','main-rest-front-energy','leave-replacement','effect-search-deck','effect-search-deck-multi','effect-top-inspect','effect-top-inspect-many','effect-top-filter-choice','effect-top-filter-many-choice','effect-top-order','effect-recover-outside','effect-outside-rest','effect-outside-name-rest','effect-outside-traitless-rest','effect-named-zone-entry','effect-hand-rest','effect-hand-rest-or-raid','effect-optional-pay-ap','effect-bounce-own','effect-discard-cost','effect-discard-gate','effect-remove-outside','effect-selection-hand-payment','attack-end-swap','effect-choice-mode','recovered-self-entry','effect-optional-mill','effect-pay-ap-deploy','effect-top-trait-outside','effect-line-move','effect-line-slot','effect-rest-two','effect-self-front','effect-raid-leave','effect-rest-lock','effect-rest-strip-lock','effect-grant-block-at-least','effect-may-draw-discard','effect-mill-up-to','effect-mill-recover-discard','effect-mill-recover','effect-grant-impact-null','effect-discard-up-to','effect-top-add-one','effect-distinct-trait-buff','effect-energy-mode','effect-may-then','effect-max-bp-impact','effect-outside-or-rest','effect-replay-base','effect-return-raid-base','effect-removed-self-grant','effect-buff-name-or-trait','effect-top-deploy-rest','effect-named-energy','effect-active-one-ap','effect-mode-discard','effect-outside-deck-top','effect-outside-names','effect-active-character','effect-raid-witness-order','effect-raid-attach','effect-raid-witness-move','effect-look-take','effect-discard-mode','effect-facedown-scale','effect-spend-facedown','effect-absorb-front','effect-simon-low','effect-replay-entry','effect-attack-end-raid','effect-retire-capture','effect-retire-at-least','effect-retire-at-most','effect-retire-scaled','effect-hand-bp-may','effect-hand-deploy-may','effect-hand-outside-active','effect-named-duration','effect-top-take-one','effect-reveal-optional','effect-referenced-bp','effect-outside-referenced','effect-reveal-retire','effect-retire-referenced','effect-hand-block','effect-hand-rest-entry','effect-active-other','effect-rest-own-front-draw','effect-raid-base-rest','effect-raid-source-rest','effect-raid-bottom-active','effect-rest-or-retire','effect-rest-skip-may-retire','effect-retire-named-draw','effect-rest-outside-events','effect-rested-retire-impact','effect-hand-named-rest','effect-grant-named-impact','effect-named-impact','effect-top-trait-event','effect-buff-either','effect-return-printed','effect-remove-named','effect-pay-named','effect-add-named','effect-reveal-bottom','effect-hand-top','effect-place-hand-top','private-top-or-outside','private-top-triggerless-hand','effect-rest-opp-if-name','effect-retire-opp-field','effect-rest-other-trait','effect-grant-unblocked-draw','effect-suppress-own-turn','effect-optional-own-trait-retire','effect-active-resting-front','effect-rest-named-then','effect-move-opp-cap','effect-move-opp-dest','effect-outside-union-top','effect-rest-front-ap','effect-discard-active','effect-outside-printed-rest','effect-grant-printed-block','effect-move-opp-front','effect-unblocked-rest','effect-energy-swap','effect-deck-named-play','effect-place-hand','effect-substitute-retire','effect-outside-printed-active','effect-bounce-include-self','effect-outside-rest-or-raid','effect-grant-bounce-instead','effect-remove-opp-field','effect-hand-reenter-under','effect-grant-impact','effect-entry-other-impact','effect-front-grant','effect-removed-enter','effect-grant-opp-block','effect-deploy-outside','effect-energy-skip-swap','effect-outside-cost-hand','effect-attack-aid','effect-attack-aid-grant','effect-tuck-damage','effect-active-own-trait','effect-tuck-hand-under','effect-chain-raid-facedown','effect-chain-raid-hand','effect-chain-discard','effect-outside-named-raid','effect-energy-trait-swap','effect-active-lines','effect-active-skip-pair','effect-pay-hand-outside','effect-play-outside-event','effect-release-facedown','effect-hand-trigger-card','effect-active-own-other','effect-grant-field-energy','effect-attack-end-rest','effect-named-energy-bounce','effect-trait-ban-move','effect-entry-rest-front','effect-grant-lose-ready','effect-outside-printed','effect-outside-except','effect-active-either','effect-rest-own','main-active-named','effect-buff-any','effect-retire-tuck-active','effect-grant-named','effect-hand-fresh-name','effect-energy-trait-front','effect-entry-sacrifice','effect-named-double','effect-field-sacrifice-replay','effect-swap-or-buff','effect-swap-pair','effect-mark-opp-start','effect-remove-hand','effect-remove-hand-scale','effect-remove-hand-cap','effect-name-energy-reveal','effect-revealed-energy-hand','effect-mandatory-hand-remove','effect-draw-instead','effect-reveal-opp-top','effect-choose-printed-energy','effect-top-trait-hand','effect-bounce-bp','effect-optional-tuck-under','effect-facedown-outside','effect-may-draw','effect-return-retired','effect-retire-other-front-name','effect-retire-missing-trait','effect-outside-color-trait-active','effect-retire-own-trait','effect-active-any','effect-equal-bp-pair','effect-printed-lock','effect-name-hand-remove','effect-named-field-protect','effect-required-energy','effect-active-energy-named','effect-top-hand-outside','effect-outside-exact-rest','effect-outside-trait-ap-rest','effect-outside-color-ap-rest','effect-outside-active-pair','effect-hand-rest-cap','effect-removed-name-outside','effect-hand-front-active','energy-line-attack-end-swap','effect-name-or-trait-impact','effect-first-attack-kit','effect-named-rest-ready','effect-named-keyword','effect-keyword-mode','effect-name-or-trait-ready','effect-name-or-trait-protect','effect-sacrifice-named','effect-rest-ap-lock','effect-life-to-hand','effect-own-life-outside','effect-life-active-self','effect-retire-life-or-hand','effect-hidden-life-hand','effect-rest-reenter','effect-hand-two-outside','effect-front-retire-look','effect-top-hand-one','effect-remove-own-other','effect-buff-other-trait','effect-active-traitless','effect-active-other-trait','effect-shift-slot','effect-energy-shift','effect-recover-event','effect-ordered-subset','effect-top-script','effect-bottom-own','effect-rest-own-field','effect-hand-active-noraid','effect-retire-trigger-ceiling','effect-retire-own-other','effect-move-opp-if-event','effect-remove-named-zones','effect-self-to-front','effect-remove-final','effect-hand-raise','effect-move-self','effect-grant-printed-ap','effect-different-field','effect-field-leave-remove','effect-suzuha-attack-end','effect-mayuri-fork','effect-printed-rest-raid','effect-zone-rest-raid','effect-removed-okabe-raid','effect-grant-retire','granted-retire-draw','effect-protect-gen','effect-raid-base-choice','effect-named-ap-outside','effect-attack-discard-active','effect-name-draw','effect-remove-outside-up-to','effect-removed-rest-pair','effect-top-character-outside','effect-peek-top-place','effect-remove-front-self','effect-bounce-named-cut','effect-front-bp-cut','effect-reveal-top-place','effect-reveal-trait-choice','effect-life-reenter-grant','effect-sayaka-reenter','effect-tuck-named','effect-hand-girl-rest','effect-mami-active','effect-discard-named-energy','effect-grant-below-printed','effect-block-floor','effect-block-ceiling','effect-swap-lines','effect-armed-draw','effect-life-mandatory','effect-trait-kit','effect-life-until','effect-named-fronts','effect-own-attack-kit','effect-active-except','effect-top-deploy','effect-top-take-ready','effect-outside-color-rest','effect-ingot-double','effect-grant-double','effect-attack-end-named','effect-return-then','effect-active-trait-buff','effect-return-trait','effect-rest-gen','effect-retire-field-gen','effect-raid-life','effect-wyrm-look','effect-bottom-retire','effect-outside-bottom','effect-life-leave','effect-grant-trait-draw','effect-triggerless-pair','effect-may-hand-ap','effect-tuck-outside-host','effect-retire-one-front','effect-grant-keyword','effect-buff-until','effect-rest-named-draw','effect-or-deploy','effect-hand-scaled','effect-rest-energy-sum','effect-discard-reenter','effect-reenter-rest','effect-strip-under','effect-tuck-host','effect-outside-pay','effect-outside-entry','effect-discard-one','effect-grant-survivor-damage','mmm2','iys','kjn','aot','aot2','kmr','kmr2','csm','effect-field-leave-deploy','effect-own-retire-front','effect-active-name-except','effect-facedown-up-to','effect-remove-trait-kit','effect-tuck-per-energy','effect-raid-top-instead','effect-pay-hand-kit','effect-retire-replay','effect-named-hand-tax','effect-discard-active-buff','effect-other-ap-tax','effect-front-ban','effect-sum-recover','effect-low-gen-front','effect-deploy-active-front','effect-active-name','effect-must-block-grant','effect-attack-draw-pay','effect-attack-draw-target','effect-attack-win-pay','effect-attack-win-rest','effect-opp-retire-instead','effect-print','effect-print-look','effect-next','effect-last','effect-vol2','effect-vol2-look'].includes(s.pending.kind)))
   throw Error('Invalid pending controller');
  if(s.pending?.kind==='effect-mcr')assertMcrPending(mcrApi(pack),pack,s);
  if(s.pending?.kind==='effect-gim-finish')assertGimPending(printApi(),pack,s);
@@ -30041,7 +30425,9 @@ export function assertUniversalMatch(pack,s){
     new Set(e.sourceTraits).size!==e.sourceTraits.length||
     e.sourceTraits.some(t=>typeof t!=='string'||!t.trim()||t.length>80)||
     !sameTraitList(e.sourceTraits,printedTraitTokens(card(pack,{uid:e.sourceUid,cardId:e.sourceCardId})))))||
-   invalidCsm061Grant(e)||invalidCsm062Grant(e)))
+   invalidCsm061Grant(e)||invalidCsm062Grant(e)||
+   (e.movePhase!==undefined&&(!['start','draw','move','main','attack','end'].includes(e.movePhase)||
+    !['front','energy'].includes(e.from)||!['front','energy'].includes(e.to)))))
   throw Error('Invalid private movement history');
  if(!Array.isArray(s.turnRetireEvents)||s.turnRetireEvents.some(e=>
   !e||e.turn!==s.turn||!playerIndex(e.controller)||
@@ -30883,7 +31269,15 @@ export function assertUniversalMatch(pack,s){
    const distinctEnergy=buff.energy===1&&Object.keys(buff).length===2&&
     Object.keys(buff).every(k=>['energy','untilOwnTurnStart'].includes(k))&&
     ability?.op==='distinctNameEnergyPlus'&&ability.amount===1&&ability.oncePerTurn===true;
-   if(!next||!(bpShape||energyShape||namedGrant||lastingName||distinctEnergy))
+   const frontDuration=Object.keys(buff).length===3&&
+    Object.keys(buff).every(k=>['bp','sourceUid','untilOwnTurnStart'].includes(k))&&
+    Number.isInteger(buff.bp)&&buff.bp>=1&&buff.bp<=5000&&
+    typeof buff.sourceUid==='string'&&buff.sourceUid.startsWith(owner+'-')&&
+    [...field(s.players[owner]),...s.players[owner].outside].some(src=>
+     src.uid===buff.sourceUid&&src.faceDown!==true&&
+     (card(pack,src).effects?.onPlay||[]).some(e=>
+      e.op==='buffOwnByFrontDuration'&&e.bp===buff.bp&&e.optional===true));
+   if(!next||!(bpShape||energyShape||namedGrant||lastingName||distinctEnergy||frontDuration))
     throw Error('Forged next-own-start physical BP modifier');
   }
   for(const buff of physical.buffs||[])if(buff.requiredEnergy!==undefined){
@@ -34669,7 +35063,7 @@ export function assertUniversalMatch(pack,s){
    typeof e.key!=='string'||!Array.isArray(e.jobs))))
   throw Error('Invalid retirement order');
  if(!Array.isArray(s.effectQueue)||[...s.effectQueue,...lifeEntries.flatMap(e=>e.jobs)].some(e=>!playerIndex(e.owner)||
-!['drawUpToIfHandAtMost','deployNamedLocked','optionalBounceUnionBuff','traitlessFieldAttackKit','optionalUnionDiscardEnterActive','millRetireScale','lookFacedownToHand','optionalRetireFrontTuck','optionalRevealUnionTopMoveGen','optionalHandThenRestSelf','optionalEnergyRaidSelf','nonHandEntryDrawImpact','optionalRestNamedThenBattle','retireOrRemoveFront','retireLockedActive','energyDiscardSwap','tuckDeckAfterRetire','recoverOutsideType','optionalHandOutsideThenRestDeploy','grantSelfColorEnergyThisTurn','grantNamedAttackEndReactive','optionalDiscardThenActive','frontMillScaleBp','optionalDiscardActiveUnattacked','optionalRestDrawIfNoOppRetired','optionalRestOwnFrontThenImpact','moveOppFrontEnergyVacate','resolveAttackEndReactivate','grantedAttackDraw','offerAcquiredAttackDraw','grantOnAttack','grantSelfSniperThisTurn','grantSelfEnergyAttackThisTurn','grantSelfBpSniper','grantHandEnergyNameIncludes','stripOwnRaidThenReraid','bounceOrRetireDuringAttack','handIncludesRestOrRaid','buffSelfIfAttackerRaid','chooseUpToPayTwo','chooseRetireCapOrPeek','searchTopDeployInstead','grantFieldNameIncludesMustBlock','placeOppFrontOnTheirDeck','placeOppFrontDeckSide','activeSelfIfNameIncludes','grantFrontIncludesWinDraw','mcrSelfRetireThen','mcrAllyRaidStrip','mcrOutsideToHand','mcrRestRetireImpact','mcrPeekTop','grantSelfAttackWinDrawThisTurn','grantSelfMustBlockThisTurn','buffSelfUntilNextOwnStart','grantSelfAttackEndSwapThisTurn','resolveAttackWinRecovery','draw','drawEach','drawOpponent','drawIfOwnName','drawIfOwnOutsideNamedCountAtLeast','drawIfOwnFieldExists','drawIfOwnEnergyAtLeast','drawIfOppRestCharacter','drawIfOppCharacterBpAtLeast','drawIfOwnNameAndHandFewer','activeOwnNamed','buffNamedThisTurn','grantNamedSniperThisTurn','grantNamedCharacterSniperShield','millTop','buffSelf','buffSelfPerOwnOutsideGroups','enemyBpDown','drawDiscard','chooseOne','recoverAp','peekTopOne','peekTopOrBottom','buffOwnUnion','retireOppFrontPerName','retireOppFrontCategoryScale','optionalRestOppFrontIfFrontName','retireOppFieldUpTo','optionalRestOtherFrontTraitThenActive','peekTopOrOutside','peekTopOrRemoved','grantChosenImpact','pairHandBuff','openExactDeploy','raidTopOutsideThen','drawYellowField','reenterSelfRest','retireHighNadekoChoice','raidedEnergyReveal','drawLockApReady','raidEntryDraw','lookTwoOutsideOrigin','optionalOriginDraw','lookTwoHandRemovedAp','drawHandFinalPair','optionalKoyomiReenter','yotsugiOrMove','retireMayoiPair','raidedFacedownDraw','lookSurugaOutside','drawHandOrFlower','facedownAttackChoice','lookThreeCharacter','attackEndTakeFacedowns','fieldLeaveRestNamed','blockWinRetireRecover','mayHandRaidTop','battleLossRestBuff','searchTopConditionalDiscard','grantNamedUnblockedOptionalDraw','loseOwnTurnText','optionalRetireOwnTraitThen','activeNamedRestingFront','optionalRestNamedFrontThen','moveOppFrontBpOrBottom','outsideUnionToDeckTopThenActiveAp','retireOppFrontUnderBp','retireOppFrontOneUnderBp','conditionalBounceOrRetireByOwnOutsideNames','completeResolvingEvent','stripOppRaidTop','restOppFrontUnderBp','restOppFrontBpAtLeast','restOppFrontOne','forbidAttackOppFrontOne','retireOppFrontIfFacedown','buffOwnTrait','drawIfRaidUnderFacedown','searchDeckOne','searchDeckMany','searchDeckWhere','inspectTopArrange','inspectTopAnyOutside','handBottomThenDraw','searchTopPlaceTop','searchTopOneBottomDiscard','searchTopExceptNameBottom','revealTopHandOutsideUnlessRaid','restOppFrontStripLock','searchTopUpToTwoBottom','deployOwnHandRest','deployOwnHandSpecial','deployOwnHandRestOrRaid','raidOwnHandNamed','optionalPayApThen','optionalRetireThenProgram','recoverOutsideOne','recoverOutsidePrintedBp','discardToDraw','discardGate','removeOutsideThen','enemyFrontAllBpDown','retireOppFrontAllUnderBp','restAllOppFrontUnderBp','nextEligibleHandPlayApDiscount','grantFrontEnergyOwnOtherFrontTrait','buffOwnTraitAllTurn','buffSelfIfFirstAttack','bounceOwnOtherUnderEnergy','recoverOutsideColorUnderEnergy','deployOutsideRest','deployOutsideNameRest','deployNamedFromZones','deployTraitFromZones','payApDeployNamedRest','inspectTopTraitOutside','deployOutsideTraitlessRestOrRaid','buffOwnField','buffOwnCurrentBp','oncePerTurnGate','retireBatchOne','retireAtMainEnd','retireSourceOnPhaseEnd','moveAtMainEnd','retireOwnFieldOne','retireOwnCharacterOne','openBlock','prepareSniperBattle','resolveSniperBattle','skipNextActiveOppRest','restOrRetireOppFrontByLife','restSilenceOppFrontIfOwnOutsideField','resolveAttackEndSwap','phaseOrder','effectMoveOrder','restSelfTuckMovedFaceDown','sourceResolutionBoundary','lifeBatchStep','lifeRelease','advanceAfterAttack','additionalBattleDamage','openRetirementBatch','closeRetirementBatch','retirementOrder','battleImpactDamage','discardOppHand','activeSelfIf','openEnergyMoveGrants','moveOtherAcrossOrRemove','raidBaseEnergyThen','grantSelfAttackDamageThisTurn','restOppFrontLockActive','removeAnyOutsideScale','inspectTopColoredNamesOutside','inspectTopNamesOutside','drawIfNameOrDistinctColorNames','drawDiscardIfEffectApPaid','activeSelf','grantSelfImpactThisTurn','bounceOrRetireOppByFieldTrait','optionalHandTraitOutsideThenActive','optionalHandOutsideThenRaidBase','silencePrintedSelf','optionalRetireOwnOtherThen','optionalAttackWinDraw','optionalDiscardActiveEntered','grantOwnNameBlockAtLeast','grantImpactNullUntilNextOwnStart','buffOtherIfFirstAttack','millUpToThenRecover','removeOppFrontUnderBp','discardUpToThenDraw','searchTopAddOneMillRest','buffDistinctTraitNames','grantFirstAttackUntilNextOwnStart','mayThen','unblockedAttackDamage','raidBaseNameThen','grantUnblockedDrawThisTurn','drawIfOwnNameOrRaidBase','replayRaidBase','outsideRecoverOrRestPlay','buffMaxOwnBpImpact','gainSelfEnergyIfAtLeast','grantAllFrontEnergyThisTurn','outsideToDeckTop','recoverNamesThenHandRaidDiscount','lookTakeOrdered','facedownEntryScale','maySpendFacedown','galaxyBurstEntry','mayAbsorbFront','simonLowEntry','replayNamedEntry','mayRaidOntoSelf','lagannEntryLadder','openRaidOrder','openRaidWitness','resumeSimonLow','mayCaptureRetired','drawIfOwnEventUsed','drawIfOppFrontBelowPrinted','drawDiscardIfEveryOwnCharacterNamed','retireOppFrontTiered','restOppFrontByOutsideEvents','searchTopTraitOrEventAp','discountNextNamedHandEnergy','retireOppFrontAtLeastBp','retireOppFrontAtMostBp','retireOppFrontScaledBp','grantHandCharacterBpMay','deployOwnHandNamedRest','buffEitherOther','returnPrintedActiveBuff','removeNamedOutsideActive','payHandOrRestForNamed','handTopBuffSelf','optionalRestFrontRecoverAp','drawHandTop','optionalDiscardActiveSelf','resolveUnblockedRest','unblockedLifeDamage','restOwnActiveFrontDraw','deployOwnRaidBaseRest','deployRaidBottomActive','restOrRetireFrontAtMost','restSkipOrMayRetire','retireNamedThenDraw','namedBpRetireDraw','peekTopOneIfFieldNames','buffNamedImpactDraw','deployOutsidePrintedRest','grantPrintedBlockAtLeast','moveOppFrontToEnergy','optionalHandOutsideActiveIf','buffNamedImpactDuration','takeTopHandRestOutside','buffEitherField','revealHandBottomOutsideCharacter','revealTopHandOrAffordableNamed','drawThenPlaceHand','impactIfEveryOwnTraitless','deployOutsidePrintedActive','bounceThenAffordableSubaru','grantBounceInstead','removeOppFieldOne','handOutsideReenterFaceDown','grantOwnOtherTraitImpact','grantOppBlockAtLeast','grantSelfAttackSkipThisTurn','deployOutsideFiltered','deployOutsideFilteredContinue','ifLiveThen','swapEnergyWithFrontSkip','attackAidOffer','activeOwnTrait','drawTuckHandUnder','chainRaidHand','retireOppFrontOne','recoverOutsideCharacterUnderEnergy','payApDiscardOutsideRaid','activeOwnTraitLines','activeSkipPair','grantSelfSkipNextActive','drawBottomSkipNextActive','drawBpIfOwnFieldReturned','grantOwnFrontAuraThisTurn','grantSelfStayWardUntilNextOwnStart','grantOppFrontCannotBlockThisTurn','mayHandRestThenOppFrontRest','replayOnPlay','offerEnergyTraitSwap','activeEitherEntered','activeOwnOther','allNamedEnergyBounce','banAttackMoveOtherLine','banSelfAttackThisTurn','buffAnyCharacter','buffEnergyNamedIfRaidedFront','buffOwnIfAbovePrinted','buffOwnOthersFixed','buffOwnOthersUpTo','chooseOneIfBelowPrinted','deployOutsideNameColorEnergy','deployOutsideNamedRestRetireEnd','deployOutsidePrinted','deployOutsidePrintedExcept','deployOwnHandFreshName','drawDiscardOrDrawIfBelowPrinted','drawIfAllOwnFieldNamed','grantNamedBuffSniper','grantNamedLoseBattleReady','grantNamedReadyOnAttack','grantOtherFieldFrontEnergyThisTurn','grantSelfAttackDrawThisTurn','grantSelfBlockAtLeastUntilNextOwnStart','grantSelfDoubleAttackThisTurn','frontGrantKit','ifEnteredFromRemoved','restEnterRemovedOne','grantSelfUnchosenThisTurn','grantSubaruHandTaxThisTurn','nextScaledEventApDiscount','optionalRetireExceptNamesTuckActive','recoverOutsideNameColor','recoverPlainEvent','resolveAttackEndRestPrinted','restOwnFrontOne','revealHandBottom','scheduleAttackStartAp','searchTopDistinctBottomDiscard','tuckRetiredUnderActive','optionalDrawOne','drawIfSelfBpAtLeast','returnRetiredToHand','activeEnergyNamed','frontOppTriggerDrawDiscard','revealOppTopPlace','chooseEnergyRevealOutside','optionalRemoveHandThen','removeHandTraitScaleRetire','nameEnergyRevealHandRemove','removeHandTraitCapScale','retireOppFrontRest','bounceOppFrontOneUnderBp','retireEqualFrontPair','restOppFrontMinBp','oppFrontRestBranch','grantPrintedLock','grantOtherRequiredEnergyThisTurn','activeOtherTrait','drawRemoveIfName','lookTopHandOutsideBottom','lookTopTakeOneBottom','grantNamedFieldProtection','activeApIfNameEntered','optionalRemoveOwnOtherThen','buffOwnOtherTraitUpTo','recoverOutsideUnderEnergy','recoverOutsideFiltered','recoverOutsideFilteredContinue','chooseFrontOrOwnTrait','deployOutsideExactRest','deployOutsideTraitApRest','deployOutsideColorApNameOrTraitRest','buffNamedImpact','buffNameOrTraitImpact','restActiveNamedReadyAp','openNamedKeywordGrant','readyNameOrTrait','protectNameOrTrait','sacrificeNamedChain','retireOppFrontBySacrificedEnergy','retireSelfAtOwnStart','stripSelfRaidTopAtOwnStart','markOppFrontRetireNextStart','oppStartRetireRestMove','restMoveSourceToEnergy','retireOwnMissingTraitThen','deployOutsideColorTraitActive','retireOwnTraitFollow','resolveTraitRetireFollow','openActivePair','openFieldActiveBuff','prepareFirstAttackKit','resolveFirstAttackKit','grantFirstAttackKit','resolveEntrySacrifice','openNamedDoubleAttack','swapOrBuff','resolveEnergyLineAttackEndSwap','retireAttackEndGranted','discardOppHandIfFewer','activeChosen','moveEnergyTraitToFront','restOppFrontApLock','grantOtherImpactThisTurn','returnSourceToHand','optionalOwnLifeToHandThenDraw','ownLifeToOutside','retireLifeHandOrReturn','retireToRemovedHandRest','retireSelfToRemoved','optionalRetireOtherIfFrontName','grantSelfBlockAtLeast','inspectTopColorAnyOutside','buffOwnNameIfPrintedEnergy','activeTraitlessOther','raidBaseRestIfName','buffOwnNames','restNamedActiveFrontThenDraw','mayDrawDiscardIfOwnEvent','buffSelfIfFrontOpen','searchTopAnyReadyAp','buffOwnCharactersAll','grantPrintedApImpact','grantNamedBuffAttackDraw','mayMoveSelfToFront','grantSelfFrontEnergyUntilNextOwnStart','retireOwnFieldThenDifferent','deployDifferentGreenField','outsideTriggerDrawBranch','outsideTriggerDrawIfAtLeast','drawIfOutsideEventTriggers','retireOppFrontByOutsideTriggers','grantSelfImpactIfOutsideTriggers','mayRemoveNamedZones','retireOwnOtherCardThen','moveOppFrontIfEvent','mayDrawOne','replayOnPlayIf','grantOtherUntargetable','drawDiscardIfFrontOpen','buffEnergyMoveFront','recoverOutsideEventNoFinal','gainRetireUnlessCharacterEntry','retireGrantedOppAttackEnd','activeOwnOne','choosePrintedOptions','lookTopScript','bottomOwnCharacterThen','resolvePrintedOption','resumeLookScript','chooseUpToDistinctOrdered','readyApIfOutsideTriggerKinds','restActiveFieldThenDrawDiscard','deployOwnHandActiveNoRaid','okabeMayuriRestOrRaid','mayuriEntryFork','recoverOutsideNamedEnergy','skuldFollow','skuldActive','okabeZoneEntry','offerSuzuhaAttackEnd','offerEnergyAttackMove','offerFieldLeaveRemove','raidRemovedOkabeThenLock','grantRaidedOkabe','lockKurisuRaidRetire','grantedRetireDraw','grantOnRetire','mayDiscardActiveIfOutsideFields','optionalDrawIfOwnName','sniperRaidedStripSelf','grantSelfImpactIfNamedEvent','deployOutsideNameApRestOrRaid','protectMinGenTrait','activeOwnApIfName','raidBaseRestOrHand','returnOwnRaidBase','lookTopDeployRest','optionalRemovedNameSelfGrant','grantLookDeployImpact','resolveAttackEndActive','removeOutsideUpTo','retireSelfRemovedRestPair','noteNextRemovedApCut','inspectTopCharacterOutside','removeFrontWithSelf','bounceNamedFrontCut','revealTopNameOrTrait','revealTopTraitOptionalHand','tuckNamedDrawDeploy','noteNextHandEventApCut','sayakaReenterChoice','openRemovedRestPlace','mayDrawDiscard','grantOppBelowPrintedBlock','drawIfOwnTraitUsed','grantOwnBlockAtMost','grantOwnTraitBlockAtLeast','drawDiscardIfOwnName','drawIfOwnTraitCount','retireOppFrontHandTraitScale','buffOwnFrontImpactIfName','grantFrontTraitImpactPlus','drawDiscardIfOwnNames','maySwapOwnFrontEnergy','mayShiftOwnCharacter','mayShiftOwnOnPlay','placeHandOnDeckTop','optionalDrawSkipNextActive','grantOwnFieldAttackKit','activeOwnTraitExceptName','buffNamedFrontsThisTurn','optionalLifeToHandUntilStart','armNextNamedTraitEntry','resolveArmedEntryMayDraw','lookTopDeployAffordable','mayRemoveOutsideDiscardGrantDouble','lookTopTakeOneReadyIf','deployOutsideColorTraitRest','attackWinLookBuff','resolveFrontNamedAttackEndSwap','grantNamedTraitDouble','restGenEnergySwap','retireOppFieldGenAtMost','frontTraitImpactRaidToLife','lookTopNameOrLowEnergy','bottomThenRetireFront','grantTraitActiveEntryThisTurn','mmm2','iys','kjn','aot','aot2','kmr','kmr2','csm','kmr2ResumeBattle','aotReturnHand','grantConditionalSniperThisTurn','optionalReadyApThen','grantAttackPhaseEndHand','attackPhaseEndHand','moveSelfToLine','resolveAttackEndLine','drawUntilHand','tuckFacedownUnder','stripFacedownToOutside','lookUnderToHandThenActive','lookUnderReorderThenOutside','optionalTuckDeckTopUnder','activeOwnRequiredEnergyBuff','deployOwnHandActiveOrRaid','placeHandOutside','optionalHandOutsideThen','optionalExceptHandOutsideRest','payHandThenActive','discardUntilHand','discardThenRetireScaled','damagePlayer','grantNextBpWindow','stripNamedFacedownPairBuff','recoverOutsideAny','reorderOwnLife','returnOtherActiveThenHandActive','payHandOutsideIfFrontOpen','offerOppAttackReady','restActiveFieldDraw','resumeBlockedBattle','grantTraitLeaveDraw','traitLeaveMayDraw','lifeLeaveChoice','drawIfFieldColor','discardOneHand','drawIfOwnTriggerlessAtLeast','activeOwnThenFollow','grantImpactOrDamage','activeUnraidedRaidGrant','buffNameOrIncludesUntilNext','optionalRestNamedActiveDraw','deployOrFilterRest','deployHandRestScaled','restEnergySumGrant','optionalDiscardReenterRest','stripAllUnder','retireSelfIfFacedownAtLeast','stripAnyOwnFacedown','optionalTriggerlessHandActive','ownTurnHandOutsideActiveAp','tuckOutsideUnderNamedHost','openRetireOneFront','optionalRemoveHandGrantMains','optionalOwnRetireFrontDiscount','activeOwnExceptName','revealFacedownUpTo','optionalRemoveTraitKit','tuckOutsideNamedPerEnergy','grantDoubleAttackIfOppBelowPrinted','fieldLeaveThenDeploy','replayPrintedOnPlay','discardOneHand','grantNamedSelectHandTax','mayDiscardActiveFrontBuff','grantOtherSelectionApTax','grantFrontAttackBlockBan','sumDiscardRecoverMinEnergy','millIfEnteredFromOutside','outsideEntryTraitDown','mayMoveOppLowGenToFront','deployOutsideActiveFront','activeOwnName','bounceOppFrontHalfSelfBp','returnRaidBottomToHand','drawUpToFacedownUnder','inspectTopDistinctTraitAndName','attackWinHandRest','millRemovedUpTo','buffAnyUpTo','payApRetireFront','deckTopFaceUpLife','frontNameOnceActive','attackPhaseEndShift','recoverOutsideByName','deployBuriedBaseActive','outsideTraitThenDraw','selfUntilNextIfNames','bottomDeckFork','searchNotNameIncludesTrait','damageNullUntilNext','retireCapThenBottomName','handRestOrRaidPrinted','lifeSongOptions','walkureAttackOptions','mayRetireIfNoActiveFront','raidLeaveWatch','bottomSelfAfter','mayDrawUpTo','gim2Arrange','gim2TraitRetire','gim2KindsRetire','gim2ActiveAp','gim2BuffAp','gim2DrawOther','gim2NamesBuff','gim2BattleRecover','gim2Reenter','gim2RaidBaseHand','gim2ChooseEntry','gim2DiscardChoose','gim2ShiftWhen','gim2RetireUpTo','gim2BuffUpTo','gim2DeployIf','gim2DrawFront','gim2LineShift','gim2LeaveDeploy','gim2AttackBottom','gim2EffectWake','gim2Recover','gim2FieldWake','gim2FieldFresh','gim2OrderedModes'].includes(e.op)))
+!['offerEnergyEndFront','mayRetireSelfDraw','handOutsideIfEnergy','drawEndIfExclusiveTrait','mayShiftStepOther','buffOwnByFrontDuration','frontBaseOrInstead','drawThenMayPayDraw','grantImpactNullThisTurn','retireOppFrontByNameCap','recoverOutsideTrigger','drawIfPreviousHandName','mayHandThenSelfDeckTop','drawUpToIfHandAtMost','deployNamedLocked','optionalBounceUnionBuff','traitlessFieldAttackKit','optionalUnionDiscardEnterActive','millRetireScale','lookFacedownToHand','optionalRetireFrontTuck','optionalRevealUnionTopMoveGen','optionalHandThenRestSelf','optionalEnergyRaidSelf','nonHandEntryDrawImpact','optionalRestNamedThenBattle','retireOrRemoveFront','retireLockedActive','energyDiscardSwap','tuckDeckAfterRetire','recoverOutsideType','optionalHandOutsideThenRestDeploy','grantSelfColorEnergyThisTurn','grantNamedAttackEndReactive','optionalDiscardThenActive','frontMillScaleBp','optionalDiscardActiveUnattacked','optionalRestDrawIfNoOppRetired','optionalRestOwnFrontThenImpact','moveOppFrontEnergyVacate','resolveAttackEndReactivate','grantedAttackDraw','offerAcquiredAttackDraw','grantOnAttack','grantSelfSniperThisTurn','grantSelfEnergyAttackThisTurn','grantSelfBpSniper','grantHandEnergyNameIncludes','stripOwnRaidThenReraid','bounceOrRetireDuringAttack','handIncludesRestOrRaid','buffSelfIfAttackerRaid','chooseUpToPayTwo','chooseRetireCapOrPeek','searchTopDeployInstead','grantFieldNameIncludesMustBlock','placeOppFrontOnTheirDeck','placeOppFrontDeckSide','activeSelfIfNameIncludes','grantFrontIncludesWinDraw','mcrSelfRetireThen','mcrAllyRaidStrip','mcrOutsideToHand','mcrRestRetireImpact','mcrPeekTop','grantSelfAttackWinDrawThisTurn','grantSelfMustBlockThisTurn','buffSelfUntilNextOwnStart','grantSelfAttackEndSwapThisTurn','resolveAttackWinRecovery','draw','drawEach','drawOpponent','drawIfOwnName','drawIfOwnOutsideNamedCountAtLeast','drawIfOwnFieldExists','drawIfOwnEnergyAtLeast','drawIfOppRestCharacter','drawIfOppCharacterBpAtLeast','drawIfOwnNameAndHandFewer','activeOwnNamed','buffNamedThisTurn','grantNamedSniperThisTurn','grantNamedCharacterSniperShield','millTop','buffSelf','buffSelfPerOwnOutsideGroups','enemyBpDown','drawDiscard','chooseOne','recoverAp','peekTopOne','peekTopOrBottom','buffOwnUnion','retireOppFrontPerName','retireOppFrontCategoryScale','optionalRestOppFrontIfFrontName','retireOppFieldUpTo','optionalRestOtherFrontTraitThenActive','peekTopOrOutside','peekTopOrRemoved','grantChosenImpact','pairHandBuff','openExactDeploy','raidTopOutsideThen','drawYellowField','reenterSelfRest','retireHighNadekoChoice','raidedEnergyReveal','drawLockApReady','raidEntryDraw','lookTwoOutsideOrigin','optionalOriginDraw','lookTwoHandRemovedAp','drawHandFinalPair','optionalKoyomiReenter','yotsugiOrMove','retireMayoiPair','raidedFacedownDraw','lookSurugaOutside','drawHandOrFlower','facedownAttackChoice','lookThreeCharacter','attackEndTakeFacedowns','fieldLeaveRestNamed','blockWinRetireRecover','mayHandRaidTop','battleLossRestBuff','searchTopConditionalDiscard','grantNamedUnblockedOptionalDraw','loseOwnTurnText','optionalRetireOwnTraitThen','activeNamedRestingFront','optionalRestNamedFrontThen','moveOppFrontBpOrBottom','outsideUnionToDeckTopThenActiveAp','retireOppFrontUnderBp','retireOppFrontOneUnderBp','conditionalBounceOrRetireByOwnOutsideNames','completeResolvingEvent','stripOppRaidTop','restOppFrontUnderBp','restOppFrontBpAtLeast','restOppFrontOne','forbidAttackOppFrontOne','retireOppFrontIfFacedown','buffOwnTrait','drawIfRaidUnderFacedown','searchDeckOne','searchDeckMany','searchDeckWhere','inspectTopArrange','inspectTopAnyOutside','handBottomThenDraw','searchTopPlaceTop','searchTopOneBottomDiscard','searchTopExceptNameBottom','revealTopHandOutsideUnlessRaid','restOppFrontStripLock','searchTopUpToTwoBottom','deployOwnHandRest','deployOwnHandSpecial','deployOwnHandRestOrRaid','raidOwnHandNamed','optionalPayApThen','optionalRetireThenProgram','recoverOutsideOne','recoverOutsidePrintedBp','discardToDraw','discardGate','removeOutsideThen','enemyFrontAllBpDown','retireOppFrontAllUnderBp','restAllOppFrontUnderBp','nextEligibleHandPlayApDiscount','grantFrontEnergyOwnOtherFrontTrait','buffOwnTraitAllTurn','buffSelfIfFirstAttack','bounceOwnOtherUnderEnergy','recoverOutsideColorUnderEnergy','deployOutsideRest','deployOutsideNameRest','deployNamedFromZones','deployTraitFromZones','payApDeployNamedRest','inspectTopTraitOutside','deployOutsideTraitlessRestOrRaid','buffOwnField','buffOwnCurrentBp','oncePerTurnGate','retireBatchOne','retireAtMainEnd','retireSourceOnPhaseEnd','moveAtMainEnd','retireOwnFieldOne','retireOwnCharacterOne','openBlock','prepareSniperBattle','resolveSniperBattle','skipNextActiveOppRest','restOrRetireOppFrontByLife','restSilenceOppFrontIfOwnOutsideField','resolveAttackEndSwap','phaseOrder','effectMoveOrder','restSelfTuckMovedFaceDown','sourceResolutionBoundary','lifeBatchStep','lifeRelease','advanceAfterAttack','additionalBattleDamage','openRetirementBatch','closeRetirementBatch','retirementOrder','battleImpactDamage','discardOppHand','activeSelfIf','openEnergyMoveGrants','moveOtherAcrossOrRemove','raidBaseEnergyThen','grantSelfAttackDamageThisTurn','restOppFrontLockActive','removeAnyOutsideScale','inspectTopColoredNamesOutside','inspectTopNamesOutside','drawIfNameOrDistinctColorNames','drawDiscardIfEffectApPaid','activeSelf','grantSelfImpactThisTurn','bounceOrRetireOppByFieldTrait','optionalHandTraitOutsideThenActive','optionalHandOutsideThenRaidBase','silencePrintedSelf','optionalRetireOwnOtherThen','optionalAttackWinDraw','optionalDiscardActiveEntered','grantOwnNameBlockAtLeast','grantImpactNullUntilNextOwnStart','buffOtherIfFirstAttack','millUpToThenRecover','removeOppFrontUnderBp','discardUpToThenDraw','searchTopAddOneMillRest','buffDistinctTraitNames','grantFirstAttackUntilNextOwnStart','mayThen','unblockedAttackDamage','raidBaseNameThen','grantUnblockedDrawThisTurn','drawIfOwnNameOrRaidBase','replayRaidBase','outsideRecoverOrRestPlay','buffMaxOwnBpImpact','gainSelfEnergyIfAtLeast','grantAllFrontEnergyThisTurn','outsideToDeckTop','recoverNamesThenHandRaidDiscount','lookTakeOrdered','facedownEntryScale','maySpendFacedown','galaxyBurstEntry','mayAbsorbFront','simonLowEntry','replayNamedEntry','mayRaidOntoSelf','lagannEntryLadder','openRaidOrder','openRaidWitness','resumeSimonLow','mayCaptureRetired','drawIfOwnEventUsed','drawIfOppFrontBelowPrinted','drawDiscardIfEveryOwnCharacterNamed','retireOppFrontTiered','restOppFrontByOutsideEvents','searchTopTraitOrEventAp','discountNextNamedHandEnergy','retireOppFrontAtLeastBp','retireOppFrontAtMostBp','retireOppFrontScaledBp','grantHandCharacterBpMay','deployOwnHandNamedRest','buffEitherOther','returnPrintedActiveBuff','removeNamedOutsideActive','payHandOrRestForNamed','handTopBuffSelf','optionalRestFrontRecoverAp','drawHandTop','optionalDiscardActiveSelf','resolveUnblockedRest','unblockedLifeDamage','restOwnActiveFrontDraw','deployOwnRaidBaseRest','deployRaidBottomActive','restOrRetireFrontAtMost','restSkipOrMayRetire','retireNamedThenDraw','namedBpRetireDraw','peekTopOneIfFieldNames','buffNamedImpactDraw','deployOutsidePrintedRest','grantPrintedBlockAtLeast','moveOppFrontToEnergy','optionalHandOutsideActiveIf','buffNamedImpactDuration','takeTopHandRestOutside','buffEitherField','revealHandBottomOutsideCharacter','revealTopHandOrAffordableNamed','drawThenPlaceHand','impactIfEveryOwnTraitless','deployOutsidePrintedActive','bounceThenAffordableSubaru','grantBounceInstead','removeOppFieldOne','handOutsideReenterFaceDown','grantOwnOtherTraitImpact','grantOppBlockAtLeast','grantSelfAttackSkipThisTurn','deployOutsideFiltered','deployOutsideFilteredContinue','ifLiveThen','swapEnergyWithFrontSkip','attackAidOffer','activeOwnTrait','drawTuckHandUnder','chainRaidHand','retireOppFrontOne','recoverOutsideCharacterUnderEnergy','payApDiscardOutsideRaid','activeOwnTraitLines','activeSkipPair','grantSelfSkipNextActive','drawBottomSkipNextActive','drawBpIfOwnFieldReturned','grantOwnFrontAuraThisTurn','grantSelfStayWardUntilNextOwnStart','grantOppFrontCannotBlockThisTurn','mayHandRestThenOppFrontRest','replayOnPlay','offerEnergyTraitSwap','activeEitherEntered','activeOwnOther','allNamedEnergyBounce','banAttackMoveOtherLine','banSelfAttackThisTurn','buffAnyCharacter','buffEnergyNamedIfRaidedFront','buffOwnIfAbovePrinted','buffOwnOthersFixed','buffOwnOthersUpTo','chooseOneIfBelowPrinted','deployOutsideNameColorEnergy','deployOutsideNamedRestRetireEnd','deployOutsidePrinted','deployOutsidePrintedExcept','deployOwnHandFreshName','drawDiscardOrDrawIfBelowPrinted','drawIfAllOwnFieldNamed','grantNamedBuffSniper','grantNamedLoseBattleReady','grantNamedReadyOnAttack','grantOtherFieldFrontEnergyThisTurn','grantSelfAttackDrawThisTurn','grantSelfBlockAtLeastUntilNextOwnStart','grantSelfDoubleAttackThisTurn','frontGrantKit','ifEnteredFromRemoved','restEnterRemovedOne','grantSelfUnchosenThisTurn','grantSubaruHandTaxThisTurn','nextScaledEventApDiscount','optionalRetireExceptNamesTuckActive','recoverOutsideNameColor','recoverPlainEvent','resolveAttackEndRestPrinted','restOwnFrontOne','revealHandBottom','scheduleAttackStartAp','searchTopDistinctBottomDiscard','tuckRetiredUnderActive','optionalDrawOne','drawIfSelfBpAtLeast','returnRetiredToHand','activeEnergyNamed','frontOppTriggerDrawDiscard','revealOppTopPlace','chooseEnergyRevealOutside','optionalRemoveHandThen','removeHandTraitScaleRetire','nameEnergyRevealHandRemove','removeHandTraitCapScale','retireOppFrontRest','bounceOppFrontOneUnderBp','retireEqualFrontPair','restOppFrontMinBp','oppFrontRestBranch','grantPrintedLock','grantOtherRequiredEnergyThisTurn','activeOtherTrait','drawRemoveIfName','lookTopHandOutsideBottom','lookTopTakeOneBottom','grantNamedFieldProtection','activeApIfNameEntered','optionalRemoveOwnOtherThen','buffOwnOtherTraitUpTo','recoverOutsideUnderEnergy','recoverOutsideFiltered','recoverOutsideFilteredContinue','chooseFrontOrOwnTrait','deployOutsideExactRest','deployOutsideTraitApRest','deployOutsideColorApNameOrTraitRest','buffNamedImpact','buffNameOrTraitImpact','restActiveNamedReadyAp','openNamedKeywordGrant','readyNameOrTrait','protectNameOrTrait','sacrificeNamedChain','retireOppFrontBySacrificedEnergy','retireSelfAtOwnStart','stripSelfRaidTopAtOwnStart','markOppFrontRetireNextStart','oppStartRetireRestMove','restMoveSourceToEnergy','retireOwnMissingTraitThen','deployOutsideColorTraitActive','retireOwnTraitFollow','resolveTraitRetireFollow','openActivePair','openFieldActiveBuff','prepareFirstAttackKit','resolveFirstAttackKit','grantFirstAttackKit','resolveEntrySacrifice','openNamedDoubleAttack','swapOrBuff','resolveEnergyLineAttackEndSwap','retireAttackEndGranted','discardOppHandIfFewer','activeChosen','moveEnergyTraitToFront','restOppFrontApLock','grantOtherImpactThisTurn','returnSourceToHand','optionalOwnLifeToHandThenDraw','ownLifeToOutside','retireLifeHandOrReturn','retireToRemovedHandRest','retireSelfToRemoved','optionalRetireOtherIfFrontName','grantSelfBlockAtLeast','inspectTopColorAnyOutside','buffOwnNameIfPrintedEnergy','activeTraitlessOther','raidBaseRestIfName','buffOwnNames','restNamedActiveFrontThenDraw','mayDrawDiscardIfOwnEvent','buffSelfIfFrontOpen','searchTopAnyReadyAp','buffOwnCharactersAll','grantPrintedApImpact','grantNamedBuffAttackDraw','mayMoveSelfToFront','grantSelfFrontEnergyUntilNextOwnStart','retireOwnFieldThenDifferent','deployDifferentGreenField','outsideTriggerDrawBranch','outsideTriggerDrawIfAtLeast','drawIfOutsideEventTriggers','retireOppFrontByOutsideTriggers','grantSelfImpactIfOutsideTriggers','mayRemoveNamedZones','retireOwnOtherCardThen','moveOppFrontIfEvent','mayDrawOne','replayOnPlayIf','grantOtherUntargetable','drawDiscardIfFrontOpen','buffEnergyMoveFront','recoverOutsideEventNoFinal','gainRetireUnlessCharacterEntry','retireGrantedOppAttackEnd','activeOwnOne','choosePrintedOptions','lookTopScript','bottomOwnCharacterThen','resolvePrintedOption','resumeLookScript','chooseUpToDistinctOrdered','readyApIfOutsideTriggerKinds','restActiveFieldThenDrawDiscard','deployOwnHandActiveNoRaid','okabeMayuriRestOrRaid','mayuriEntryFork','recoverOutsideNamedEnergy','skuldFollow','skuldActive','okabeZoneEntry','offerSuzuhaAttackEnd','offerEnergyAttackMove','offerFieldLeaveRemove','raidRemovedOkabeThenLock','grantRaidedOkabe','lockKurisuRaidRetire','grantedRetireDraw','grantOnRetire','mayDiscardActiveIfOutsideFields','optionalDrawIfOwnName','sniperRaidedStripSelf','grantSelfImpactIfNamedEvent','deployOutsideNameApRestOrRaid','protectMinGenTrait','activeOwnApIfName','raidBaseRestOrHand','returnOwnRaidBase','lookTopDeployRest','optionalRemovedNameSelfGrant','grantLookDeployImpact','resolveAttackEndActive','removeOutsideUpTo','retireSelfRemovedRestPair','noteNextRemovedApCut','inspectTopCharacterOutside','removeFrontWithSelf','bounceNamedFrontCut','revealTopNameOrTrait','revealTopTraitOptionalHand','tuckNamedDrawDeploy','noteNextHandEventApCut','sayakaReenterChoice','openRemovedRestPlace','mayDrawDiscard','grantOppBelowPrintedBlock','drawIfOwnTraitUsed','grantOwnBlockAtMost','grantOwnTraitBlockAtLeast','drawDiscardIfOwnName','drawIfOwnTraitCount','retireOppFrontHandTraitScale','buffOwnFrontImpactIfName','grantFrontTraitImpactPlus','drawDiscardIfOwnNames','maySwapOwnFrontEnergy','mayShiftOwnCharacter','mayShiftOwnOnPlay','placeHandOnDeckTop','optionalDrawSkipNextActive','grantOwnFieldAttackKit','activeOwnTraitExceptName','buffNamedFrontsThisTurn','optionalLifeToHandUntilStart','armNextNamedTraitEntry','resolveArmedEntryMayDraw','lookTopDeployAffordable','mayRemoveOutsideDiscardGrantDouble','lookTopTakeOneReadyIf','deployOutsideColorTraitRest','attackWinLookBuff','resolveFrontNamedAttackEndSwap','grantNamedTraitDouble','restGenEnergySwap','retireOppFieldGenAtMost','frontTraitImpactRaidToLife','lookTopNameOrLowEnergy','bottomThenRetireFront','grantTraitActiveEntryThisTurn','mmm2','iys','kjn','aot','aot2','kmr','kmr2','csm','kmr2ResumeBattle','aotReturnHand','grantConditionalSniperThisTurn','optionalReadyApThen','grantAttackPhaseEndHand','attackPhaseEndHand','moveSelfToLine','resolveAttackEndLine','drawUntilHand','tuckFacedownUnder','stripFacedownToOutside','lookUnderToHandThenActive','lookUnderReorderThenOutside','optionalTuckDeckTopUnder','activeOwnRequiredEnergyBuff','deployOwnHandActiveOrRaid','placeHandOutside','optionalHandOutsideThen','optionalExceptHandOutsideRest','payHandThenActive','discardUntilHand','discardThenRetireScaled','damagePlayer','grantNextBpWindow','stripNamedFacedownPairBuff','recoverOutsideAny','reorderOwnLife','returnOtherActiveThenHandActive','payHandOutsideIfFrontOpen','offerOppAttackReady','restActiveFieldDraw','resumeBlockedBattle','grantTraitLeaveDraw','traitLeaveMayDraw','lifeLeaveChoice','drawIfFieldColor','discardOneHand','drawIfOwnTriggerlessAtLeast','activeOwnThenFollow','grantImpactOrDamage','activeUnraidedRaidGrant','buffNameOrIncludesUntilNext','optionalRestNamedActiveDraw','deployOrFilterRest','deployHandRestScaled','restEnergySumGrant','optionalDiscardReenterRest','stripAllUnder','retireSelfIfFacedownAtLeast','stripAnyOwnFacedown','optionalTriggerlessHandActive','ownTurnHandOutsideActiveAp','tuckOutsideUnderNamedHost','openRetireOneFront','optionalRemoveHandGrantMains','optionalOwnRetireFrontDiscount','activeOwnExceptName','revealFacedownUpTo','optionalRemoveTraitKit','tuckOutsideNamedPerEnergy','grantDoubleAttackIfOppBelowPrinted','fieldLeaveThenDeploy','replayPrintedOnPlay','discardOneHand','grantNamedSelectHandTax','mayDiscardActiveFrontBuff','grantOtherSelectionApTax','grantFrontAttackBlockBan','sumDiscardRecoverMinEnergy','millIfEnteredFromOutside','outsideEntryTraitDown','mayMoveOppLowGenToFront','deployOutsideActiveFront','activeOwnName','bounceOppFrontHalfSelfBp','returnRaidBottomToHand','drawUpToFacedownUnder','inspectTopDistinctTraitAndName','attackWinHandRest','millRemovedUpTo','buffAnyUpTo','payApRetireFront','deckTopFaceUpLife','frontNameOnceActive','attackPhaseEndShift','recoverOutsideByName','deployBuriedBaseActive','outsideTraitThenDraw','selfUntilNextIfNames','bottomDeckFork','searchNotNameIncludesTrait','damageNullUntilNext','retireCapThenBottomName','handRestOrRaidPrinted','lifeSongOptions','walkureAttackOptions','mayRetireIfNoActiveFront','raidLeaveWatch','bottomSelfAfter','mayDrawUpTo','gim2Arrange','gim2TraitRetire','gim2KindsRetire','gim2ActiveAp','gim2BuffAp','gim2DrawOther','gim2NamesBuff','gim2BattleRecover','gim2Reenter','gim2RaidBaseHand','gim2ChooseEntry','gim2DiscardChoose','gim2ShiftWhen','gim2RetireUpTo','gim2BuffUpTo','gim2DeployIf','gim2DrawFront','gim2LineShift','gim2LeaveDeploy','gim2AttackBottom','gim2EffectWake','gim2Recover','gim2FieldWake','gim2FieldFresh','gim2OrderedModes'].includes(e.op)))
   throw Error('Invalid queued effects');
  // A printed choose-one may wait behind an earlier raid choice, such as
  // BLC-1-053's draw/discard when the player resolves entry before the
@@ -35301,7 +35695,13 @@ export function assertUniversalMatch(pack,s){
       e.op==='buffNamedFrontsThisTurn'&&(e.targets||[]).some(t=>
        t.impactNull===true&&t.bp===1000&&
        cardHasName(card(pack,c),t.name,originalEffectsDisabled(s,c)))));
-    if(!live||g.turn!==s.turn||g.stamp!==c.fieldEntryStamp||keys!=='stamp,turn'||!proved)
+    const retiredGrant=live&&[...pl.outside,...(pl.removed||[])].some(src=>
+     src.uid!==c.uid&&(card(pack,src).effects?.onRetire||[]).some(e=>
+      e.op==='grantImpactNullThisTurn'&&e.optional===true)&&(s.zoneMoveEvents||[]).some(e=>
+      e.turn===s.turn&&e.uid===src.uid&&e.owner===p&&
+      (e.from==='front'||e.from==='energy')&&e.to==='outside'));
+    if(!live||g.turn!==s.turn||g.stamp!==c.fieldEntryStamp||keys!=='stamp,turn'||
+     !(proved||retiredGrant))
      throw Error('Forged this-turn impact null');
    }
    if(c.ownTurnTextSuppressed!==undefined){

@@ -1,12 +1,15 @@
 // Uma Musume -> Universal V2 adapter. Shared ability DSL only.
 // Title data is converted here. There is no second Uma Musume effects engine.
-import {createUniversalPack} from './pack.mjs?v=20261204upd1';
-import {updSharedProgram} from './upd/programs.mjs?v=20261204upd1';
+import {createUniversalPack} from './pack.mjs?v=20261204upd2';
+import {updSharedProgram} from './upd/programs.mjs?v=20261204upd2';
 
 const SHARED_KEYS=new Set([
  'ready','implementation','effects','mainAbility','activeExtraEnergy','impactNull',
  'triggerEffect','passiveBonuses','step','readyOnBlockCount','raidName',
- 'emptyOwnFieldHandEnergyDiscount','blockBpRestriction','selfLineMoveGrant'
+ 'emptyOwnFieldHandEnergyDiscount','blockBpRestriction','selfLineMoveGrant',
+ 'energyEndMayFront','lineDirectionGrant','unblockedByRaidedName','sameLineBlockPair',
+ 'previousHandApCut','handOutsideByColorDraw','printedImpact','readyOnAttackCount',
+ 'opponentTurnBp'
 ]);
 const PRINT_TYPES=new Set(['character','event','field']);
 const COLORS=new Set(['yellow','blue','green']);

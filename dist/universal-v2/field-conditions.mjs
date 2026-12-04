@@ -706,6 +706,28 @@ export function matchesV2LiveCondition(s,owner,sourceUid,condition,printed,energ
   return (s.turnRetireEvents||[]).some(e=>e.turn===s.turn&&
    e.controller===owner&&e.cardType==='character'&&e.uid!==sourceUid);
  }
+ if(condition.kind==='ownEffectHandOutsideAtLeast'){
+  // 自分の効果で手札を場外. A rule play and a payment are different reasons.
+  const found=(s.zoneMoveEvents||[]).filter(e=>e.turn===s.turn&&e.owner===owner&&
+   e.controller===owner&&e.from==='hand'&&e.to==='outside'&&e.reason==='own-effect').length;
+  return found>=condition.min;
+ }
+ if(condition.kind==='ownOtherFrontEnergyAtMost'){
+  // 他のキャラの必要エナジー. This card, a facedown card, and a field do not
+  // count. Printed energy 0 is a real cost and does count.
+  let found=0;
+  for(const c of s.players[owner].front)
+   if(printedFieldCard(c)&&c.uid!==sourceUid&&printed(c).type==='character'&&
+    printed(c).energy<=condition.maxEnergy)found++;
+  return found>=condition.min;
+ }
+ if(condition.kind==='nonMovePhaseLineMove'){
+  // 移動フェイズ以外. A move-phase step or energy-to-front rule move does not
+  // count. Either player's character moving between the two lines does.
+  return (s.zoneMoveEvents||[]).some(e=>e.turn===s.turn&&e.movePhase&&e.movePhase!=='move'&&
+   ['front','energy'].includes(e.from)&&['front','energy'].includes(e.to)&&e.from!==e.to&&
+   printed({cardId:e.cardId,uid:e.uid}).type==='character');
+ }
  if(condition.kind==='ownHandToOutsideThisTurn'){
   // 自分の手札を場外に置いている: the owner placed that hand card.
   // An event play is a rule move. A payment or own effect also counts.

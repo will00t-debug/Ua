@@ -8,7 +8,8 @@ export function appendCompletedMove(s,move){
  const {uid,cardId,owner,controller,from,to,reason,sourceUid=null,
   sourceCardId=null,sourceName=null,sourceColor=null,sourceOnField=false,
   sourceTraits=[],
-  attachedToUid=null,wasFaceDown=false,deckPosition=null,revealed=false}=move;
+  attachedToUid=null,wasFaceDown=false,deckPosition=null,revealed=false,
+  movePhase=null}=move;
  if(![0,1].includes(owner)||![0,1].includes(controller)||
   typeof uid!=='string'||!uid.startsWith(owner+'-')||
   typeof cardId!=='string'||!cardId||
@@ -27,6 +28,8 @@ export function appendCompletedMove(s,move){
   (to==='deck'&&deckPosition!=='bottom'&&deckPosition!=='top')||
   (to==='deck'&&typeof revealed!=='boolean')||
   (to!=='deck'&&(deckPosition!==null||revealed!==false))||
+  (movePhase!==null&&(!['start','draw','move','main','attack','end'].includes(movePhase)||
+   !['front','energy'].includes(from)||!['front','energy'].includes(to)))||
   !Array.isArray(s.zoneMoveEvents)||!Number.isInteger(s.nextZoneMoveOrder))
   throw Error('Invalid V2 zone move provenance');
  const pl=s.players[owner];
@@ -40,6 +43,7 @@ export function appendCompletedMove(s,move){
   throw Error('Zone provenance must follow an actual completed destination');
  const e={order:s.nextZoneMoveOrder++,turn:s.turn,uid,cardId,owner,controller,
   from,to,reason,sourceUid,sourceCardId,sourceName,sourceColor,sourceOnField,
+  ...(movePhase!==null?{movePhase}:{}),
   ...(sourceTraits.length?{sourceTraits:[...sourceTraits]}:{}),
   ...(to==='deck'?{deckPosition,revealed}:{}),
   ...(attachedToUid!==null?{attachedToUid,wasFaceDown,
