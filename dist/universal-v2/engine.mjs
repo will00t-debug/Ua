@@ -2246,12 +2246,19 @@ function recordCompletedMove(pack,s,{physical,owner,controller=owner,from,to,rea
   if(card(pack,physical).lineShiftRestOrDraw===true&&physical.faceDown!==true&&
    !originalEffectsDisabled(s,physical)&&raidBoxTextLive(pack,physical,'lineShiftRestOrDraw')&&
    Array.isArray(s.effectQueue)){
+   let job=null;
    if(to==='front'){
     const rested=s.players[1-owner].front.filter(c=>c&&c.faceDown!==true&&
      card(pack,c).type==='character'&&c.ready===false);
-    if(rested.length<=1)s.effectQueue.push({op:'restOppFrontOne',optional:true,owner,
-     sourceUid:physical.uid});
-   }else s.effectQueue.push({op:'draw',count:1,owner,sourceUid:physical.uid});
+    if(rested.length<=1)job={op:'restOppFrontOne',optional:true,owner,sourceUid:physical.uid};
+   }else job={op:'draw',count:1,owner,sourceUid:physical.uid};
+   if(job){
+    // A line-change trigger earned during attack-end movement must resolve
+    // before the queued turn transition, not in the opponent's new turn.
+    const end=s.effectQueue.findIndex(j=>j.op==='advanceAfterAttack');
+    if(end<0)s.effectQueue.push(job);
+    else s.effectQueue.splice(end,0,job);
+   }
   }
  }
  if(from==='hand'&&to==='outside'&&card(pack,physical).handOutsideFiresRetire===true&&
@@ -29740,6 +29747,8 @@ if(ability.op==='characterDualMain'){
    s.moved=true;s.movedUids.push(l.c.uid);
    ensureCsm();
    csmOnMovedOutsideMove(pack,s,p,l.c);
+   // Resolve earned movement effects before the next move or phase action.
+   if(!s.pending&&s.effectQueue.length)continueEffectQueue(pack,s);
    break;
   }
   case 'step':{
@@ -29760,6 +29769,8 @@ if(ability.op==='characterDualMain'){
    s.moved=true;s.movedUids.push(l.c.uid);
    ensureCsm();
    csmOnMovedOutsideMove(pack,s,p,l.c);
+   // Resolve earned movement effects before the next move or phase action.
+   if(!s.pending&&s.effectQueue.length)continueEffectQueue(pack,s);
    break;
   }
   case 'play':case 'event':case 'raid':{
