@@ -1,0 +1,641 @@
+{
+  "seed": 81,
+  "mode": "human",
+  "model_seat": 0,
+  "first": 1,
+  "operations": [
+    {
+      "op": "match",
+      "code": 200,
+      "steps": 0,
+      "pending": "opening-mulligan"
+    },
+    {
+      "op": "double",
+      "index": 2,
+      "label": "保留這手牌",
+      "pending": "opening-mulligan",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 3,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 4,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 5,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 11,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 12,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 13,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 14,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 19,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 20,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 21,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 22,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 23,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 野晒",
+      "pending": "opening-mulligan",
+      "steps": 29,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 30,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 31,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 32,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 33,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 更木 剣八",
+      "pending": "opening-mulligan",
+      "steps": 45,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 46,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 47,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 48,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 49,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 卍解",
+      "pending": "opening-mulligan",
+      "steps": 57,
+      "next_pending": "block"
+    },
+    {
+      "op": "double",
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "block",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "double",
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 62,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 63,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 64,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 65,
+      "next_pending": "end-hand-limit"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 20,
+      "label": "超過上限，移除 野晒",
+      "pending": "life-trigger",
+      "steps": 83,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 84,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 85,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 500,
+      "label": "打出 日番谷 冬獅郎 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 86,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 406,
+      "label": "打出 更木 剣八 能量區 第2格",
+      "pending": "life-trigger",
+      "steps": 87,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 472,
+      "label": "打出 日番谷 冬獅郎 能量區 第3格",
+      "pending": "life-trigger",
+      "steps": 88,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 89,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 99,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 101,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 103,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 105,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 107,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 108,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 109,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 410,
+      "label": "打出 藍染 惣右介 能量區 第4格",
+      "pending": "life-trigger",
+      "steps": 110,
+      "next_pending": "effect-line-move"
+    },
+    {
+      "op": "double",
+      "index": 256,
+      "label": "選擇 日番谷 冬獅郎 能量區第1格",
+      "pending": "effect-line-move",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 3564,
+      "label": "不選擇",
+      "pending": "effect-line-move",
+      "steps": 112,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 372,
+      "label": "打出 日番谷 冬獅郎 能量區 第1格",
+      "pending": "effect-line-move",
+      "steps": 113,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 373,
+      "label": "打出 日番谷 冬獅郎 能量區 第1格",
+      "pending": "effect-line-move",
+      "steps": 114,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "effect-line-move",
+      "steps": 115,
+      "next_pending": ""
+    },
+    {
+      "op": "double",
+      "index": 220,
+      "label": "攻擊 日番谷 冬獅郎 前線第1格",
+      "pending": "",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "",
+      "steps": 123,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 236,
+      "label": "阻擋 日番谷 冬獅郎 前線第1格",
+      "pending": "",
+      "steps": 125,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "",
+      "steps": 127,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "",
+      "steps": 129,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "",
+      "steps": 131,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "",
+      "steps": 133,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "",
+      "steps": 135,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "",
+      "steps": 137,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "",
+      "steps": 138,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "",
+      "steps": 139,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 373,
+      "label": "打出 更木 剣八 能量區 第1格",
+      "pending": "",
+      "steps": 140,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 70,
+      "label": "使用事件 卍解",
+      "pending": "",
+      "steps": 141,
+      "next_pending": "effect-recover-ap"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 19,
+      "label": "不選擇",
+      "pending": "",
+      "steps": 142,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 70,
+      "label": "使用事件 卍解",
+      "pending": "",
+      "steps": 143,
+      "next_pending": "effect-recover-ap"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 19,
+      "label": "不選擇",
+      "pending": "",
+      "steps": 144,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "",
+      "steps": 145,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "",
+      "steps": 151,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "",
+      "steps": 153,
+      "next_pending": ""
+    }
+  ],
+  "fault": null
+}

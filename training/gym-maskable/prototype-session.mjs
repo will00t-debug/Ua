@@ -129,19 +129,63 @@ export function actionLabel(view, action, state) {
   if (action.type === 'chooseTrigger' && action.mode === 'skip') return '不使用觸發';
   if (action.type === 'chooseTrigger' && action.mode === 'get') return '拿取觸發牌';
   if (action.type === 'chooseTrigger' && action.mode === 'draw') return '抽牌代替觸發';
+  if (action.type === 'chooseTrigger' && action.mode === 'final') return '最終觸發：恢復生命';
+  if (action.type === 'chooseTrigger' && action.mode === 'raid') return '使用突襲觸發' + place(action);
+  if (action.type === 'chooseTrigger' && action.mode === 'active') return '活動觸發 ' + (named(view, action) || '一個角色') + '，本回合 BP＋3000';
+  if (action.type === 'chooseTrigger' && action.mode === 'special') {
+    const target = named(view, action);
+    return target ? '特殊觸發，使 ' + target + ' 退場' : '使用特殊觸發';
+  }
+  if (action.type === 'chooseTrigger' && action.mode === 'color') return '顏色觸發登場 ' + (named(view, action) || '一張手牌') + place(action);
+  if (action.type === 'chooseHandLimit') return '超過上限，移除 ' + (named(view, action) || '一張手牌');
+  if (action.type === 'chooseDiscard' || action.type === 'chooseDiscardCost') return '棄 ' + (named(view, action) || '一張手牌');
+  if (action.type === 'chooseDiscardGate') {
+    const card = named(view, action);
+    return card ? '棄 ' + card + ' 支付成本' : '不支付成本';
+  }
   const words = {
     play: '打出', attack: '攻擊', chooseBlock: '阻擋', move: '移動', step: '放到能量區',
-    raid: '突襲', activate: '啟動', block: '阻擋', event: '事件',
+    raid: '突襲', activate: '啟動', block: '阻擋', event: '使用事件',
   };
-  const bits = [words[action.type] || action.type];
-  if (action.mode && action.type !== 'openingMulligan') bits.push(action.mode);
-  const name = action.cardId ? cardName(action.cardId) : visibleName(view, action.uid);
+  const name = named(view, action);
+  if (!words[action.type] && String(action.type || '').startsWith('choose')) {
+    if (action.uid == null && !name) return '不選擇';
+    return (name ? '選擇 ' + name : '選擇這個效果') + place(action);
+  }
+  const bits = [words[action.type] || '選擇這個效果'];
   if (name) bits.push(name);
-  if (action.line === 'front') bits.push('前線');
-  else if (action.line === 'energy') bits.push('能量區');
-  else if (action.line) bits.push(String(action.line));
-  if (Number.isInteger(action.slot)) bits.push('第' + (action.slot + 1) + '格');
+  const where = place(action).trim();
+  if (where) bits.push(where);
   return bits.join(' ');
+}
+
+function named(view, action) {
+  if (!action) return '';
+  const name = action.cardId ? cardName(action.cardId) : visibleName(view, action.uid);
+  const spot = publicSpot(view, action);
+  return name && spot ? name + ' ' + spot : name;
+}
+
+function publicSpot(view, action) {
+  const uid = action?.uid;
+  if (typeof uid !== 'string' || !view) return '';
+  const lineName = {front: '前線', energy: '能量區'};
+  for (const side of view.players || []) {
+    for (const line of ['front', 'energy']) {
+      const index = (side[line] || []).findIndex(card => card && card.uid === uid && card.faceDown !== true);
+      if (index >= 0) return lineName[line] + '第' + (index + 1) + '格';
+    }
+  }
+  return '';
+}
+
+function place(action) {
+  const bits = [];
+  if (action?.line === 'front') bits.push('前線');
+  else if (action?.line === 'energy') bits.push('能量區');
+  else if (action?.line) bits.push(String(action.line));
+  if (Number.isInteger(action?.slot)) bits.push('第' + (action.slot + 1) + '格');
+  return bits.length ? ' ' + bits.join(' ') : '';
 }
 
 function tableFor(session, viewer) {

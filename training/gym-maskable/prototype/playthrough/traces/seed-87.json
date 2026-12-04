@@ -1,0 +1,41 @@
+{
+  "seed": 87,
+  "mode": "mirror",
+  "model_seat": 1,
+  "first": 1,
+  "operations": [
+    {
+      "op": "match",
+      "code": 200,
+      "steps": 32,
+      "pending": "attack-life-target"
+    },
+    {
+      "op": "double-continue",
+      "codes": [
+        200,
+        409
+      ],
+      "steps": 32
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 96,
+      "from": 64
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 128,
+      "from": 96
+    },
+    {
+      "op": "continue",
+      "code": 200,
+      "steps": 153,
+      "from": 128
+    }
+  ],
+  "fault": null
+}

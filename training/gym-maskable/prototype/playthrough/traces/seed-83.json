@@ -1,0 +1,452 @@
+{
+  "seed": 83,
+  "mode": "human",
+  "model_seat": 1,
+  "first": 1,
+  "operations": [
+    {
+      "op": "match",
+      "code": 200,
+      "steps": 1,
+      "pending": "opening-mulligan"
+    },
+    {
+      "op": "double",
+      "index": 2,
+      "label": "保留這手牌",
+      "pending": "opening-mulligan",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 8,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 9,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 388,
+      "label": "打出 日番谷 冬獅郎 能量區 第1格",
+      "pending": "opening-mulligan",
+      "steps": 10,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 390,
+      "label": "打出 更木 剣八 能量區 第2格",
+      "pending": "opening-mulligan",
+      "steps": 11,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 12,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 19,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 20,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "opening-mulligan",
+      "steps": 21,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 408,
+      "label": "打出 日番谷 冬獅郎 能量區 第3格",
+      "pending": "opening-mulligan",
+      "steps": 22,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 378,
+      "label": "打出 藍染 惣右介 能量區 第4格",
+      "pending": "opening-mulligan",
+      "steps": 23,
+      "next_pending": "effect-line-move"
+    },
+    {
+      "op": "double",
+      "index": 256,
+      "label": "選擇 日番谷 冬獅郎",
+      "pending": "effect-line-move",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 3564,
+      "label": "不選擇",
+      "pending": "effect-line-move",
+      "steps": 25,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "effect-line-move",
+      "steps": 26,
+      "next_pending": ""
+    },
+    {
+      "op": "double",
+      "index": 220,
+      "label": "攻擊 日番谷 冬獅郎",
+      "pending": "",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 3628,
+      "label": "不選擇",
+      "pending": "",
+      "steps": 30,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "",
+      "steps": 41,
+      "next_pending": "block"
+    },
+    {
+      "op": "double",
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "block",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "double",
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "codes": [
+        200,
+        409
+      ]
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 46,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 47,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 388,
+      "label": "打出 卯ノ花 烈 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 48,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 389,
+      "label": "打出 日番谷 冬獅郎 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 49,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 389,
+      "label": "打出 日番谷 冬獅郎 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 50,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 51,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 70,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 73,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 75,
+      "next_pending": "life-batch-order"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 3767,
+      "label": "先處理公開生命：更木 剣八",
+      "pending": "life-trigger",
+      "steps": 76,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 78,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 80,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 82,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 84,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 86,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 87,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 88,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 389,
+      "label": "打出 藍染 惣右介 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 89,
+      "next_pending": "effect-line-move"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 257,
+      "label": "選擇 更木 剣八",
+      "pending": "life-trigger",
+      "steps": 90,
+      "next_pending": "effect-line-slot"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 3564,
+      "label": "不選擇",
+      "pending": "life-trigger",
+      "steps": 91,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 390,
+      "label": "打出 卯ノ花 烈 能量區 第2格",
+      "pending": "life-trigger",
+      "steps": 92,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 373,
+      "label": "打出 卯ノ花 八千流 能量區 第1格",
+      "pending": "life-trigger",
+      "steps": 93,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 94,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 220,
+      "label": "攻擊 更木 剣八",
+      "pending": "life-trigger",
+      "steps": 96,
+      "next_pending": "attack-life-target"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 3628,
+      "label": "不選擇",
+      "pending": "life-trigger",
+      "steps": 98,
+      "next_pending": ""
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 0,
+      "label": "下一階段",
+      "pending": "life-trigger",
+      "steps": 106,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 236,
+      "label": "阻擋 更木 剣八",
+      "pending": "life-trigger",
+      "steps": 108,
+      "next_pending": "block"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 4,
+      "label": "不阻擋",
+      "pending": "life-trigger",
+      "steps": 110,
+      "next_pending": "life-trigger"
+    },
+    {
+      "op": "act",
+      "code": 200,
+      "index": 8,
+      "label": "不使用觸發",
+      "pending": "life-trigger",
+      "steps": 111,
+      "next_pending": ""
+    }
+  ],
+  "fault": null
+}
