@@ -1631,7 +1631,7 @@ for(const rested of [0,1,2])test('UPD-1-014 paid Raid onto front earns REST when
  for(let i=0;i<rested;i++)foes[i].ready=false;
  const top=hold(s,0,'UPD-1-014');
  const beforeAp=s.players[0].apCards.filter(c=>c.ready).length;
- s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&a.line==='front'&&a.slot===0);
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&a.line!=='energy'&&a.slot===0);
  assert.equal(s.players[0].front[0].uid,top.uid);
  assert.equal(s.players[0].front[0].stack[0].uid,base.uid);
  assert.equal(s.players[0].energy[0],null);
@@ -1656,7 +1656,7 @@ for(const line of ['energy','front'])test('UPD-1-014 Raid staying in '+line+' do
  for(let i=line==='energy'?1:0;i<4;i++)seat(s,0,'UPD-1-002','energy',i);
  seat(s,1,'UPD-1-002','front',0);
  const top=hold(s,0,'UPD-1-014');
- s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&a.line===line&&a.slot===0);
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&(a.line||'front')===line&&a.slot===0);
  assert.equal(s.players[0][line][0].uid,top.uid);
  assert.equal(s.players[1].front[0].ready,true);
  assert.equal(s.pending,null);
