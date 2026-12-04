@@ -1,7 +1,7 @@
 import {cardHasName} from './field-conditions.mjs?v=20261125mcr12';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 // Presentation-only adapters for the isolated V2 preview.
-import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261201gim2c';
+import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd1';
 import {describeActivation} from './activation-labels.mjs?v=20261201gim2c';
 // NEVER generate or accept an action outside legalUniversalActions().
 export const V2_PHASE_LABELS=Object.freeze({
