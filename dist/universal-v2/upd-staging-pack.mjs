@@ -1,7 +1,7 @@
 // Staging pack for Uma Musume cards whose full Japanese print is a shared
 // V2 profile. A listed raid-frame keyword resolves only on a face-up Raid.
 // This is not full-set certification.
-import {updCatalog} from '../upd/catalog.mjs?v=20261204upd4';
+import {updCatalog} from '../upd/catalog.mjs?v=20261204upd5';
 import {updSharedProgram} from './upd/programs.mjs?v=20261204upd4';
 import {createUpdSharedStagingPack} from './upd-shared-adapter.mjs?v=20261204upd4';
 

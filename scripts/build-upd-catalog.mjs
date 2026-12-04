@@ -182,6 +182,35 @@ for(const card of [...raw.bt,...raw.st]){
   row.base={...card,set};
  }
 }
+// Display text for cards Rugia HK has not transcribed. Not an official
+// Traditional Chinese confirmation. confirmedTc stays false.
+const DISPLAY={
+ 'UPD-1-057':{name:'目白麥昆',effect:'-'},
+ 'UPD-1-062':{name:'三女神像',effect:'【登場時】 抽１張卡。'},
+ 'UPD-1-063':{name:'繼承的心意',effect:'抽２張卡，將自己１張手牌放置到自己牌庫下面。選擇自己場上最多２張角色，本回合中，BP+1000。'},
+ 'UPD-1-064':{name:'乙名史悅子',effect:'選擇自己最多２張AP卡被激活。'},
+ 'UPD-1-065':{name:'絕對皇帝',effect:'自己場上有〈魯鐸象徵〉的情況下，手牌上此卡的AP消耗-1。\n選擇對手前線最多１張角色，放置到對手牌庫下面。'},
+ 'UPD-1-066':{name:'隊伍的王牌',effect:'選擇１張BP5000或以下的對手前線角色，『返回手牌』。自己場上有〈目白麥昆〉的情況下，可改為『退場』。'},
+ 'UPD-1-069':{name:'伏特加',effect:'【自己回合中】 自己場上有〈大和赤驥〉的情況下，此角色BP+2000。'},
+ 'UPD-1-070':{name:'伏特加',effect:'自己場上有〈大和赤驥〉的情況下，此角色不會被突襲狀態的角色阻擋。'},
+ 'UPD-1-082':{name:'特別週',effect:'-'},
+ 'UPD-1-083':{name:'特別週',effect:'此角色是激活狀態的情況下，此角色的發生能源+【綠】。'},
+ 'UPD-1-087':{name:'大樹快車',effect:'【移動】 (在自己的移動階段可從前線移動到能源線)\n【登場時】 選擇自己場上最多１張角色，『本回合中』，BP+2000。此角色在前線的情況下，改為『直到下一次自己的回合開始時』。'},
+ 'UPD-1-088':{name:'大和赤驥',effect:'-'},
+ 'UPD-1-089':{name:'大和赤驥',effect:'【登場時】 選擇自己場上最多１張其他角色，本回合中，BP+1000。'},
+ 'UPD-1-094':{name:'待兼福來',effect:'【登場時】 從自己牌庫上面查看３張卡，以任意張數、任意順序分別放置到牌庫上面與下面。然後，自己的能源有７或以上的情況下，抽１張卡。'},
+ 'UPD-1-095':{name:'氣槽',effect:'【衝擊無效】 (與此角色戰鬥的角色，在本次戰鬥中失去衝擊)\n【主起動】【每回合1次】只有在自己的能源有７或以上的情況下才可以發動。選擇自己場上１張角色，本回合中，BP+1500。'},
+ 'UPD-1-098':{name:'努力不會背叛！',effect:'此卡只有在自己場上擁有〈大和赤驥〉的情況下才可以使用。\n本回合中，自己上一張從手牌使用的卡是〈伏特加〉的情況下，手牌上此卡的AP消耗『-1』。該〈伏特加〉是突襲狀態的情況下，改為『-2』。\n選擇對手前線１張BP5000或以下的角色退場。'},
+ 'UPD-1-099':{name:'駿川手綱',effect:'選擇自己最多２張AP卡被激活。'},
+ 'UPD-1-100':{name:'伏特加之王',effect:'自己在本回合中，獲得「自己的角色突襲時，抽１張卡，該突襲的角色在本回合中，BP+1000。」。自己場上有〈伏特加〉的情況下，抽１張卡。'},
+ 'UPD-1-101':{name:'神鷹',effect:'【登場時】 將自己場上１張能源需求１或以下的其他角色返回手牌。沒有返回的情況下，將此角色返回手牌。'},
+ 'UPD-1-102':{name:'帝皇光輝',effect:'【2次攻擊】 (此角色在本回合初次進行攻擊時會被激活)\n【退場時】 選擇對手前線最多１張角色休息。可將自己１張手牌放置到場外。如這樣做，將此卡放置到自己牌庫上面。'},
+ 'UPD-1-103':{name:'草上飛',effect:'【登場時】 自己前線有４張或以上角色的情況下，抽１張卡。'},
+ 'UPD-1-105':{name:'特別週',effect:'【自己回合中】 自己前線有４張或以上角色的情況下，此角色BP+1000。'},
+ 'UPD-1-107':{name:'星雲天空',effect:'【登場時】 抽２張卡。'},
+ 'UPD-1-108':{name:'特雷森學園',effect:'【主起動】【休息】【將１張手牌放置到場外】 選擇自己場上１張角色，本回合中，BP+1500。'},
+ 'UPD-1-109':{name:'對大家來說的「日本第一」',effect:'選擇對手前線１張『BP3000或以下』的角色退場。自己場上有〈特別週〉的情況下，改為『BP5000或以下』。'}
+};
 const ids=[...rows.keys()].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
 const unknown=new Map();
 const faces=new Map();
@@ -199,7 +228,10 @@ for(const id of ids){
  if(row.base.type==='action-point'){
   row.face={name:face?.name||'行動點卡',effect:'-',triggerText:'-',raidFrame:null,unknown:face?.unknown||[],known:!!face};
  }else if(!face?.name){
-  row.face={name:row.base.name,effect:row.base.effect||'-',triggerText:'-',raidFrame:null,unknown:[],known:false};
+  const shown=DISPLAY[id];
+  row.face=shown
+   ?{name:shown.name,effect:shown.effect,triggerText:'-',raidFrame:null,unknown:[],known:false}
+   :{name:row.base.name,effect:row.base.effect||'-',triggerText:'-',raidFrame:null,unknown:[],known:false};
  }else row.face={...face,known:true};
  for(const file of row.face.unknown||[])unknown.set(file,(unknown.get(file)||0)+1);
 }

@@ -1,11 +1,12 @@
 // Uma Musume Pretty Derby catalog. Official Japanese print is the rules source.
 // UA59BT is the booster. UA59ST adds the starter cards that are not reprints.
 // Rugia HK is the display transcription and the raid-frame split. A card Rugia
-// has not transcribed yet keeps the official Japanese name and no frame.
+// has not transcribed yet uses a display transcription, keeps confirmedTc false,
+// and does not invent a raid frame.
 // battleReady stays false. A shared V2 program, not this file, admits a card.
 import {UPD_CARDS_001_050} from './cards-001-050.mjs?v=20261204upd2';
-import {UPD_CARDS_051_100} from './cards-051-100.mjs?v=20261204upd2';
-import {UPD_STARTER_CARDS} from './cards-starter.mjs?v=20261204upd2';
+import {UPD_CARDS_051_100} from './cards-051-100.mjs?v=20261204upd5';
+import {UPD_STARTER_CARDS} from './cards-starter.mjs?v=20261204upd5';
 import {UPD_AP_CARDS} from './cards-ap.mjs?v=20261204upd2';
 import {updDisplayImage} from './art.mjs?v=20261204upd2';
 
@@ -43,9 +44,14 @@ function requireRow(card,group){
  if(card.rugiaKnown){
   if(card.displaySource!==RUGIA+card.id)throw Error(card.id+' display source is not its Rugia page');
   if(typeof card.name!=='string'||!card.name.trim())throw Error(card.id+' is missing the Rugia name');
- }else if(card.displaySource!==''||card.raidFrame!==null||
-  (card.type==='action-point'?card.name!=='行動點卡'&&card.name!==card.nameJa:card.name!==card.nameJa))
-  throw Error(card.id+' missing Rugia page cannot invent a frame or a translation');
+ }else if(card.displaySource!==''||card.raidFrame!==null)
+  throw Error(card.id+' missing Rugia page cannot invent a frame');
+ else if(card.type==='action-point'&&card.name!=='行動點卡'&&card.name!==card.nameJa)
+  throw Error(card.id+' action-point name drifted');
+ if(card.deckLegal&&/[\u3040-\u30ff]/.test(card.name||''))
+  throw Error(card.id+' display name is still Japanese');
+ if(card.deckLegal&&card.effectJa&&card.effectJa!=='-'&&card.effect===card.effectJa)
+  throw Error(card.id+' effect is still the Japanese print');
  if(!Number.isInteger(card.energy)||card.energy<0||card.energy>30)
   throw Error(card.id+' required energy is not a printed integer');
  if(!Number.isInteger(card.gen)||card.gen<0||card.gen>8)

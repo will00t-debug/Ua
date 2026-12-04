@@ -102,6 +102,11 @@ test('Uma Musume catalog keeps the official identities and does not claim battle
  assert.equal(title.label,'賽馬娘 Pretty Derby');
  assert.equal(title.playable,true);
  assert.equal(title.cards.length,113);
+ const vodka=catalog.byId.get('UPD-1-069');
+ assert.equal(vodka.name,'伏特加');
+ assert.match(vodka.effect,/大和赤驥/);
+ assert.equal(vodka.confirmedTc,false);
+ assert.equal(catalog.deck.some(card=>/[\u3040-\u30ff]/.test(card.name)),false);
  assert.equal(title.cards.every(card=>card.battleReady===false&&card.onlineImage),true);
  assert.equal(TITLES.length,23);
 });

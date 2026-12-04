@@ -1,7 +1,7 @@
 // Official printed Uma Musume cards. Fetched 2026-12-04 from unionarena-tcg.com.
 // UA59ST cards that are not in the booster.
-// effectJa is the official Japanese print. name and effect are the Rugia HK
-// Traditional Chinese transcription. battleReady stays false.
+// effectJa is the official Japanese print. name and effect are the display
+// transcription. Rugia HK supplies it when that page exists. battleReady stays false.
 export const UPD_STARTER_CARDS=
 [
  {
@@ -48,8 +48,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "エルコンドルパサー",
-  "effect": "【登場時】必要エナジーが1以下の自分の場の他のキャラを1枚手札に戻す。戻せない場合、このキャラを手札に戻す。",
+  "name": "神鷹",
+  "effect": "【登場時】 將自己場上１張能源需求１或以下的其他角色返回手牌。沒有返回的情況下，將此角色返回手牌。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,
@@ -99,8 +99,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "キングヘイロー",
-  "effect": "【2回アタック】（このキャラがこのターン初めてアタックした時、アクティブにする）\n【退場時】相手のフロントLのキャラを1枚まで選び、レストにする。自分の手札を1枚場外に置いてもよい。そうした場合、このカードを自分の山札の上に置く。",
+  "name": "帝皇光輝",
+  "effect": "【2次攻擊】 (此角色在本回合初次進行攻擊時會被激活)\n【退場時】 選擇對手前線最多１張角色休息。可將自己１張手牌放置到場外。如這樣做，將此卡放置到自己牌庫上面。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,
@@ -150,8 +150,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "グラスワンダー",
-  "effect": "【登場時】自分のフロントLにキャラが4枚以上ある場合、カードを1枚引く。",
+  "name": "草上飛",
+  "effect": "【登場時】 自己前線有４張或以上角色的情況下，抽１張卡。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,
@@ -252,8 +252,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "スペシャルウィーク",
-  "effect": "【自分のターン中】自分のフロントLにキャラが4枚以上ある場合、このキャラはBP+1000。",
+  "name": "特別週",
+  "effect": "【自己回合中】 自己前線有４張或以上角色的情況下，此角色BP+1000。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,
@@ -359,8 +359,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "セイウンスカイ",
-  "effect": "【登場時】カードを2枚引く。",
+  "name": "星雲天空",
+  "effect": "【登場時】 抽２張卡。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,
@@ -410,8 +410,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "トレセン学園",
-  "effect": "【起動メイン】【レストにする】 【手札を1枚場外に置く】自分の場のキャラを1枚選び、このターン中、BP+1500。",
+  "name": "特雷森學園",
+  "effect": "【主起動】【休息】【將１張手牌放置到場外】 選擇自己場上１張角色，本回合中，BP+1500。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,
@@ -461,8 +461,8 @@ export const UPD_STARTER_CARDS=
   "playable": false,
   "effectImplemented": false,
   "cardDataVerified": false,
-  "name": "みんなにとっての“日本一”",
-  "effect": "『BP3000以下』の相手のフロントLのキャラを1枚選び、退場させる。自分の場に〈スペシャルウィーク〉がある場合、『BP5000以下』に代わる。",
+  "name": "對大家來說的「日本第一」",
+  "effect": "選擇對手前線１張『BP3000或以下』的角色退場。自己場上有〈特別週〉的情況下，改為『BP5000或以下』。",
   "triggerText": "-",
   "raidFrame": null,
   "rugiaKnown": false,

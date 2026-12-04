@@ -27,7 +27,7 @@ import {createRnkBcdBatchStagingPack} from './rnk-bcd-batch-pack.mjs';
 import {createEvaStagingPack} from './eva-staging-pack.mjs?v=20261122evaYellow0';
 import {createMcrStagingPack} from './mcr-staging-pack.mjs?v=20261125mcr12';
 import {createGimStagingPack} from './gim-staging-pack.mjs?v=20261201gim2c';
-import {createUpdStagingPack} from './upd-staging-pack.mjs?v=20261204upd4';
+import {createUpdStagingPack} from './upd-staging-pack.mjs?v=20261204upd5';
 import {KMR_CARDS} from '../kmr-cards.mjs';
 import {kmrPointCardsFor} from '../kmr-point-cards.mjs';
 import {kmr2PackCards,kmrPrPackCards} from './kmr2-pack.mjs?v=20261104kmrport1';
