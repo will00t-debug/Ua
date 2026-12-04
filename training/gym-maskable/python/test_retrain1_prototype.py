@@ -10,9 +10,10 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
 import sys
+import tempfile
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -38,6 +39,16 @@ from retrain1_runtime import (
 )
 
 CASE_DIR = REPO / "training/gym-maskable/prototype/cases"
+PROTOTYPE = REPO / "training/gym-maskable/prototype"
+RECORDS = (
+    ONNX_PATH,
+    MANIFEST_PATH,
+    PROTOTYPE / "parity.json",
+    PROTOTYPE / "REPORT.md",
+    PROTOTYPE / "metrics.json",
+    CASE_DIR / "worst-logit-gap.json",
+    CASE_DIR / "worst-logit-gap.npz",
+)
 # Measured on this export: legal-logit gaps stayed near 1e-6. A jump past this
 # is a different graph, not the recorded runtime gap.
 LEGAL_LOGIT_ABS = 1e-4
@@ -146,17 +157,26 @@ def walk(policy, actor, seed: int) -> tuple[dict, list[dict], dict | None]:
     return found, rows, worst
 
 
-def test_the_frozen_weight_and_four_decisions_agree():
+def record_bytes() -> dict[Path, bytes]:
+    return {path: path.read_bytes() for path in RECORDS}
+
+
+def test_the_committed_graph_matches_pytorch(policy, actor):
     assert require_weight() == EXPECTED_SHA256
     assert sha256(WEIGHT) == EXPECTED_SHA256
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert manifest["weight_sha256"] == EXPECTED_SHA256
+    assert manifest["quantized"] is False
+    assert manifest["policy_changed"] is False
+    assert sha256(ONNX_PATH) == manifest["onnx_sha256"]
     old = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-confirm/result.json").read_text(encoding="utf-8"))
     passed = json.loads((REPO / "training/gym-maskable/runs/phase2-c1-v2-accept-662/result.json").read_text(encoding="utf-8"))
     assert old["status"] == "未定"
     assert passed["status"] == "通過"
     assert passed["program"] == "dd4260a232a6b6fcd8557e27b6b34a7312680c00"
-    policy = load_reference()
-    export_graph()
-    actor = OnnxActor()
+    recorded = json.loads((PROTOTYPE / "parity.json").read_text(encoding="utf-8"))
+    assert recorded["weight_sha256"] == EXPECTED_SHA256
+    assert recorded["onnx_sha256"] == manifest["onnx_sha256"]
     found = {}
     rows = []
     worst = None
@@ -172,54 +192,34 @@ def test_the_frozen_weight_and_four_decisions_agree():
     missing = [name for name in ("opening", "attack", "block", "pending") if name not in found]
     assert not missing, missing
     mismatches = [row for row in rows if row["action"] != row["reference_action"]]
-    if mismatches or (worst and worst["logit_abs"] > LEGAL_LOGIT_ABS):
-        CASE_DIR.mkdir(parents=True, exist_ok=True)
-        if worst is not None:
-            np.savez_compressed(
-                CASE_DIR / "worst-logit-gap.npz",
-                obs=worst["obs"], mask=worst["mask"],
-            )
-        (CASE_DIR / "mismatches.json").write_text(json.dumps([
-            {key: value for key, value in row.items() if key not in ("obs", "mask")}
-            for row in mismatches
-        ], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    assert not mismatches
+    assert not mismatches, mismatches
     for name in ("opening", "attack", "block", "pending"):
         assert found[name]["legal"] > 1
         assert found[name]["action"] == found[name]["reference_action"]
+        assert found[name]["action"] == recorded["kinds"][name]["action"]
         assert found[name]["logit_abs"] < LEGAL_LOGIT_ABS
         assert found[name]["prob_abs"] < LEGAL_LOGIT_ABS
         assert np.isfinite(found[name]["value"])
-    summary = {
-        "weight_sha256": EXPECTED_SHA256,
-        "onnx_sha256": sha256(ONNX_PATH),
-        "decisions": len(rows),
-        "max_logit_abs": max(row["logit_abs"] for row in rows),
-        "max_prob_abs": max(row["prob_abs"] for row in rows),
-        "max_value_abs": max(row["value_abs"] for row in rows),
-        "max_step_ms": round(max(row["elapsed_s"] for row in rows) * 1000, 3),
-        "load_ms": round(actor.load_s * 1000, 3),
-        "kinds": {
-            name: {key: found[name][key] for key in (
-                "seed", "step", "action", "reference_action", "logit_abs", "prob_abs",
-                "value_abs", "legal", "phase", "pending",
-            )}
-            for name in ("opening", "attack", "block", "pending")
-        },
-    }
-    if worst is not None:
-        CASE_DIR.mkdir(parents=True, exist_ok=True)
-        kept = {key: value for key, value in worst.items() if key not in ("obs", "mask")}
-        (CASE_DIR / "worst-logit-gap.json").write_text(
-            json.dumps(kept, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
-        )
-        np.savez_compressed(CASE_DIR / "worst-logit-gap.npz", obs=worst["obs"], mask=worst["mask"])
-    (REPO / "training/gym-maskable/prototype/parity.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
-    )
-    assert summary["max_logit_abs"] < LEGAL_LOGIT_ABS
-    assert json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["quantized"] is False
-    exercise_page(actor)
+    assert max(row["logit_abs"] for row in rows) < LEGAL_LOGIT_ABS
+    stored = np.load(CASE_DIR / "worst-logit-gap.npz")
+    replay = compare_position(policy, actor, stored["obs"], stored["mask"])
+    assert replay["action"] == replay["reference_action"] == 520
+    assert replay["logit_abs"] < LEGAL_LOGIT_ABS
+
+
+def test_export_stays_outside_the_committed_files(policy):
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        graph = folder / "retrain1.onnx"
+        manifest = folder / "manifest.json"
+        export_graph(graph, manifest)
+        assert graph.is_file() and manifest.is_file()
+        assert not graph.is_relative_to(PROTOTYPE)
+        actor = OnnxActor(graph, manifest)
+        stored = np.load(CASE_DIR / "worst-logit-gap.npz")
+        replay = compare_position(policy, actor, stored["obs"], stored["mask"])
+    assert replay["action"] == replay["reference_action"] == 520
+    assert replay["logit_abs"] < LEGAL_LOGIT_ABS
 
 
 def hidden_from_page(payload: dict) -> None:
@@ -261,6 +261,7 @@ def exercise_page(actor) -> None:
     try:
         page = urllib.request.urlopen(f"http://{host}:{port}/", timeout=10).read().decode("utf-8")
         assert "retrain-1／32768 白劍研究對戰" in page
+        assert "if (busy) return" in page
         request = urllib.request.Request(
             f"http://{host}:{port}/api/match",
             data=json.dumps({"mode": "human", "seed": 80, "modelSeat": 0, "first": 0}).encode("utf-8"),
@@ -271,24 +272,102 @@ def exercise_page(actor) -> None:
     finally:
         server.shutdown()
         thread.join(timeout=5)
-    # The parity process still holds the PyTorch reference. Measure the page
-    # in a process that loads only the ONNX graph.
-    subprocess.check_call([sys.executable, "-c", """
-import json, sys
-sys.path.insert(0, "training/gym-maskable/python")
-from retrain1_runtime import OnnxActor
-from retrain1_prototype_server import Match
-actor = OnnxActor()
-match = Match(actor)
-state = match.start("human", 80, 0, 0)
-state = match.act(state["actions"][0]["index"])
-match.close()
-document = {"seed": 80, "mode": "human", "model_seat": 0, "first": 0, **state["metrics"]}
-open("training/gym-maskable/prototype/metrics.json", "w", encoding="utf-8").write(
-    json.dumps(document, indent=2) + "\\n")
-"""])
+
+
+def parallel_results(call) -> list[tuple[str, object]]:
+    barrier = threading.Barrier(2)
+    found: list[tuple[str, object]] = []
+    lock = threading.Lock()
+
+    def run() -> None:
+        barrier.wait()
+        try:
+            value = call()
+        except Exception as error:
+            outcome: tuple[str, object] = ("err", f"{type(error).__name__}: {error}")
+        else:
+            outcome = ("ok", value)
+        with lock:
+            found.append(outcome)
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return found
+
+
+def test_one_match_rejects_a_second_operation(actor):
+    from retrain1_prototype_server import Match, MatchBusy, make_handler
+    from http.server import ThreadingHTTPServer
+
+    match = Match(actor)
+    try:
+        state = match.start("human", 80, 0, 0)
+        keep = next(row["index"] for row in state["actions"] if row["label"] == "保留這手牌")
+        results = parallel_results(lambda: match.act(keep))
+        assert sorted(kind for kind, _value in results) == ["err", "ok"]
+        error = next(value for kind, value in results if kind == "err")
+        assert isinstance(error, str) and "MatchBusy" in error
+        done = next(value for kind, value in results if kind == "ok")
+        assert isinstance(done, dict)
+        assert done["fault"] is None
+        assert sum(1 for line in done["log"] if line.startswith("你 ")) == 1
+        assert any(line.startswith("你 保留這手牌") for line in done["log"])
+        try:
+            match._one()
+            match._gate.release()
+        except MatchBusy:
+            raise AssertionError("the match lock stayed held")
+    finally:
+        match.close()
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(actor))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    host, port = server.server_address
+    try:
+        opener = urllib.request.Request(
+            f"http://{host}:{port}/api/match",
+            data=json.dumps({"mode": "human", "seed": 80, "modelSeat": 0, "first": 0}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        opened = json.loads(urllib.request.urlopen(opener, timeout=30).read().decode("utf-8"))
+        keep = next(row["index"] for row in opened["actions"] if row["label"] == "保留這手牌")
+        body = json.dumps({"index": keep}).encode("utf-8")
+
+        def post() -> dict:
+            request = urllib.request.Request(
+                f"http://{host}:{port}/api/act", data=body,
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    return {"code": response.status, "body": json.loads(response.read().decode("utf-8"))}
+            except urllib.error.HTTPError as error:
+                return {"code": error.code, "body": json.loads(error.read().decode("utf-8"))}
+
+        results = parallel_results(post)
+        codes = sorted(item["code"] for _kind, item in results)
+        assert codes == [200, 409], results
+        rejected = next(item["body"] for _kind, item in results if item["code"] == 409)
+        assert rejected["error"] == "對局正在處理上一個操作"
+        accepted = next(item["body"] for _kind, item in results if item["code"] == 200)
+        assert accepted["fault"] is None
+        assert sum(1 for line in accepted["log"] if line.startswith("你 ")) == 1
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
 
 
 if __name__ == "__main__":
-    test_the_frozen_weight_and_four_decisions_agree()
+    before = record_bytes()
+    policy = load_reference()
+    actor = OnnxActor()
+    test_the_committed_graph_matches_pytorch(policy, actor)
+    test_export_stays_outside_the_committed_files(policy)
+    exercise_page(actor)
+    test_one_match_rejects_a_second_operation(actor)
+    assert record_bytes() == before
     print("retrain-1 prototype parity ok")

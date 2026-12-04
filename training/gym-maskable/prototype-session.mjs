@@ -3,9 +3,11 @@
 import {pathToFileURL} from 'node:url';
 import {universalPublicView} from '../../dist/universal-v2/engine.mjs';
 import {getDeck} from '../../dist/universal-v2/white-sword-ai/deck.mjs';
+import {EXPANSION_CARDS} from '../../dist/expansion-cards.mjs';
 import {GymSession} from './session.mjs';
 
 const PACK = getDeck('white-sword').pack;
+const PRINTED = new Map(EXPANSION_CARDS.map(card => [card.identity, card]));
 
 function cardName(cardId) {
   const card = cardId && PACK.cards ? PACK.cards[cardId] : null;
@@ -51,8 +53,74 @@ function visibleName(view, uid) {
   return '';
 }
 
-function actionLabel(view, action) {
+const ORDER_LEAD = {
+  chooseLifeOrder: '先處理公開生命',
+  chooseLifeEffect: '先結算登場效果',
+  choosePhaseOrder: '先結算階段效果',
+  chooseRetirementOrder: '先結算退場效果',
+  chooseMoveEffectOrder: '先處理移動效果',
+};
+
+function remember(card, found) {
+  if (!card || typeof card !== 'object' || card.faceDown === true) return;
+  if (typeof card.uid === 'string' && typeof card.cardId === 'string' && card.cardId)
+    found.set(card.uid, card.cardId);
+  for (const key of ['stack', 'under', 'raidLayers', 'underLayers']) {
+    for (const layer of card[key] || []) remember(layer, found);
+  }
+}
+
+function visibleIdentities(view) {
+  const found = new Map();
+  for (const side of view?.players || []) {
+    for (const zone of ['hand', 'front', 'energy', 'outside', 'removed', 'faceUpLife']) {
+      for (const card of side?.[zone] || []) remember(card, found);
+    }
+  }
+  for (const item of view?.publicReveals || []) remember(item, found);
+  for (const item of view?.openTriggers || []) remember(item, found);
+  return found;
+}
+
+function clip(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean === '-' || clean.startsWith('無')) return '';
+  return clean.length > 56 ? clean.slice(0, 56) + '…' : clean;
+}
+
+function effectSummary(cardId, type) {
+  const card = PRINTED.get(cardId);
+  if (!card) return '';
+  if (type === 'chooseLifeOrder') return clip(card.triggerEffect);
+  const text = typeof card.effect === 'string' ? card.effect : '';
+  const at = type === 'chooseRetirementOrder' ? text.indexOf('退場') :
+    type === 'chooseMoveEffectOrder' ? text.search(/移動|場外/) :
+    type === 'choosePhaseOrder' ? text.search(/階段|回合/) : text.indexOf('登場');
+  const entry = at >= 0 ? text.slice(at) : text;
+  return clip(entry.split('。')[0]);
+}
+
+function orderSourceUid(state, action) {
+  if (action.type === 'chooseLifeOrder') return typeof action.uid === 'string' ? action.uid : '';
+  const entry = (state?.pending?.entries || []).find(item => item && item.key === action.key);
+  if (!entry) return '';
+  if (typeof entry.sourceUid === 'string') return entry.sourceUid;
+  const job = (entry.jobs || []).find(item => typeof item?.sourceUid === 'string');
+  return job ? job.sourceUid : '';
+}
+
+function orderLabel(view, action, state) {
+  const lead = ORDER_LEAD[action.type];
+  const cardId = visibleIdentities(view).get(orderSourceUid(state, action)) || '';
+  const name = cardId ? cardName(cardId) : '';
+  const summary = cardId ? effectSummary(cardId, action.type) : '';
+  if (!name) return lead + '：未公開的卡';
+  return summary ? lead + '：' + name + '：' + summary : lead + '：' + name;
+}
+
+export function actionLabel(view, action, state) {
   if (!action) return '';
+  if (ORDER_LEAD[action.type]) return orderLabel(view, action, state);
   if (action.type === 'openingMulligan' && action.mode === 'keep') return '保留這手牌';
   if (action.type === 'openingMulligan' && action.mode === 'redraw') return '重抽';
   if (action.type === 'next') return '下一階段';
@@ -102,7 +170,7 @@ function stateOf(session, viewer, lastLabel) {
     const mapped = session.mapLegal();
     if (mapped) {
       for (const [index, action] of mapped.byIndex) {
-        actions.push({index, label: actionLabel(raw, action)});
+        actions.push({index, label: actionLabel(raw, action, session.state)});
       }
     }
   }
@@ -137,7 +205,7 @@ function serve(input, output) {
     const raw = session.state ? universalPublicView(PACK, session.state, viewer) : null;
     const mapped = session.mapLegal();
     const action = mapped ? mapped.byIndex.get(index) : null;
-    lastLabel = actionLabel(raw, action);
+    lastLabel = actionLabel(raw, action, session.state);
     session.applyIndex(index);
     return stateOf(session, viewer, lastLabel);
   }

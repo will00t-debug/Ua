@@ -11,6 +11,7 @@ import os
 import struct
 import subprocess
 import sys
+import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -43,14 +44,23 @@ def rss_mb(pid: int | None = None) -> float:
     return 0.0
 
 
+class MatchBusy(RuntimeError):
+    pass
+
+
 class Engine:
     def __init__(self):
+        self.io = threading.Lock()
         self.proc = subprocess.Popen(
             ["node", str(SESSION)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=str(ROOT), bufsize=0,
         )
 
     def rpc(self, payload: dict) -> dict:
+        with self.io:
+            return self._rpc(payload)
+
+    def _rpc(self, payload: dict) -> dict:
         if self.proc.poll() is not None:
             raise RuntimeError("engine stopped")
         body = json.dumps(payload).encode("utf-8")
@@ -76,9 +86,10 @@ class Engine:
         return b"".join(chunks)
 
     def close(self) -> None:
-        if self.proc.poll() is None:
-            self.proc.kill()
-            self.proc.wait(timeout=5)
+        with self.io:
+            if self.proc.poll() is None:
+                self.proc.kill()
+                self.proc.wait(timeout=5)
 
 
 class Match:
@@ -93,11 +104,23 @@ class Match:
         self.steps_ms: list[float] = []
         self.fault: dict | None = None
         self.paused = False
+        self._gate = threading.Lock()
 
     def close(self) -> None:
         self.engine.close()
 
+    def _one(self) -> None:
+        if not self._gate.acquire(blocking=False):
+            raise MatchBusy("對局正在處理上一個操作")
+
     def start(self, mode: str, seed: int, model_seat: int, first: int) -> dict:
+        self._one()
+        try:
+            return self._start(mode, seed, model_seat, first)
+        finally:
+            self._gate.release()
+
+    def _start(self, mode: str, seed: int, model_seat: int, first: int) -> dict:
         if mode not in ("human", "mirror"):
             raise RuntimeError("mode must be human or mirror")
         if model_seat not in (0, 1) or first not in (0, 1):
@@ -118,6 +141,13 @@ class Match:
         return self.public()
 
     def act(self, index: int) -> dict:
+        self._one()
+        try:
+            return self._act(index)
+        finally:
+            self._gate.release()
+
+    def _act(self, index: int) -> dict:
         if self.fault or self.state.get("endReason"):
             raise RuntimeError("the match has stopped")
         if self.state.get("actor") != self.viewer:
@@ -130,10 +160,14 @@ class Match:
         return self.public()
 
     def continue_play(self) -> dict:
-        if self.fault or self.state.get("endReason"):
-            raise RuntimeError("the match has stopped")
-        self._resolve()
-        return self.public()
+        self._one()
+        try:
+            if self.fault or self.state.get("endReason"):
+                raise RuntimeError("the match has stopped")
+            self._resolve()
+            return self.public()
+        finally:
+            self._gate.release()
 
     def _resolve(self) -> None:
         self.paused = False
@@ -245,6 +279,7 @@ def base64_decode(payload: str) -> bytes:
 
 def make_handler(actor: OnnxActor):
     match = {"current": None}
+    gate = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt: str, *args) -> None:
@@ -265,6 +300,9 @@ def make_handler(actor: OnnxActor):
             self._send(200, body=PAGE.read_bytes(), content="text/html; charset=utf-8")
 
         def do_POST(self) -> None:
+            if not gate.acquire(blocking=False):
+                self._send(409, {"error": "對局正在處理上一個操作"})
+                return
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length) if length else b"{}"
             try:
@@ -292,8 +330,12 @@ def make_handler(actor: OnnxActor):
                     self._send(200, current.continue_play())
                     return
                 self._send(404, {"error": "not found"})
+            except MatchBusy as error:
+                self._send(409, {"error": str(error)})
             except Exception as error:
                 self._send(400, {"error": str(error)})
+            finally:
+                gate.release()
 
     return Handler
 

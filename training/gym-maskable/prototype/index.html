@@ -14,6 +14,7 @@
   label { display: inline-block; margin-right: 14px; }
   button { font: inherit; background: #243526; color: #f7f3ea; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
   button.secondary { background: #efe8da; color: #243526; }
+  button:disabled, input:disabled, select:disabled { opacity: 0.45; cursor: wait; }
   .board { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
   .cards { display: flex; flex-wrap: wrap; gap: 6px; }
   .card { min-width: 92px; background: #f7f1e4; border: 1px solid #cfc4b0; border-radius: 6px; padding: 6px; font-size: 0.85rem; }
@@ -48,6 +49,7 @@
     <button type="button" id="resume" class="secondary" hidden>繼續</button>
   </form>
   <section class="panel" id="status" style="margin-top:12px">尚未開始。</section>
+  <p id="note"></p>
   <section class="board" id="board"></section>
   <section class="actions" id="actions"></section>
   <section class="panel" id="log" style="margin-top:12px"><strong>紀錄</strong><ul></ul></section>
@@ -57,6 +59,14 @@ const statusEl = document.querySelector("#status");
 const boardEl = document.querySelector("#board");
 const actionsEl = document.querySelector("#actions");
 const logEl = document.querySelector("#log ul");
+const noteEl = document.querySelector("#note");
+let busy = false;
+
+function lockControls(on) {
+  busy = on;
+  document.body.setAttribute("aria-busy", on ? "true" : "false");
+  for (const el of document.querySelectorAll("button, input, select")) el.disabled = on;
+}
 
 function cards(list, empty) {
   if (!list || !list.length) return `<div class="card">${empty}</div>`;
@@ -109,17 +119,27 @@ function show(state) {
 }
 
 async function post(path, body) {
-  const response = await fetch(path, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(body),
-  });
-  const payload = await response.json();
-  if (!response.ok) {
-    statusEl.textContent = payload.error || "請求失敗";
-    return;
+  if (busy) return;
+  lockControls(true);
+  noteEl.textContent = "處理中，請等這一動完成。";
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      noteEl.textContent = payload.error || "請求失敗";
+      return;
+    }
+    noteEl.textContent = "";
+    show(payload);
+  } catch (error) {
+    noteEl.textContent = "連線中斷";
+  } finally {
+    lockControls(false);
   }
-  show(payload);
 }
 
 document.querySelector("#resume").addEventListener("click", () => post("/api/continue", {}));
