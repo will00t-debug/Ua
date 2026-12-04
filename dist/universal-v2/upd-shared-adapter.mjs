@@ -1,7 +1,7 @@
 // Uma Musume -> Universal V2 adapter. Shared ability DSL only.
 // Title data is converted here. There is no second Uma Musume effects engine.
-import {createUniversalPack} from './pack.mjs?v=20261204upd4';
-import {updSharedProgram} from './upd/programs.mjs?v=20261204upd4';
+import {createUniversalPack} from './pack.mjs?v=20261205upd8';
+import {updSharedProgram} from './upd/programs.mjs?v=20261205upd8';
 
 const SHARED_KEYS=new Set([
  'ready','implementation','effects','mainAbility','activeExtraEnergy','impactNull',

@@ -135,7 +135,7 @@ export function umaMain(card,main){
  const k=Object.keys(main);
  const has=(...allowed)=>k.length===allowed.length&&k.every(key=>allowed.includes(key));
  if(main.op==='restBuffIfHandAtLeast'){
-  if(!(card.type==='character'&&main.oncePerTurn===true&&main.rest===true&&
+  if(!(card.type==='character'&&main.oncePerTurn===false&&main.rest===true&&
    main.minHand===6&&main.bp===1000&&main.optional===false&&main.excludeSelf===true&&
    has('op','oncePerTurn','rest','minHand','bp','optional','excludeSelf')))
    throw Error(card.id+' invalid hand-gated rest');
@@ -429,17 +429,36 @@ function openSuzukaGrant(api,pack,s,q){
  ask(s,{player:q.player,sourceUid:q.sourceUid,op:q.op,mode:'block',choices,bp:q.blockBp,
   max:1,picked:[]});
 }
-function openAttackShift(api,pack,s,owner,sourceUid,moved){
+function attackShiftChoices(api,pack,s,owner){
  const pl=s.players[owner];
- const choices=fieldCharacters(api,pack,pl).filter(c=>{
-  if(moved.includes(c.uid))return false;
-  if(pl.energy.some(x=>x?.uid===c.uid))return true;
+ return fieldCharacters(api,pack,pl).filter(c=>{
+  if(pl.energy.some(x=>x?.uid===c.uid))return api.canEffectLineMove(pack,s,owner,c,'front');
   return pl.front.some(x=>x?.uid===c.uid)&&api.card(pack,c).step===true&&
-   api.raidBoxTextLive(pack,c,'step');
+   api.raidBoxTextLive(pack,c,'step')&&api.canEffectLineMove(pack,s,owner,c,'energy');
  }).map(c=>c.uid);
+}
+function openAttackShift(api,pack,s,owner,sourceUid){
+ const choices=attackShiftChoices(api,pack,s,owner);
  if(!choices.length)return false;
- ask(s,{player:owner,sourceUid,op:'offerAttackEndShift',mode:'mass',choices,moved:[...moved]});
+ ask(s,{player:owner,sourceUid,op:'offerAttackEndShift',mode:'mass',choices,selected:[],plans:[]});
  return true;
+}
+// Reserve every departure before arranging destinations. No physical card
+// moves while the controller selects: official Q2510/Q2511 is simultaneous.
+function massShiftBoard(s,q){
+ const pl=s.players[q.player],selected=new Set(q.selected);
+ const board={...pl,front:pl.front.map(c=>selected.has(c?.uid)?null:c),
+  energy:pl.energy.map(c=>selected.has(c?.uid)?null:c)};
+ for(const plan of q.plans)board[plan.line][plan.slot]={uid:plan.uid};
+ return board;
+}
+function massShiftSlots(api,s,q){
+ const pl=s.players[q.player],uid=q.selected[q.plans.length];
+ const line=pl.front.some(c=>c?.uid===uid)?'energy':'front';
+ return api.legalDestinations(massShiftBoard(s,q),line)
+  .filter(dest=>!q.selected.includes(dest.replaceUid))
+  .map(dest=>({type:'uma',mode:'fieldSlot',line,slot:dest.slot,
+   ...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})}));
 }
 
 export function runUmaJob(api,pack,s,job){
@@ -469,7 +488,7 @@ export function runUmaJob(api,pack,s,job){
   const onFront=s.players[job.owner].front.some(c=>c?.uid===job.sourceUid);
   if(!self||!onFront||onceUsed(s,job.owner,key))return true;
   markOnce(s,job.owner,key);
-  openAttackShift(api,pack,s,job.owner,job.sourceUid,[]);
+  openAttackShift(api,pack,s,job.owner,job.sourceUid);
   return true;
  }
  if(!OPS.has(job?.op))return false;
@@ -550,7 +569,10 @@ export function runUmaJob(api,pack,s,job){
   return true;
  }
  if(job.op==='raidWatch'){
-  s.umaRaidWatch??={};s.umaRaidWatch[owner]={turn:s.turn,bp:job.bp,draw:job.draw};
+  s.umaRaidWatch??={};
+  const previous=s.umaRaidWatch[owner];
+  const count=previous?.turn===s.turn?(previous.count??1)+1:1;
+  s.umaRaidWatch[owner]={turn:s.turn,bp:job.bp,draw:job.draw,count};
   return true;
  }
  if(job.op==='mayDiscardSelfBottom'){
@@ -744,14 +766,8 @@ export function legalUmaPending(api,pack,s){
   return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'recover',uid}))];
  if(q.mode==='bottomOne')
   return q.choices.map(uid=>({type:'uma',mode:'bottom',uid}));
- if(q.mode==='restSlot'||q.mode==='massSlot'){
-  const ownerPl=s.players[q.player];
-  if(q.mode==='restSlot')return fieldSlots(api,ownerPl);
-  const from=ownerPl.front.some(c=>c?.uid===q.moveUid)?'front':'energy';
-  const line=from==='front'?'energy':'front';
-  return api.legalDestinations(ownerPl,line).map(dest=>({type:'uma',mode:'fieldSlot',line,
-   slot:dest.slot,...(dest.replaceUid?{replaceUid:dest.replaceUid}:{})}));
- }
+ if(q.mode==='restSlot')return fieldSlots(api,s.players[q.player]);
+ if(q.mode==='massSlot')return massShiftSlots(api,s,q);
  if(q.mode==='distinct')
   return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'deployPick',uid}))];
  if(q.mode==='distinctSlot')return emptySlots(s.players[q.player]);
@@ -784,7 +800,8 @@ export function legalUmaPending(api,pack,s){
   return [...moves,...swaps];
  }
  if(q.mode==='mass')
-  return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'massPick',uid}))];
+  return [...(q.selected.length?[{type:'uma',mode:'massConfirm'}]:[{type:'uma',mode:'skip'}]),
+   ...q.choices.map(uid=>({type:'uma',mode:q.selected.includes(uid)?'massUnpick':'massPick',uid}))];
  if(q.mode==='shiftFront')
   return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'shiftPick',uid}))];
  if(q.mode==='suzuka')
@@ -1265,14 +1282,12 @@ function resolveReveal(api,pack,s,q,action){
 function applyReveal(api,pack,s,q){
  const pl=s.players[q.player];
  const target=api.location(s,q.player,q.targetUid)?.c;
- const revealed=q.uids.map(uid=>{
-  const card=pl.deck.find(c=>c.uid===uid)||null;
-  return card&&api.card(pack,card);
- }).filter(Boolean);
- const sum=revealed.reduce((n,d)=>n+(Number.isInteger(d.energy)?d.energy:0),0);
+ const revealed=q.uids.map(uid=>pl.deck.find(c=>c.uid===uid)).filter(Boolean);
+ const sum=revealed.reduce((n,c)=>n+api.effectiveRequiredEnergy(pack,s,c),0);
  if(target&&Number.isInteger(target.fieldEntryStamp)&&sum>=4){
   target.impactGranted={amount:2,sourceUid:q.sourceUid,stamp:target.fieldEntryStamp,turn:s.turn};
-  target.attackDrawUpTo={turn:s.turn,stamp:target.fieldEntryStamp,count:sum>=9?2:1,used:false};
+  target.attackDrawUpTo={turn:s.turn,stamp:target.fieldEntryStamp,count:sum>=9?2:1,
+   used:false,oncePerTurn:false};
   if(sum>=9)target.attackDamageGranted={turn:s.turn,stamp:target.fieldEntryStamp,amount:2};
  }
  if(target&&sum>=10){
@@ -1316,21 +1331,24 @@ function resolveOpponent(api,pack,s,q,action){
 }
 function resolveMass(api,pack,s,q,action){
  if(q.mode==='mass'){
-  if(action.mode==='skip'){clear(api,pack,s);return true;}
-  const pl=s.players[q.player];
-  if(action.mode!=='massPick'||!q.choices.includes(action.uid)||
-   !fieldCharacters(api,pack,pl).some(c=>c.uid===action.uid))
+  if(action.mode==='skip'&&!q.selected.length){clear(api,pack,s);return true;}
+  if(action.mode==='massConfirm'&&q.selected.length){
+   q.mode='massSlot';q.moveUid=q.selected[0];return true;
+  }
+  if(!['massPick','massUnpick'].includes(action.mode)||!q.choices.includes(action.uid))
    throw Error('Illegal line shift');
-  q.mode='massSlot';q.moveUid=action.uid;return true;
+  if(action.mode==='massUnpick')q.selected=q.selected.filter(uid=>uid!==action.uid);
+  else if(!q.selected.includes(action.uid))q.selected.push(action.uid);
+  return true;
  }
- const pl=s.players[q.player];
- const fromLine=pl.front.some(c=>c?.uid===q.moveUid)?'front':'energy';
- const fromSlot=pl[fromLine].findIndex(c=>c?.uid===q.moveUid);
- const line=fromLine==='front'?'energy':'front';
- if(fromSlot<0||action.mode!=='fieldSlot'||action.line!==line)throw Error('Illegal line shift');
- placeOnLine(api,pack,s,q.player,fromLine,fromSlot,line,action.slot,action.replaceUid,q.sourceUid);
- const moved=[...q.moved,q.moveUid];
- if(!openAttackShift(api,pack,s,q.player,q.sourceUid,moved))clear(api,pack,s);
+ if(!massShiftSlots(api,s,q).some(a=>a.mode===action.mode&&a.line===action.line&&
+  a.slot===action.slot&&a.replaceUid===action.replaceUid))throw Error('Illegal line shift');
+ q.plans.push({uid:q.selected[q.plans.length],line:action.line,slot:action.slot,
+  ...(action.replaceUid?{replaceUid:action.replaceUid}:{})});
+ if(q.plans.length===q.selected.length){
+  api.effectMoveMany(pack,s,q.player,q.plans,q.sourceUid);
+  clear(api,pack,s);
+ }else q.moveUid=q.selected[q.plans.length];
  return true;
 }
 function resolveShiftFront(api,pack,s,q,action){
@@ -1611,7 +1629,26 @@ export function assertUmaPending(api,pack,s){
   if(typeof q.sourceUid!=='string'||!q.sourceUid.startsWith(q.player+'-'))
    throw Error('Forged Uma choice');
   const source=api.field(s.players[q.player]).find(c=>c?.uid===q.sourceUid);
-  if(!source||!api.card(pack,source).attackEndMassShift)throw Error('Forged Uma choice');
+  if(!source||!api.card(pack,source).attackEndMassShift||source.faceDown===true||
+   !s.players[q.player].front.includes(source)||s.phase!=='attack'||s.active!==q.player||
+   api.originalEffectsDisabled(s,source)||!api.raidBoxTextLive(pack,source,'attackEnd')||
+   !['mass','massSlot'].includes(q.mode)||!Array.isArray(q.choices)||
+   !Array.isArray(q.selected)||!Array.isArray(q.plans)||
+   new Set(q.choices).size!==q.choices.length||new Set(q.selected).size!==q.selected.length||
+   q.choices.some(uid=>!attackShiftChoices(api,pack,s,q.player).includes(uid))||
+   q.selected.some(uid=>!q.choices.includes(uid))||
+   q.plans.length>q.selected.length||q.mode==='mass'&&q.plans.length||
+   q.mode==='massSlot'&&(!q.selected.length||q.plans.length>=q.selected.length))
+   throw Error('Forged Uma choice');
+  // Rebuild the reservation in order so a forged saved choice cannot
+  // overwrite a mover, skip an overflow choice, or duplicate a destination.
+  const prefix={...q,plans:[]};
+  for(const plan of q.plans){
+   if(plan.uid!==q.selected[prefix.plans.length]||
+    !massShiftSlots(api,s,prefix).some(a=>a.line===plan.line&&a.slot===plan.slot&&
+     a.replaceUid===plan.replaceUid))throw Error('Forged Uma choice');
+   prefix.plans.push(plan);
+  }
   return;
  }
  if(typeof q.player!=='number'||typeof q.sourceUid!=='string'||!q.sourceUid.startsWith(q.player+'-'))

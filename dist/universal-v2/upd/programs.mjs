@@ -288,7 +288,7 @@ export function updSharedProgram(card){
    {op:'ifLiveThen',when:{kind:'ownEnergyAtLeast',turn:'any',min:7},then:[{op:'draw',count:1}]}
   ]}}));
  if(card.type==='character'&&effect===norm('自分の手札が5枚以下の場合、このキャラはBP-2000。【起動メイン】【レストにする】自分の手札が6枚以上ある場合のみ発動できる。自分の場の他のキャラを1枚選び、このターン中、BP+1000。'))
-  return finish(dsl({passiveBonuses:[handPenalty],mainAbility:{op:'restBuffIfHandAtLeast',oncePerTurn:true,rest:true,minHand:6,bp:1000,optional:false,excludeSelf:true}}));
+  return finish(dsl({passiveBonuses:[handPenalty],mainAbility:{op:'restBuffIfHandAtLeast',oncePerTurn:false,rest:true,minHand:6,bp:1000,optional:false,excludeSelf:true}}));
  if(card.type==='character'&&effect===norm('自分の手札が5枚以下の場合、このキャラはBP-2000。【登場時】自分の場のカードに「メジロ家」以外の特徴がない場合、自分の山札の下から3枚見て、1枚まで手札に加える。残りを望む順で山札の下に置く。'))
   return finish(dsl({passiveBonuses:[handPenalty],effects:{onPlay:[{op:'ifLiveThen',when:{kind:'ownFieldNoOtherTrait',turn:'any',zone:'field',trait:'メジロ家'},then:[look(3,'bottom','bottom',[{max:1,publish:false}])]}]}}));
  if(card.type==='character'&&effect===norm('【登場時】このキャラを退場させてもよい。そうした場合、カードを1枚引く。【退場時】自分の山札の上から4枚見て、【レイド】を持つ緑のカードを1枚まで公開し手札に加える。残りを望む順で山札の下に置く。'))
