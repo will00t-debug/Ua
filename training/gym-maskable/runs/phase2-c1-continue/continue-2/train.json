@@ -1,0 +1,72 @@
+{
+  "name": "continue-2",
+  "ppo_seed": 204512,
+  "optimizer": "restored-adam",
+  "optimizer_tensors_at_start": 144,
+  "adam_steps_at_start": 1022,
+  "loaded_timesteps": 32768,
+  "new_samples": 32768,
+  "effective_samples": 32768,
+  "interaction_steps": 32768,
+  "games": 403,
+  "wins": 243,
+  "losses": 160,
+  "endings": {
+    "normal": 403
+  },
+  "optimizer_steps": 1006,
+  "rollout_s": 1358.248,
+  "update_s": 4.522,
+  "pre_update_s": 1.491,
+  "complete": true,
+  "stopped": null,
+  "monotonic_s": 1663.722,
+  "started_at": "2026-12-04 12:37 台北時間",
+  "finished_at": "2026-12-04 13:05 台北時間",
+  "unix_start": 1796359074.064621,
+  "unix_end": 1796360737.7869763,
+  "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+  "endpoint_sha256": "a8b55b10387d67a5cd84c3d9e62a4ef72b8683fb3709858e59fd6553291dcdeb",
+  "rng": {
+    "loaded_seed": 194511,
+    "ppo_seed": 204512,
+    "method": "MaskablePPO.set_random_seed after the checkpoint load",
+    "optimizer_digest": "afd7e3a94bcd10dec938682ca78116e5bcd78b7149944b2e9dc912a3f020ac48",
+    "weight_digest": "d1ba8906dccea327aac16ddc2729b87713a30c2c2d18f3187bf0db9c69bcfd56",
+    "optimizer_unchanged_by_reseed": true,
+    "weights_unchanged_by_reseed": true,
+    "torch_rng_sha256": "43bb541375f7c3b3a7d2481213b7b40d2e4f884998afc7646a311a6294c67baa",
+    "counter": {
+      "loaded_timesteps": 32768,
+      "round_counter_start": 0,
+      "note": "this round counts only the new samples"
+    },
+    "opening": [
+      {
+        "env": 0,
+        "match_seed": 1300000,
+        "seat": 0,
+        "first": 1
+      },
+      {
+        "env": 1,
+        "match_seed": 1320000,
+        "seat": 1,
+        "first": 0
+      },
+      {
+        "env": 2,
+        "match_seed": 1340000,
+        "seat": 1,
+        "first": 0
+      },
+      {
+        "env": 3,
+        "match_seed": 1360000,
+        "seat": 1,
+        "first": 0
+      }
+    ]
+  },
+  "rss_mb": 3345.7
+}

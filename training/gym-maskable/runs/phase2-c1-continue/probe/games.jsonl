@@ -1,0 +1,4 @@
+{"env": 3, "match_seed": 1386000, "seat": 0, "first": 0, "end_reason": "normal", "result": "loss", "reward": -1.0, "learner_steps": 164}
+{"env": 0, "match_seed": 1380000, "seat": 0, "first": 1, "end_reason": "normal", "result": "win", "reward": 1.0, "learner_steps": 208}
+{"env": 2, "match_seed": 1384000, "seat": 1, "first": 1, "end_reason": "normal", "result": "win", "reward": 1.0, "learner_steps": 360}
+{"env": 1, "match_seed": 1382000, "seat": 0, "first": 0, "end_reason": "normal", "result": "win", "reward": 1.0, "learner_steps": 372}

@@ -1,0 +1,41 @@
+{
+  "loaded_seed": 194511,
+  "ppo_seed": 204513,
+  "method": "MaskablePPO.set_random_seed after the checkpoint load",
+  "optimizer_digest": "afd7e3a94bcd10dec938682ca78116e5bcd78b7149944b2e9dc912a3f020ac48",
+  "weight_digest": "d1ba8906dccea327aac16ddc2729b87713a30c2c2d18f3187bf0db9c69bcfd56",
+  "optimizer_unchanged_by_reseed": true,
+  "weights_unchanged_by_reseed": true,
+  "torch_rng_sha256": "77a52af52e6e4843ad537002a2550b3cd37b4c4bce3cb67ef7ad43d60e63b9b9",
+  "counter": {
+    "loaded_timesteps": 32768,
+    "round_counter_start": 0,
+    "note": "this round counts only the new samples"
+  },
+  "opening": [
+    {
+      "env": 0,
+      "match_seed": 1300000,
+      "seat": 0,
+      "first": 1
+    },
+    {
+      "env": 1,
+      "match_seed": 1320000,
+      "seat": 1,
+      "first": 0
+    },
+    {
+      "env": 2,
+      "match_seed": 1340000,
+      "seat": 1,
+      "first": 0
+    },
+    {
+      "env": 3,
+      "match_seed": 1360000,
+      "seat": 1,
+      "first": 0
+    }
+  ]
+}

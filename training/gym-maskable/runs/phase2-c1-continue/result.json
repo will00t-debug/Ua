@@ -1,0 +1,315 @@
+{
+  "status": "未定",
+  "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+  "start_sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+  "probe": {
+    "samples": 512,
+    "elapsed_s": 31.179,
+    "projected_line_s": 1723.618,
+    "accepted": true,
+    "weights": "discarded",
+    "stopped": null,
+    "started_at": "2026-12-04 12:07 台北時間",
+    "finished_at": "2026-12-04 12:08 台北時間"
+  },
+  "lines": [
+    {
+      "name": "continue-1",
+      "ppo_seed": 204511,
+      "optimizer": "restored-adam",
+      "optimizer_tensors_at_start": 144,
+      "adam_steps_at_start": 1022,
+      "loaded_timesteps": 32768,
+      "new_samples": 32768,
+      "effective_samples": 32768,
+      "interaction_steps": 32768,
+      "games": 395,
+      "wins": 185,
+      "losses": 210,
+      "endings": {
+        "normal": 395
+      },
+      "optimizer_steps": 1011,
+      "rollout_s": 1442.231,
+      "update_s": 4.423,
+      "pre_update_s": 1.794,
+      "complete": true,
+      "stopped": null,
+      "monotonic_s": 1778.641,
+      "started_at": "2026-12-04 12:08 台北時間",
+      "finished_at": "2026-12-04 12:37 台北時間",
+      "unix_start": 1796357295.290175,
+      "unix_end": 1796359073.93153,
+      "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+      "endpoint_sha256": "371d07c7db162691981b020cd1d763ae0975c98b7fb2c4932e0e32582028e9ae",
+      "rng": {
+        "loaded_seed": 194511,
+        "ppo_seed": 204511,
+        "method": "MaskablePPO.set_random_seed after the checkpoint load",
+        "optimizer_digest": "afd7e3a94bcd10dec938682ca78116e5bcd78b7149944b2e9dc912a3f020ac48",
+        "weight_digest": "d1ba8906dccea327aac16ddc2729b87713a30c2c2d18f3187bf0db9c69bcfd56",
+        "optimizer_unchanged_by_reseed": true,
+        "weights_unchanged_by_reseed": true,
+        "torch_rng_sha256": "8a812d0abf504ad909a002ef56dea585c69349f79e2f451ecf363c16cf47491f",
+        "counter": {
+          "loaded_timesteps": 32768,
+          "round_counter_start": 0,
+          "note": "this round counts only the new samples"
+        },
+        "opening": [
+          {
+            "env": 0,
+            "match_seed": 1300000,
+            "seat": 0,
+            "first": 1
+          },
+          {
+            "env": 1,
+            "match_seed": 1320000,
+            "seat": 1,
+            "first": 0
+          },
+          {
+            "env": 2,
+            "match_seed": 1340000,
+            "seat": 1,
+            "first": 0
+          },
+          {
+            "env": 3,
+            "match_seed": 1360000,
+            "seat": 1,
+            "first": 0
+          }
+        ]
+      },
+      "rss_mb": 3330.4
+    },
+    {
+      "name": "continue-2",
+      "ppo_seed": 204512,
+      "optimizer": "restored-adam",
+      "optimizer_tensors_at_start": 144,
+      "adam_steps_at_start": 1022,
+      "loaded_timesteps": 32768,
+      "new_samples": 32768,
+      "effective_samples": 32768,
+      "interaction_steps": 32768,
+      "games": 403,
+      "wins": 243,
+      "losses": 160,
+      "endings": {
+        "normal": 403
+      },
+      "optimizer_steps": 1006,
+      "rollout_s": 1358.248,
+      "update_s": 4.522,
+      "pre_update_s": 1.491,
+      "complete": true,
+      "stopped": null,
+      "monotonic_s": 1663.722,
+      "started_at": "2026-12-04 12:37 台北時間",
+      "finished_at": "2026-12-04 13:05 台北時間",
+      "unix_start": 1796359074.064621,
+      "unix_end": 1796360737.7869763,
+      "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+      "endpoint_sha256": "a8b55b10387d67a5cd84c3d9e62a4ef72b8683fb3709858e59fd6553291dcdeb",
+      "rng": {
+        "loaded_seed": 194511,
+        "ppo_seed": 204512,
+        "method": "MaskablePPO.set_random_seed after the checkpoint load",
+        "optimizer_digest": "afd7e3a94bcd10dec938682ca78116e5bcd78b7149944b2e9dc912a3f020ac48",
+        "weight_digest": "d1ba8906dccea327aac16ddc2729b87713a30c2c2d18f3187bf0db9c69bcfd56",
+        "optimizer_unchanged_by_reseed": true,
+        "weights_unchanged_by_reseed": true,
+        "torch_rng_sha256": "43bb541375f7c3b3a7d2481213b7b40d2e4f884998afc7646a311a6294c67baa",
+        "counter": {
+          "loaded_timesteps": 32768,
+          "round_counter_start": 0,
+          "note": "this round counts only the new samples"
+        },
+        "opening": [
+          {
+            "env": 0,
+            "match_seed": 1300000,
+            "seat": 0,
+            "first": 1
+          },
+          {
+            "env": 1,
+            "match_seed": 1320000,
+            "seat": 1,
+            "first": 0
+          },
+          {
+            "env": 2,
+            "match_seed": 1340000,
+            "seat": 1,
+            "first": 0
+          },
+          {
+            "env": 3,
+            "match_seed": 1360000,
+            "seat": 1,
+            "first": 0
+          }
+        ]
+      },
+      "rss_mb": 3345.7
+    },
+    {
+      "name": "continue-3",
+      "ppo_seed": 204513,
+      "optimizer": "restored-adam",
+      "optimizer_tensors_at_start": 144,
+      "adam_steps_at_start": 1022,
+      "loaded_timesteps": 32768,
+      "new_samples": 32768,
+      "effective_samples": 32768,
+      "interaction_steps": 32768,
+      "games": 399,
+      "wins": 209,
+      "losses": 190,
+      "endings": {
+        "normal": 399
+      },
+      "optimizer_steps": 1020,
+      "rollout_s": 1318.801,
+      "update_s": 4.772,
+      "pre_update_s": 1.504,
+      "complete": true,
+      "stopped": null,
+      "monotonic_s": 1612.019,
+      "started_at": "2026-12-04 13:05 台北時間",
+      "finished_at": "2026-12-04 13:32 台北時間",
+      "unix_start": 1796360737.9126687,
+      "unix_end": 1796362349.9319732,
+      "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+      "endpoint_sha256": "f1dee0f3a04c783091912d58f0c3205746c314afb5d550c1e6c3edd121c6291b",
+      "rng": {
+        "loaded_seed": 194511,
+        "ppo_seed": 204513,
+        "method": "MaskablePPO.set_random_seed after the checkpoint load",
+        "optimizer_digest": "afd7e3a94bcd10dec938682ca78116e5bcd78b7149944b2e9dc912a3f020ac48",
+        "weight_digest": "d1ba8906dccea327aac16ddc2729b87713a30c2c2d18f3187bf0db9c69bcfd56",
+        "optimizer_unchanged_by_reseed": true,
+        "weights_unchanged_by_reseed": true,
+        "torch_rng_sha256": "77a52af52e6e4843ad537002a2550b3cd37b4c4bce3cb67ef7ad43d60e63b9b9",
+        "counter": {
+          "loaded_timesteps": 32768,
+          "round_counter_start": 0,
+          "note": "this round counts only the new samples"
+        },
+        "opening": [
+          {
+            "env": 0,
+            "match_seed": 1300000,
+            "seat": 0,
+            "first": 1
+          },
+          {
+            "env": 1,
+            "match_seed": 1320000,
+            "seat": 1,
+            "first": 0
+          },
+          {
+            "env": 2,
+            "match_seed": 1340000,
+            "seat": 1,
+            "first": 0
+          },
+          {
+            "env": 3,
+            "match_seed": 1360000,
+            "seat": 1,
+            "first": 0
+          }
+        ]
+      },
+      "rss_mb": 3362.9
+    }
+  ],
+  "evaluation": {
+    "complete": true,
+    "reason": null,
+    "cost": {
+      "games": 8,
+      "normal": 8,
+      "monotonic_s": 31.023,
+      "projected_s": 4963.677,
+      "accepted": true,
+      "weights": "not saved"
+    },
+    "played": [
+      {
+        "id": "start",
+        "games": 256
+      },
+      {
+        "id": "continue-1",
+        "games": 256
+      },
+      {
+        "id": "continue-2",
+        "games": 256
+      },
+      {
+        "id": "continue-3",
+        "games": 256
+      },
+      {
+        "id": "mirror",
+        "games": 256
+      }
+    ],
+    "games": 1280,
+    "comparison_games": 1024,
+    "mirror_games": 256,
+    "started_at": "2026-12-04 13:32 台北時間",
+    "finished_at": "2026-12-04 14:48 台北時間",
+    "monotonic_s": 4535.483,
+    "unix_start": 1796362350.0646534,
+    "unix_end": 1796366885.548054,
+    "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+    "snapshots": []
+  },
+  "decision": {
+    "label": "未定",
+    "lines": [
+      {
+        "name": "continue-1",
+        "mean": 0.00390625,
+        "low": -0.07515730489222215,
+        "high": 0.08296980489222215,
+        "p": 0.9216653914387622,
+        "holm": 0.9216653914387622,
+        "n": 64,
+        "complete": true
+      },
+      {
+        "name": "continue-2",
+        "mean": 0.125,
+        "low": 0.049535419863100436,
+        "high": 0.20046458013689955,
+        "p": 0.0015461365494026413,
+        "holm": 0.0046384096482079236,
+        "n": 64,
+        "complete": true
+      },
+      {
+        "name": "continue-3",
+        "mean": 0.03125,
+        "low": -0.05013439423571564,
+        "high": 0.11263439423571564,
+        "p": 0.44575557984269754,
+        "holm": 0.8915111596853951,
+        "n": 64,
+        "complete": true
+      }
+    ]
+  },
+  "confirm_status": "未定",
+  "accept_status": "通過",
+  "finished_at": "2026-12-04 14:48 台北時間"
+}

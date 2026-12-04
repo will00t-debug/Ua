@@ -1,0 +1,10 @@
+{
+  "samples": 512,
+  "elapsed_s": 31.179,
+  "projected_line_s": 1723.618,
+  "accepted": true,
+  "weights": "discarded",
+  "stopped": null,
+  "started_at": "2026-12-04 12:07 台北時間",
+  "finished_at": "2026-12-04 12:08 台北時間"
+}

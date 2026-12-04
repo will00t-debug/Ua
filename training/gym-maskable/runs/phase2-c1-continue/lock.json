@@ -1,0 +1,173 @@
+{
+  "round": "phase2-c1-continue",
+  "accepted_for_probe": true,
+  "training_started": true,
+  "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f",
+  "engine": {
+    "spec_sha": "d9d9332fe9277808321ac5d16635a1991846347d",
+    "engine_version": "ua-v2.0",
+    "engine_behavior": "front-rest-lock-any-zone",
+    "engine_blob": "9b6f120a949e5c692ba52c0f2bc71da6656544b9",
+    "session_blob": "958cd42ea3e50d2075a30caef13bdc3b50b8ec8e",
+    "program": "1612cfd7bd7ae9f704fd94d8798f7e2a3cc6d95f"
+  },
+  "start": {
+    "path": "training/gym-maskable/runs/phase2-c1-retrain/retrain-1/step-32768.zip",
+    "sha256": "ece197971e3226d2e94d77c4eed9e437f4dac1e51f44d73576b9591886a81af1",
+    "onnx_sha256": "5cb7b8143da31d480bed239bffe7d46ce230b8a0de10f969b365ab4abaa90c20",
+    "manifest_sha256": "72192bc802d3f9206e21e0e042aa067077720f14b01f778ab0575c3f39e71f07",
+    "frozen": true
+  },
+  "schema_version": 3,
+  "opponent": "official-v2",
+  "reward": "learner-seat normal terminal +1/-1; step_cap and repeated_position bootstrap",
+  "hyper": {
+    "learning_rate": 0.0001,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "n_epochs": 4,
+    "ent_coef": 0.01,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "target_kl": 0.02,
+    "n_envs": 4,
+    "n_steps": 128,
+    "batch_size": 128
+  },
+  "new_samples_per_line": 32768,
+  "new_samples_total": 98304,
+  "loaded_timesteps_not_counted": 32768,
+  "ppo_seeds": [
+    204511,
+    204512,
+    204513
+  ],
+  "probe_algo_seed": 204510,
+  "match_bases": [
+    1300000,
+    1320000,
+    1340000,
+    1360000
+  ],
+  "match_span": 20000,
+  "match_rule": "match_seed = base + episode; the same sequence, seats, and first player for every PPO seed",
+  "probe_bases": [
+    1380000,
+    1382000,
+    1384000,
+    1386000
+  ],
+  "probe_span": 2000,
+  "eval_seeds": [
+    1400000,
+    1400001,
+    1400002,
+    1400003,
+    1400004,
+    1400005,
+    1400006,
+    1400007,
+    1400008,
+    1400009,
+    1400010,
+    1400011,
+    1400012,
+    1400013,
+    1400014,
+    1400015,
+    1400016,
+    1400017,
+    1400018,
+    1400019,
+    1400020,
+    1400021,
+    1400022,
+    1400023,
+    1400024,
+    1400025,
+    1400026,
+    1400027,
+    1400028,
+    1400029,
+    1400030,
+    1400031,
+    1400032,
+    1400033,
+    1400034,
+    1400035,
+    1400036,
+    1400037,
+    1400038,
+    1400039,
+    1400040,
+    1400041,
+    1400042,
+    1400043,
+    1400044,
+    1400045,
+    1400046,
+    1400047,
+    1400048,
+    1400049,
+    1400050,
+    1400051,
+    1400052,
+    1400053,
+    1400054,
+    1400055,
+    1400056,
+    1400057,
+    1400058,
+    1400059,
+    1400060,
+    1400061,
+    1400062,
+    1400063
+  ],
+  "cost_seeds": [
+    1401000,
+    1401001
+  ],
+  "actor_check_seed": 1402000,
+  "seats": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "games": {
+    "start": 256,
+    "continue-1": 256,
+    "continue-2": 256,
+    "continue-3": 256,
+    "mirror": 256,
+    "total": 1280
+  },
+  "probe_wall_s": 180,
+  "line_wall_s": 1800,
+  "total_wall_s": 5400,
+  "eval_wall_s": 5400,
+  "clock": "monotonic",
+  "wall_clock": "recorded separately",
+  "criterion": "three continuation-minus-start paired differences are positive and every Holm p is below 0.05",
+  "pass_label": "三條均通過",
+  "inventory": {
+    "ranges": 111,
+    "points": 294
+  },
+  "started": "2026-12-04 12:07 台北時間",
+  "unix_start": 1796357259.8285394
+}
