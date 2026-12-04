@@ -236,15 +236,16 @@ def _absorb(node, ranges: list, points: set) -> None:
                 _absorb(value, ranges, points)
 
 
-def prior_use() -> tuple[list, set]:
+def prior_use(extra_skip: tuple[str, ...] = ()) -> tuple[list, set]:
     """Seeds and spans used before this confirmation. This run's own directory is excluded."""
     ranges = [tuple(item) for item in EXPLICIT_RANGES]
     points = set(int(item) for item in OCCUPIED_ALGO) | set(int(item) for item in PPO_SEEDS)
     root = REPO / "training" / "gym-maskable" / "runs"
     if not root.is_dir():
         return ranges, points
+    skip = SKIP_PARTS + tuple(extra_skip)
     for path in root.rglob("*"):
-        if not path.is_file() or any(part in path.parts for part in SKIP_PARTS):
+        if not path.is_file() or any(part in path.parts for part in skip):
             continue
         if path.suffix == ".json" and path.stat().st_size <= 2_000_000:
             try:

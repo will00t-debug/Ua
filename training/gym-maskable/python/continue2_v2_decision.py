@@ -163,7 +163,8 @@ def _absorb_lock(node, ranges: list, points: set) -> None:
 
 
 def occupied(root: Path | None = None) -> tuple[list, set]:
-    ranges, points = prior_use()
+    """Other rounds only. This round's lock and probe games are not a conflict with themselves."""
+    ranges, points = prior_use(extra_skip=(ROUND_DIR_NAME,))
     ranges = list(ranges)
     ranges.extend(KNOWN_RANGES)
     if root is None:
