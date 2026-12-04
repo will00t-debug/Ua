@@ -261,5 +261,81 @@ export function updSharedProgram(card){
  const previousAp=effect.match(/^このターン中に自分が直前に手札から使用したカードが必要エナジーが(\d+)以上の〈([^〉]+)〉の場合、手札にあるこのカードの消費APを-1する。$/);
  if(card.type==='character'&&previousAp&&previousAp[2].trim()&&Number(previousAp[1])===3)
   return finish(dsl({previousHandApCut:{name:previousAp[2],minEnergy:3,amount:1}}));
+ const handPenalty={bp:-2000,condition:{kind:'ownHandCountAtMost',turn:'any',max:5}};
+ const look=(count,from,rest,takes,after)=>({op:'lookFiltered',count,from,rest,takes,
+  ...(after?{after}:{})});
+ if(card.type==='character'&&effect===norm('【登場時】自分の山札の上から3枚見て、山札の上と下に望む枚数ずつ望む順で置く。その後、自分のエナジーが7以上ある場合、カードを1枚引く。'))
+  return finish(dsl({effects:{onPlay:[
+   {op:'inspectTopArrange',count:3,split:true},
+   {op:'ifLiveThen',when:{kind:'ownEnergyAtLeast',turn:'any',min:7},then:[{op:'draw',count:1}]}
+  ]}}));
+ if(card.type==='character'&&effect===norm('自分の手札が5枚以下の場合、このキャラはBP-2000。【起動メイン】【レストにする】自分の手札が6枚以上ある場合のみ発動できる。自分の場の他のキャラを1枚選び、このターン中、BP+1000。'))
+  return finish(dsl({passiveBonuses:[handPenalty],mainAbility:{op:'restBuffIfHandAtLeast',oncePerTurn:true,rest:true,minHand:6,bp:1000,optional:false,excludeSelf:true}}));
+ if(card.type==='character'&&effect===norm('自分の手札が5枚以下の場合、このキャラはBP-2000。【登場時】自分の場のカードに「メジロ家」以外の特徴がない場合、自分の山札の下から3枚見て、1枚まで手札に加える。残りを望む順で山札の下に置く。'))
+  return finish(dsl({passiveBonuses:[handPenalty],effects:{onPlay:[{op:'ifLiveThen',when:{kind:'ownFieldNoOtherTrait',turn:'any',zone:'field',trait:'メジロ家'},then:[look(3,'bottom','bottom',[{max:1,publish:false}])]}]}}));
+ if(card.type==='character'&&effect===norm('【登場時】このキャラを退場させてもよい。そうした場合、カードを1枚引く。【退場時】自分の山札の上から4枚見て、【レイド】を持つ緑のカードを1枚まで公開し手札に加える。残りを望む順で山札の下に置く。'))
+  return finish(dsl({effects:{onPlay:[{op:'mayRetireSelfDraw',count:1}],onRetire:[look(4,'top','bottom',[{max:1,publish:true,color:'green',trigger:'raid'}])]}}));
+ if(card.type==='character'&&effect===norm('【登場時】自分の山札の上から3枚見て、［特徴：メジロ家］を1枚まで公開し手札に加える。残りを場外に置くか、望む順で山札の下に置く。手札に加えた場合、自分の手札を1枚場外に置く。'))
+  return finish(onPlay(look(3,'top','bottomOrOutside',[{max:1,publish:true,trait:'メジロ家'}],'one')));
+ if(card.type==='character'&&effect===norm('【登場時】自分の山札の上から2枚見て、必要エナジーが3以下のキャラカードと必要エナジーが4以上のキャラカードをそれぞれ1枚まで公開し手札に加える。残りを望む順で山札の下に置く。手札に加えた場合、その枚数分自分の手札を場外に置く。'))
+  return finish(onPlay(look(2,'top','bottom',[{max:1,publish:true,type:'character',energyAtMost:3},{max:1,publish:true,type:'character',energyAtLeast:4}],'each')));
+ if(card.type==='character'&&effect===norm('自分のフロントLに〈サイレンススズカ〉以外のカードがない場合、このキャラは発生エナジー+【緑】と「このキャラはフロントLでもエナジーを発生させる。」を得る。'))
+  return finish(dsl({frontEnergyWhen:{logic:'all',checks:[{kind:'ownFrontOnlyName',turn:'any',name:'サイレンススズカ'}]},passiveBonuses:[{extraEnergy:1,condition:{kind:'ownFrontOnlyName',turn:'any',name:'サイレンススズカ'}}]}));
+ if(card.type==='character'&&effect===IMPACT_A+norm('【起動メイン】【フロントLにある場合】 【ターン1】自分の場の他のキャラを1枚まで選び、そのキャラとこのキャラは、このターン中、BP+3000。'))
+  return finish(dsl({impactNull:true,mainAbility:{op:'frontPairBuff',oncePerTurn:true,frontOnly:true,bp:3000,optional:true}}));
+ if(card.type==='character'&&effect===norm('【登場時】自分の手札を2枚場外に置いてもよい。そうした場合、自分の場外から〈ライスシャワー〉を1枚まで手札に加える。'))
+  return finish(onPlay({op:'discardExactRecover',count:2,optional:true,name:'ライスシャワー'}));
+ if(card.type==='character'&&effect===norm('【起動メイン】【レストにする】 【手札を2枚場外に置く】自分の場の他のキャラを1枚まで選び、アクティブにする。自分の場の他のキャラを1枚まで選び、このターン中、BP+1000。'))
+  return finish(dsl({mainAbility:{op:'restDiscardActiveBuff',rest:true,discard:2,bp:1000}}));
+ if(card.type==='event'&&effect===norm('このカードは自分の場に〈ライスシャワー〉がある場合のみ使用できる。BP5000以下の相手のフロントLのキャラを1枚まで選び、退場させる。自分の他の手札が3枚以下の場合、APを1支払ってもよい。そうした場合、カードを2枚引く。'))
+  return finish(dsl({playRequiresOwnName:'ライスシャワー',effects:{onPlay:[
+   {op:'retireOppFrontOneUnderBp',bp:5000,optional:true},
+   {op:'mayPayDrawIfHand',handAtMost:3,pay:1,draw:2}]}}));
+ if(card.type==='event'&&effect===norm('自分の場のキャラを1枚まで選び、このターン中、BP+2000。自分のライフが6以下の場合、自分の山札の上から1枚を表向きで自分のライフエリアに置く。'))
+  return finish(dsl({effects:{onPlay:[
+   {op:'buffOwnField',filter:{field:'type',value:'character'},bp:2000,optional:true,excludeSelf:false},
+   {op:'lifeTopIf',lifeAtMost:6}]}}));
+ if(card.type==='event'&&effect===norm('カードを2枚引き、自分の手札を1枚自分の山札の下に置く。自分の場のキャラを2枚まで選び、このターン中、BP+1000。'))
+  return finish(onPlay({op:'drawPlaceBuff',draw:2,place:'bottom',bp:1000,max:2}));
+ if(card.type==='event'&&effect===norm('自分の場に〈シンボリルドルフ〉がある場合、手札にあるこのカードの消費APを-1する。相手のフロントLのキャラを1枚まで選び、相手の山札の下に置く。'))
+  return finish(dsl({handApWhileName:{name:'シンボリルドルフ',amount:1},effects:{onPlay:[{op:'placeOppFrontBottom',optional:true}]}}));
+ if(card.type==='event'&&effect===norm('『カードを1枚引く。自分の場のキャラを1枚まで選び』、このターン中、「このキャラはBP4000以上のキャラにブロックされない。」を与える。自分のエナジーが7以上の場合、『カードを2枚引く。自分の場のキャラを2枚まで選び』に代わる。'))
+  return finish(dsl({effects:{onPlay:[
+   {op:'ifLiveThen',when:{kind:'ownEnergyAtLeast',turn:'any',min:7},then:[{op:'draw',count:2}],else:[{op:'draw',count:1}]},
+   {op:'grantChosenBlock',bp:4000,optional:true,scale:'energy7'}]}}));
+ if(card.type==='character'&&effect===norm('このキャラが移動した時、自分の場のキャラを1枚まで選び、このターン中、BP+1500。【起動メイン】【手札を1枚場外に置く】 【ターン1】このキャラがアクティブの場合のみ発動できる。このキャラを別のラインに移動させる。'))
+  return finish(dsl({lineChangeBuff:{bp:1500},mainAbility:{op:'moveSelfIfActive',oncePerTurn:true,discard:1,requireActive:true}}));
+ if(card.type==='character'&&effect===norm('このキャラがレイドされた時、自分の場のキャラを1枚まで選び、別のラインに移動させる。（レイドしたキャラの【登場時】とこの効果は望む順で処理する）【起動メイン】【レストにする】 【手札を1枚場外に置く】自分の場のキャラを1枚選び、別のラインに移動させる。'))
+  return finish(dsl({effects:{onRaided:[{op:'mayShiftOwnOnRaided'}]},mainAbility:{op:'restDiscardShift',rest:true,discard:1}}));
+ if(card.type==='character'&&effect===norm('【登場時】カードを1枚引き、自分の手札を1枚場外に置く。【起動メイン】【エナジーLにある場合】 【レストにする】 【手札を1枚場外に置く】 【ターン1】自分のエナジーLの他のキャラを望む枚数フロントLに移動させる。'))
+  return finish(dsl({effects:{onPlay:[{op:'drawDiscard',count:1}]},mainAbility:{op:'energyManyToFront',oncePerTurn:true,rest:true,discard:1,energyOnly:true}}));
+ if(card.type==='character'&&effect===norm('自分の手札が5枚以下の場合、このキャラはBP-2000。【登場時】APを1支払ってもよい。そうした場合、このキャラをアクティブにし、カードを2枚引き、自分の手札を1枚場外か、自分の山札の下に置く。【アタック時】このキャラは次の自分のターン開始時まで、【インパクト無効】を得る。自分の場のキャラを1枚まで選び、このターン中、BP+1000。'))
+  return finish(dsl({passiveBonuses:[handPenalty],effects:{
+   onPlay:[{op:'payActiveDrawPlace',pay:1,draw:2}],
+   onAttack:[{op:'selfImpactNullUntilNext'},{op:'buffOwnField',filter:{field:'type',value:'character'},bp:1000,optional:true,excludeSelf:false}]}}));
+ if(card.type==='character'&&effect===norm('【起動メイン】【ターン1】自分の手札を2枚場外に置くか、自分のフロントLのアクティブの他のキャラを1枚レストにする。そうした場合、このキャラはこのターン中、【2回アタック】（このキャラがこのターン初めてアタックした時、アクティブにする）を得る。【アタック時】このターン中に自分の効果で自分の手札を2枚以上場外に置いている場合、自分の場のキャラを1枚まで選び、このターン中、BP+1000。'))
+  return finish(dsl({mainAbility:{op:'doubleAttackCost',oncePerTurn:true,discard:2},effects:{onAttack:[{op:'buffThenMaybeDraw',bp:1000,optional:true,minOutside:2}]}}));
+ if(card.type==='character'&&effect===IMPACT_A+norm('【登場時】自分の手札を2枚場外に置いてもよい。そうした場合、このキャラをアクティブにする。【アタック時】このターン中に自分の効果で自分の手札を2枚以上場外に置いている場合、自分の場のキャラを1枚まで選び、このターン中、BP+1000し、自分の手札が3枚以下なら、カードを1枚引く。'))
+  return finish(dsl({impactNull:true,effects:{onPlay:[{op:'discardThenActive',count:2,optional:true}],onAttack:[{op:'buffThenMaybeDraw',bp:1000,optional:true,minOutside:2,handAtMost:3,draw:1}]}}));
+ if(card.type==='character'&&effect===norm('【登場時】カードを1枚引き、自分の手札を1枚場外に置く。【起動メイン】【レストにする】 【このカードを退場させる】元々の必要エナジーが7の自分の場のキャラを1枚選び、このターン中、BP+1000と〔【インパクト（1）】か【ダメージ（2）】〕を与える。'))
+  return finish(dsl({effects:{onPlay:[{op:'drawDiscard',count:1}]},mainAbility:{op:'restRetirePrintedGrant',rest:true,retireSelf:true,energy:7,bp:1000,impact:1,damage:2}}));
+ if(card.type==='character'&&effect===STEP+norm('自分の他の手札が6枚以上ある場合、全ての場所でこのカードの必要エナジーを【青×3】減らす。【登場時】このキャラをアクティブにする。このキャラが自分の効果で登場していた場合、このキャラはこのターン中、【インパクト（1）】を得る。【退場時】カードを1枚引く。その後、自分の手札を1枚場外に置いてもよい。そうした場合、このカードを自分の山札の下に置く。'))
+  return finish(dsl({step:true,allZoneHandCountEnergyCut:{minOther:6,amount:3,color:'blue'},effects:{
+   onPlay:[{op:'activeSelf'},{op:'ifLiveThen',when:{kind:'selfEnteredByOwnEffect',turn:'any'},then:[{op:'grantSelfImpactThisTurn',amount:1}]}],
+   onRetire:[{op:'draw',count:1},{op:'mayDiscardSelfBottom'}]}}));
+ if(card.type==='character'&&effect===IMPACT_A+norm('【起動メイン】【ターン1】このキャラが登場したターン中のみ発動できる。必要エナジーが3以下の自分の場のキャラを1枚自分の山札の下に置く。そうした場合、自分の山札の上から4枚見て、キャラカードを2枚まで公開し手札に加える。残りを場外に置く。'))
+  return finish(dsl({impactNull:true,mainAbility:{op:'entryTurnBottomLook',oncePerTurn:true,entryTurnOnly:true,maxEnergy:3,look:4,take:2}}));
+ if(card.type==='event'&&effect===norm('自分の山札の下から1枚を公開し『手札に加える』。公開したカードが消費APが1の青の〈トウカイテイオー〉の場合、『自分の場にレストで登場させ、そのキャラはこのターン中、BP+1000』に代えてもよい。'))
+  return finish(onPlay({op:'bottomRevealEntry',color:'blue',ap:1,name:'トウカイテイオー',bp:1000}));
+ if(card.type==='character'&&effect===norm('このキャラはエナジーLからアタックできる。【登場時】【エナジーLにある場合】自分のエナジーが7以上ある場合、このキャラをアクティブにする。【アタック時】【エナジーLにある場合】必要エナジーが3以下の自分のフロントLのキャラを1枚選び、このキャラと位置を入れ替えてもよい。入れ替えない場合、このキャラをフロントLに移動させる。'))
+  return finish(dsl({energyLineAttack:true,effects:{onPlay:[{op:'activeIfEnergyLine',min:7,line:'energy'}],onAttack:[{op:'swapOrMoveFront',line:'energy',maxEnergy:3}]}}));
+ if(card.type==='character'&&effect===norm('このキャラのBPが6000以上の場合、このキャラは【インパクト（1）】を得る。【起動メイン】【手札を1枚場外に置く】 【ターン1】自分の手札1枚につき、このキャラは『このターン中』、BP+500。このキャラがエナジーLにある場合、『次の自分のターン開始時まで』に代わり、このキャラをフロントLに移動させる。'))
+  return finish(dsl({passiveBonuses:[{impact:1,condition:{kind:'selfCurrentBpAtLeast',turn:'any',minBp:6000}}],mainAbility:{op:'perHandBuffMove',oncePerTurn:true,discard:1,per:500}}));
+ if(card.type==='event'&&effect===norm('自分はこのターン中、「自分のキャラがレイドした時、カードを1枚引き、レイドしたそのキャラはこのターン中、BP+1000。」を得る。自分の場に〈ウオッカ〉がある場合、カードを1枚引く。'))
+  return finish(dsl({effects:{onPlay:[{op:'raidWatch',bp:1000,draw:1},{op:'ifLiveThen',when:{kind:'ownNameExists',turn:'any',zone:'field',excludeSelf:false,name:'ウオッカ'},then:[{op:'draw',count:1}]}]}}));
+ if(card.type==='event'&&effect===norm('このカードは自分の場に〈ダイワスカーレット〉がある場合のみ使用できる。このターン中に自分が直前に手札から使用したカードが〈ウオッカ〉の場合、手札にあるこのカードの消費APを『-1』する。その〈ウオッカ〉がレイドしていた場合、『-2』に代わる。BP5000以下の相手のフロントLのキャラを1枚選び、退場させる。'))
+  return finish(dsl({playRequiresOwnName:'ダイワスカーレット',previousRaidHandApCut:{name:'ウオッカ',amount:1,raidedAmount:2},effects:{onPlay:[{op:'retireOppFrontOneUnderBp',bp:5000,optional:false,must:true}]}}));
+ if(card.type==='character'&&effect===IMPACT_A+norm('【フロントLにある場合】BP3000以下の自分のフロントLのキャラは、相手のキャラの効果で選ばれない。【登場時】自分の山札の上から7枚見て、【レイド】を持つキャラカードを1枚まで公開し手札に加える。残りを望む順で山札の下に置く。手札に加えた場合、自分の手札を1枚場外に置く。'))
+  return finish(dsl({impactNull:true,frontProtectsLowBp:3000,effects:{onPlay:[look(7,'top','bottom',[{max:1,publish:true,type:'character',trigger:'raid'}],'one')]}}));
  return pending();
 }

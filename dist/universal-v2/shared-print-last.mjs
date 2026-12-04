@@ -135,7 +135,8 @@ export function validateSharedPrintLastCard(card){
   throw Error(card.id+' invalid attack-end strip');
  if(!fieldOk(card,'allyBattleWin',value=>value?.name==='阿良々木暦'&&keys(value,['name'])))
   throw Error(card.id+' invalid ally battle win');
- if(!fieldOk(card,'handApWhileName',value=>value?.name==='神原駿河'&&value.amount===1&&keys(value,['name','amount'])))
+ if(!fieldOk(card,'handApWhileName',value=>
+  (value?.name==='神原駿河'||value?.name==='シンボリルドルフ')&&value.amount===1&&keys(value,['name','amount'])))
   throw Error(card.id+' invalid hand AP while named');
  if(!fieldOk(card,'removedPayRetire',value=>value?.color==='red'&&value.min===3&&value.ap===1&&value.bp===4000&&keys(value,['color','min','ap','bp'])))
   throw Error(card.id+' invalid removed AP retirement');

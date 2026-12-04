@@ -10,9 +10,10 @@ import {UPD_STAGING_IDS,createUpdStagingPack} from '../dist/universal-v2/upd-sta
 import {createUpdBattlePack,officialV2Pack} from '../dist/universal-v2/official-entry.mjs';
 import {editorV2Status} from '../dist/v2-editor-compat.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
+import {uiActionLabel,V2_PENDING_LABELS} from '../dist/universal-v2/preview-actions.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  assertUniversalMatch,universalBp,universalImpact,universalImpactNull,
- universalCardEnergy} from '../dist/universal-v2/engine.mjs';
+ universalCardEnergy,universalPrivateChoices} from '../dist/universal-v2/engine.mjs';
 
 const pack=createUpdStagingPack();
 
@@ -856,4 +857,120 @@ test('playing from hand is not an own-effect leave',()=>{
  assert.equal(s.players[0].deck.length,deck);
  assert.equal(universalImpact(pack,s,s.players[0].front.find(c=>c?.uid===card.uid)),1);
  assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+const NEXT=['UPD-1-094','UPD-1-058','UPD-1-059','UPD-1-068','UPD-1-053','UPD-1-112','UPD-1-080','UPD-1-018','UPD-1-019','UPD-1-025','UPD-1-032','UPD-1-033','UPD-1-063','UPD-1-065','UPD-1-096','UPD-1-084','UPD-1-003','UPD-1-077','UPD-1-056','UPD-1-111','UPD-1-022','UPD-1-038','UPD-1-039','UPD-1-043','UPD-1-067','UPD-1-085','UPD-1-035','UPD-1-100','UPD-1-098','UPD-1-010'];
+
+test('the next thirty whole prints enter and raid frames stay out',()=>{
+ for(const id of NEXT)assert.equal(updSharedProgram(updCatalog().byId.get(id)).ready,true);
+ for(const id of UPD_RAID_FRAME_IDS)assert.equal(pack.cards[id],undefined);
+ assert.equal(Object.keys(pack.cards).length,97);
+ assert.equal(pack.cards['UPD-1-080'].frontEnergyWhen.checks[0].kind,'ownFrontOnlyName');
+ assert.equal(pack.cards['UPD-1-098'].previousRaidHandApCut.raidedAmount,2);
+});
+
+test('five or fewer hand cards reduce BP and a missing ally does not start the main',()=>{
+ const counts=deckOf({'UPD-1-058':4,'UPD-1-036':4});
+ let s=reach(counts,80);
+ const card=seat(s,0,'UPD-1-058','front',0);
+ while(s.players[0].hand.length>5)s.players[0].deck.push(s.players[0].hand.pop());
+ while(s.players[0].hand.length<5)s.players[0].hand.push(take(s,0,'UPD-1-036'));
+ assert.equal(s.players[0].hand.length,5);
+ assert.equal(universalBp(pack,s,card),500);
+ s.players[0].hand.push(take(s,0,'UPD-1-036'));
+ assert.equal(universalBp(pack,s,card),2500);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'&&a.uid===card.uid),false);
+ const pile=s.players[0].deck;
+ const ally=pile.splice(pile.findIndex(c=>c.cardId==='UPD-1-036'),1)[0];
+ ally.ready=true;
+ ally.fieldEntryStamp=s.nextFieldEntryStamp++;
+ ally.entryTurn=s.turn;
+ s.players[0].front[1]=ally;
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'&&a.uid===card.uid),true);
+ const before=s.players[0].apCards.filter(c=>c.ready).length;
+ s=act(s,a=>a.type==='activate'&&a.uid===card.uid);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,before-1);
+ assert.equal(s.pending.kind,'effect-buff-own');
+ assert.equal(s.pending.choices.includes(ally.uid),true);
+ assert.equal(s.pending.choices.includes(card.uid),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a look shows every inspected card and only the printed trait can be taken',()=>{
+ const counts=deckOf({'UPD-1-053':4,'UPD-1-036':4,'UPD-1-058':4,'UPD-1-002':4});
+ let s=reach(counts,81);
+ seat(s,0,'UPD-1-036','energy',0);
+ const card=hold(s,0,'UPD-1-053');
+ const trait=take(s,0,'UPD-1-058');
+ const plain=take(s,0,'UPD-1-002');
+ const other=take(s,0,'UPD-1-002');
+ s.players[0].deck.unshift(plain,other,trait);
+ s=act(s,a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
+ assert.equal(s.pending.kind,'effect-uma');
+ const mine=universalPrivateChoices(pack,s,0);
+ assert.deepEqual(mine.inspected.map(c=>c.uid),[plain.uid,other.uid,trait.uid]);
+ const picks=mine.options.filter(o=>o.action.mode==='pick').map(o=>o.action.uid);
+ assert.deepEqual(picks,[trait.uid]);
+ assert.equal(universalPrivateChoices(pack,s,1),null);
+ assert.equal(V2_PENDING_LABELS['effect-uma'].includes('不能選'),true);
+ const skip=mine.options.find(o=>o.action.mode==='skipTake');
+ const takeLabel=uiActionLabel(mine.options.find(o=>o.action.uid===trait.uid).action,{pack,state:s});
+ const skipLabel=uiActionLabel(skip.action,{pack,state:s});
+ assert.equal(takeLabel.includes('加入手牌'),true);
+ assert.equal(skipLabel.includes('不取'),true);
+ assert.equal(takeLabel===skipLabel,false);
+ s=act(s,a=>a.type==='uma'&&a.mode==='pick'&&a.uid===trait.uid);
+ assert.equal(s.pending.mode,'restChoice');
+ s=act(s,a=>a.type==='uma'&&a.mode==='allOutside');
+ assert.equal(s.players[0].hand.some(c=>c.uid===trait.uid),true);
+ assert.equal(s.players[0].outside.some(c=>c.uid===plain.uid),true);
+ assert.equal(s.pending.kind,'effect-uma');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a facedown front card stops the exclusive energy',()=>{
+ const counts=deckOf({'UPD-1-080':4,'UPD-1-002':4});
+ let s=reach(counts,82);
+ const card=seat(s,0,'UPD-1-080','front',0);
+ assert.equal(universalCardEnergy(pack,s,0,card),1);
+ const hidden=seat(s,0,'UPD-1-002','front',1);
+ hidden.faceDown=true;
+ assert.equal(universalCardEnergy(pack,s,0,card),0);
+ hidden.faceDown=false;
+ assert.equal(universalCardEnergy(pack,s,0,card),0);
+ s.players[0].deck.push(hidden);
+ s.players[0].front[1]=null;
+ const energy=seat(s,0,'UPD-1-080','energy',0);
+ assert.equal(universalCardEnergy(pack,s,0,energy),1);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('a named character reduces the event AP and a mandatory retire needs a target',()=>{
+ const blue=deckOf({'UPD-1-065':2,'UPD-1-042':4,'UPD-1-044':4,'UPD-1-002':4});
+ let s=reach(blue,83);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-042','energy',i);
+ for(const ap of s.players[0].apCards)ap.ready=false;
+ s.players[0].apCards[0].ready=true;
+ const event=hold(s,0,'UPD-1-065');
+ onlyHand(s,0,[event]);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===event.uid),false);
+ seat(s,0,'UPD-1-044','front',0);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===event.uid),true);
+ const foe=seat(s,1,'UPD-1-002','front',0);
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.type==='uma'&&a.mode==='bottom'&&a.uid===foe.uid);
+ assert.equal(s.players[1].deck.at(-1).uid,foe.uid);
+ assert.equal(s.players[1].front[0],null);
+ const green=deckOf({'UPD-1-098':2,'UPD-1-088':4,'UPD-1-101':4,'UPD-1-002':4});
+ s=reach(green,84);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-101','energy',i);
+ seat(s,0,'UPD-1-088','front',0);
+ const locked=hold(s,0,'UPD-1-098');
+ onlyHand(s,0,[locked]);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===locked.uid),false);
+ const small=seat(s,1,'UPD-1-002','front',0);
+ assert.ok(universalBp(pack,s,small)<=5000);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='event'&&a.uid===locked.uid),true);
+ s.pending={kind:'effect-uma',player:0,sourceUid:'0-forged',op:'lookFiltered'};
+ assert.throws(()=>assertUniversalMatch(pack,s),/Forged Uma choice/);
 });

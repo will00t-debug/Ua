@@ -272,6 +272,16 @@ function effectWords(ability,action){
  const bp=Number.isInteger(ability?.bp)?ability.bp:null;
  const energy=ability?.extraEnergy;
  const named=name=>name?`〈${nameZh(name)}〉`:'';
+ if(op==='restBuffIfHandAtLeast')return `手牌 ${ability?.minHand||6} 張以上時，休息自身並選擇其他 1 張角色，本回合 BP＋${bp??1000}`;
+ if(op==='frontPairBuff')return `僅限前線，選擇最多 1 張其他角色，該角色與此角色本回合 BP＋${bp??3000}`;
+ if(op==='restDiscardActiveBuff')return '休息自身並把 2 張手牌放到場外，然後可以活動其他角色並 BP＋1000';
+ if(op==='moveSelfIfActive')return '僅限此角色為活動，把 1 張手牌放到場外，將此角色移到另一條線';
+ if(op==='doubleAttackCost')return '把 2 張手牌放到場外，或休息 1 張其他活動前線角色，此角色本回合獲得二回攻擊';
+ if(op==='energyManyToFront')return '僅限能源線，休息自身並把 1 張手牌放到場外，將其他能源線角色移到前線';
+ if(op==='perHandBuffMove')return '把 1 張手牌放到場外，依剩餘手牌每張 BP＋500；在能源線時改為持續到下次自己回合開始並移到前線';
+ if(op==='entryTurnBottomLook')return '僅限登場的回合，將 1 張能源需求 3 以下的角色放到牌庫底，然後看牌庫頂';
+ if(op==='restRetirePrintedGrant')return '休息並使自己退場，選擇原本能源需求 7 的角色，本回合 BP＋1000，並選擇衝擊或傷害';
+ if(op==='restDiscardShift')return '休息自身並把 1 張手牌放到場外，選擇 1 張己方角色移到另一條線';
  if(op==='onceBuffSelfWhen'||mode==='onceBuffSelf')
   return `本回合 BP＋${bp??500}`;
  if(op==='lifeToHandOnce'||mode==='lifeToHand')

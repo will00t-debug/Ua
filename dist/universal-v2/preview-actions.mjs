@@ -31,6 +31,7 @@ export const V2_PENDING_LABELS=Object.freeze({
  block:'選擇是否阻擋',
  'effect-vol2':'完成這個效果的選擇',
  'effect-vol2-look':'查看牌庫頂。不符合條件的卡會留在畫面上，但不能選。',
+ 'effect-uma':'查看或選擇。不符合條件的卡會留在畫面上，但不能選。',
  'effect-return-active':'可讓其他活動角色回手',
  'effect-hand-active':'從手牌以活動狀態登場',
  'effect-front-open-hand':'前線有空位時可支付手牌',
@@ -1137,6 +1138,42 @@ function sharedPrintChoiceLabel(action,{pack,state}={}){
  }
  return '';
 }
+function umaChoiceLabel(action,{state}={}){
+ const pending=state?.pending;
+ const named=()=>action.uid?'指定的卡':'指定卡片';
+ const line=action.line==='energy'?'能源線':'前線';
+ if(action.mode==='skipTake')return '不取這張卡';
+ if(action.mode==='skip'||action.mode==='skipActive'||action.mode==='skipBuff')return '不使用這個效果';
+ if(action.mode==='pick')return '將這張符合條件的卡加入手牌';
+ if(action.mode==='allOutside')return '其餘的卡全部放到場外';
+ if(action.mode==='orderBottom')return '將其餘的卡依序放到牌庫下面';
+ if(action.mode==='toBottom')return '下一個放到牌庫下面：'+named();
+ if(action.mode==='discard')
+  return pending?.mode==='placeBottom'?'將這張手牌放到牌庫下面：'+named():'將這張手牌放到場外：'+named();
+ if(action.mode==='bottomHand')return '將這張手牌放到牌庫下面：'+named();
+ if(action.mode==='pay')return pending?.mode==='payActive'?'支付 1 點 AP，活動自身並抽牌':'支付 1 點 AP 並抽牌';
+ if(action.mode==='bottom')return '將這張卡放到牌庫下面：'+named();
+ if(action.mode==='grant')return '本回合給予這張卡阻擋上限：'+named();
+ if(action.mode==='moveFront')return '將此角色移到前線';
+ if(action.mode==='swap')return '與此角色交換位置：'+named();
+ if(action.mode==='toHand')return '將公開的牌加入手牌';
+ if(action.mode==='restEnter')return '以休息狀態登場';
+ if(action.mode==='slot'||action.mode==='frontSlot'){
+  const occupied=typeof action.replaceUid==='string';
+  return (occupied?'移走原位置的卡，':'')+'放到'+line+' '+(action.slot+1);
+ }
+ if(action.mode==='buff')return '本回合使這張卡 BP 提高：'+named();
+ if(action.mode==='move')return '將這張能源線角色移到前線：'+named();
+ if(action.mode==='selfOnly')return '只提高此角色的 BP';
+ if(action.mode==='pair')return '同時提高這張角色的 BP：'+named();
+ if(action.mode==='active')return '活動這張角色：'+named();
+ if(action.mode==='discardTwo')return '把 2 張手牌放到場外';
+ if(action.mode==='restOther')return '休息這張其他前線角色：'+named();
+ if(action.mode==='impact')return '給予這張角色本回合衝擊：'+named();
+ if(action.mode==='damage')return '給予這張角色本回合傷害：'+named();
+ if(action.mode==='recover')return '將這張場外卡加入手牌：'+named();
+ return '選擇這個賽馬娘效果';
+}
 export function uiActionLabel(action,{pack,state}={}){
  if(action?.type==='activate'){
   const described=describeActivation(action,{pack,state});
@@ -1856,6 +1893,7 @@ export function uiActionLabel(action,{pack,state}={}){
   case 'chooseRaidTopInstead':return action.mode==='strip'?'改將突襲最上層放到場外':'仍照原本方式退場';
   case 'choosePayHandKit':return '支付起動成本：將 '+name()+' 放到場外';
   case 'chooseRetireReplay':return '退場 '+name()+'，再發動這張卡的登場效果';
+  case 'uma':return umaChoiceLabel(action,{pack,state});
   case 'kmr':case 'kmr2':case 'iys':case 'kjn':case 'aot':case 'aot2':case 'csm':
    return closedTitleChoiceLabel(action,{pack,state});
   default:return sharedPrintChoiceLabel(action,{pack,state})||unlabeledChoiceLabel(action,{pack,state})||'完成這個選擇';

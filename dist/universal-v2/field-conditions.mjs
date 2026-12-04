@@ -366,6 +366,16 @@ export function matchesV2LiveCondition(s,owner,sourceUid,condition,printed,energ
   return s.players[owner].hand.length>=condition.min;
  if(condition.kind==='ownHandCountAtMost')
   return s.players[owner].hand.length<=condition.max;
+ if(condition.kind==='ownFrontOnlyName'){
+  // フロントに〈名前〉以外のカードがない. A facedown card has no printed
+  // name, so it fails the check. Empty slots are not cards.
+  for(const c of s.players[owner].front){
+   if(!c)continue;
+   if(!printedFieldCard(c))return false;
+   if(!cardHasName(printed(c),condition.name,originalEffectsDisabled(s,c)))return false;
+  }
+  return true;
+ }
  if(condition.kind==='oppFrontCountAtLeast'||condition.kind==='ownFrontCountAtLeast'){
   // フロントLのキャラ. Energy-line cards, fields, empty slots and face-down
   // cards are not front characters. The other player's front is a different count.
