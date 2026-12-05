@@ -26998,7 +26998,8 @@ function updMainLive(pack,s,c){
  return c&&c.faceDown!==true&&!originalEffectsDisabled(s,c)&&raidBoxTextLive(pack,c,'main');
 }
 function offerUpdMains(pack,s,p,pl,out){
- if(s.phase!=='main'||!pl.apCards.some(c=>c.ready))return;
+ // These UPD programs print REST / hand costs or only conditions, never AP.
+ if(s.phase!=='main')return;
  for(const c of field(pl)){
   if(!updMainLive(pack,s,c))continue;
   const ability=card(pack,c).mainAbility;
@@ -27022,13 +27023,11 @@ function offerUpdMains(pack,s,p,pl,out){
 function activateUpdMain(pack,s,action,p,pl){
  const selected=field(pl).find(c=>c.uid===action.uid);
  const ability=selected&&card(pack,selected).mainAbility;
- if(!selected||!ability||!updMainLive(pack,s,selected)||!pl.apCards.some(c=>c.ready))return false;
+ if(s.phase!=='main'||!selected||!ability||!updMainLive(pack,s,selected))return false;
  const used=s.mainAbilityUsedUids.includes(selected.uid);
  if(ability.op==='moveSelfFromEnergyOnce'&&action.mode==='energyFrontOnce'){
   if(used||!pl.energy.some(c=>c?.uid===selected.uid))
    throw Error('Energy-line move is not legal');
-  spendAp(pl,1);
-  noteEffectApPaid(pack,s,p,selected.uid);
   s.mainAbilityUsedUids.push(selected.uid);
   s.pending={kind:'effect-line-move',player:p,sourceUid:selected.uid,
    choices:[selected.uid],optional:false,excludeName:null,includeSelf:true,
@@ -27038,8 +27037,6 @@ function activateUpdMain(pack,s,action,p,pl){
  if(ability.op==='restBuffIfHand'&&action.mode==='restBuffHand'){
   if(used||!selected.ready||pl.hand.length>ability.maxHand)
    throw Error('Hand-gated rest is not legal');
-  spendAp(pl,1);
-  noteEffectApPaid(pack,s,p,selected.uid);
   noteOwnEffectRest(s,p,selected);
   selected.ready=false;
   s.mainAbilityUsedUids.push(selected.uid);
@@ -27053,8 +27050,6 @@ function activateUpdMain(pack,s,action,p,pl){
   const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character').map(c=>c.uid);
   if(used||calcEnergy(pack,s,p)<ability.minEnergy||!choices.length)
    throw Error('Energy-gated buff is not legal');
-  spendAp(pl,1);
-  noteEffectApPaid(pack,s,p,selected.uid);
   s.mainAbilityUsedUids.push(selected.uid);
   s.pending={kind:'effect-buff-own',player:p,sourceUid:selected.uid,choices,
    filter:{field:'type',value:'character'},bp:ability.bp,optional:false,excludeSelf:false};
@@ -27064,8 +27059,6 @@ function activateUpdMain(pack,s,action,p,pl){
   const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character'&&
    card(pack,c).energy<=ability.maxEnergy).map(c=>c.uid);
   if(!selected.ready||!choices.length)throw Error('Bottom energy main is not legal');
-  spendAp(pl,1);
-  noteEffectApPaid(pack,s,p,selected.uid);
   noteOwnEffectRest(s,p,selected);
   selected.ready=false;
   s.pending={kind:'effect-bottom-color',player:p,sourceUid:selected.uid,choices,
@@ -27077,8 +27070,6 @@ function activateUpdMain(pack,s,action,p,pl){
   const choices=field(pl).filter(c=>c.faceDown!==true&&card(pack,c).type==='character').map(c=>c.uid);
   if(!selected.ready||!pl.hand.length||!choices.length)
    throw Error('Field hand buff is not legal');
-  spendAp(pl,1);
-  noteEffectApPaid(pack,s,p,selected.uid);
   noteOwnEffectRest(s,p,selected);
   selected.ready=false;
   s.pending={kind:'effect-discard',player:p,sourceUid:selected.uid,
