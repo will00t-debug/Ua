@@ -89,7 +89,22 @@ def test_journal_labels_gaps_and_appends():
     assert rows[0]["cumulative_s"] == "unrecorded"
     assert rows[1]["completed_update_steps"] == 25088
     assert rows[1]["valid_rollout_steps"] == 512
+    assert rows[1]["incremental"]["valid_samples"] == "unrecorded"
+    assert rows[1]["cumulative"]["model_steps"] == "unrecorded"
     assert rows[2]["discarded"] is True and rows[2]["valid_rollout_steps"] == 0
+    explicit = update_record(
+        learner_steps=512, interaction_steps=512, rollout_steps=512,
+        seeds=[782000], program="abc", elapsed_s=2.0, cumulative_s=2.0,
+        segment_id=2, valid_samples_delta=512, model_steps_delta=512,
+        discarded_steps_delta=0, interaction_delta=512, elapsed_delta=2.0,
+        valid_samples_total=512, model_steps_total=512, discarded_steps_total=0,
+        interaction_total=512,
+    )
+    assert explicit["incremental"]["valid_samples"] == 512
+    assert explicit["incremental"]["model_steps"] == 512
+    assert explicit["cumulative"]["discarded_steps"] == 0
+    assert explicit["cumulative"]["elapsed_s"] == 2.0
+    assert explicit["incremental"]["elapsed_s"] == 2.0
     path.unlink()
 
 
