@@ -14,10 +14,10 @@ NAMED_OPPONENTS = (
     "ppo-b",
 )
 
-# Design only. A later round can sample this mix when it asks the env for an
-# opponent name. This module does not roll it out.
+# Design only. This round does not sample it.
+# Latest frozen self 60%, historical snapshot 30%, rule bot 10%.
 WARMUP_POOL = {
-    "rule": 0.60,
+    "latest-frozen-snapshot": 0.60,
     "historical": 0.30,
-    "latest-frozen-snapshot": 0.10,
+    "rule": 0.10,
 }
