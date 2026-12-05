@@ -5,7 +5,8 @@ import {WHITE_SWORD_IDS} from '../../dist/universal-v2/white-sword-ai/constants.
 import {universalBp,universalPrivateChoices,universalPublicView} from '../../dist/universal-v2/engine.mjs';
 import {
  ACTION_DIM,AP_CAP,COLORS,ContractError,HAND,HISTORY_CAP,HISTORY_MODES,HISTORY_TYPES,
- LAYER_CAP,LIFE_SLOTS,OPEN_TRIGGER_CAP,ORDER_CAP,OUTSIDE,PENDING_KINDS,PHASES,REMOVED,
+ LAYER_CAP,LIFE_SLOTS,OPEN_TRIGGER_CAP,ORDER_CAP,OUTSIDE,OUTSIDE_FULL,PENDING_KINDS,PHASES,REMOVED,
+ actionLayout,
  RESTRICTIONS,TRIGGERS,TYPES,WINDOW,encodeAction,legalActionMap
 } from './encode.mjs';
 
@@ -95,16 +96,19 @@ function offsets(){
 }
 const OFFSETS=offsets();
 
-export function schema(){
+export function schema(version=2){
+ if(version!==2&&version!==3)throw new ContractError('schema-version',String(version));
+ const layout=actionLayout(version);
  return {
-  version:2,
+  version,
+  outsideCap:version===3?OUTSIDE_FULL:OUTSIDE,
   maxEntities:MAX_ENTITIES,
   maxCandidates:MAX_CANDIDATES,
   selectCap:SELECT_CAP,
   entityDim:ENTITY_DIM,
   candidateDim:CANDIDATE_DIM,
   pointerDim:POINTER_DIM,
-  actionDim:ACTION_DIM,
+  actionDim:layout.n,
   flatObsDim:null,
   ...OFFSETS,
   pointerSource:0,pointerBase:1,pointerTarget:2,pointerDest:3,pointerReplaced:4,
@@ -117,6 +121,8 @@ export function schema(){
    'board slot, life index, and stack index stay on those entities',
    'select pointers are an unordered set; group pointers keep window and effect order',
    'a candidate past maxCandidates or a selection past selectCap throws',
+   'an outside card past outsideCap throws; cards and candidates are not dropped or merged',
+   'version 3 appends outside slots 24..49 and keeps version 2 indices for the earlier slots',
    'omitted raid line is recorded as lineOmitted and uses the front cell the stable index executes'
   ]
  };
@@ -228,9 +234,11 @@ function entryCardId(view,actor,entry){
  return null;
 }
 
-export function packObservation(entityRows,candidateRows){
+export function packObservation(entityRows,candidateRows,version=2){
+ if(version!==2&&version!==3)throw new ContractError('schema-version',String(version));
  if(entityRows.length>MAX_ENTITIES)throw new ContractError('entity-cap',String(entityRows.length));
  if(candidateRows.length>MAX_CANDIDATES)throw new ContractError('candidate-cap',String(candidateRows.length));
+ const actionDim=actionLayout(version).n;
  const out=new Float32Array(OFFSETS.obsDim);
  out[OFFSETS.entityCount]=entityRows.length;
  out[OFFSETS.candidateCount]=candidateRows.length;
@@ -242,7 +250,7 @@ export function packObservation(entityRows,candidateRows){
  candidateRows.forEach((row,index)=>{
   if(row.features.length!==CANDIDATE_DIM)throw new ContractError('candidate-width',String(row.features.length));
   if(row.pointers.length!==POINTER_DIM)throw new ContractError('pointer-width',String(row.pointers.length));
-  if(!Number.isInteger(row.actionIndex)||row.actionIndex<0||row.actionIndex>=ACTION_DIM)
+  if(!Number.isInteger(row.actionIndex)||row.actionIndex<0||row.actionIndex>=actionDim)
    throw new ContractError('scatter-index',String(row.actionIndex));
   if(seen.has(row.actionIndex))throw new ContractError('scatter-collision',String(row.actionIndex));
   seen.add(row.actionIndex);
@@ -273,7 +281,15 @@ function selectionPayload(action){
  return kinds[0]||'';
 }
 
-export function encodePosition(pack,state,actor,history,first,mapped=null){
+export function encodePosition(pack,state,actor,history,first,mapped=null,version=2){
+ if(version!==2&&version!==3)throw new ContractError('schema-version',String(version));
+ const outsideCap=version===3?OUTSIDE_FULL:OUTSIDE;
+ for(const player of state.players||[]){
+  if((player.outside||[]).length>outsideCap)
+   throw new ContractError('outside-cap',String(player.outside.length));
+  if((player.removed||[]).length>REMOVED)
+   throw new ContractError('removed-cap',String(player.removed.length));
+ }
  if(actor!==0&&actor!==1)throw new ContractError('bad-seat');
  if(first!==0&&first!==1)throw new ContractError('bad-first');
  if((history||[]).length>HISTORY_CAP)throw new ContractError('history-cap',String(history.length));
@@ -433,8 +449,8 @@ export function encodePosition(pack,state,actor,history,first,mapped=null){
   }
  }
  for(const [owner,zone,role,cap,code] of [
-  [actor,me.outside,'outside',OUTSIDE,'outside-cap'],
-  [1-actor,opp.outside,'outside',OUTSIDE,'outside-cap'],
+  [actor,me.outside,'outside',outsideCap,'outside-cap'],
+  [1-actor,opp.outside,'outside',outsideCap,'outside-cap'],
   [actor,me.removed,'removed',REMOVED,'removed-cap'],
   [1-actor,opp.removed,'removed',REMOVED,'removed-cap']
  ]){
@@ -539,7 +555,7 @@ export function encodePosition(pack,state,actor,history,first,mapped=null){
   },trigger.uid||null);
  }
 
- const legal=mapped||(state.status==='playing'?legalActionMap(pack,state):{byIndex:new Map()});
+ const legal=mapped||(state.status==='playing'?legalActionMap(pack,state,version):{byIndex:new Map()});
  const candidates=[];
  const pointersOf=action=>candidatePointers(action);
  function pointer(uid,code){
@@ -668,11 +684,11 @@ export function encodePosition(pack,state,actor,history,first,mapped=null){
  }
  for(const [actionIndex,action] of legal.byIndex){
   const built=pointersOf(action);
-  const stable=encodeAction(state,action);
+  const stable=encodeAction(state,action,version);
   if(stable!==actionIndex)throw new ContractError('action-index',String(actionIndex));
   candidates.push({actionIndex,features:built.features,pointers:built.pointers,action});
  }
- const observation=packObservation(rows,candidates);
+ const observation=packObservation(rows,candidates,version);
  return {observation,rows,records,candidates,refs:{uidToEntity,cells,lifeSlots,windowEntities}};
 }
 
