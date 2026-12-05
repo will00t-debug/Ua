@@ -90,7 +90,7 @@ test('mobile board shares one prevalidated legal set per render and freezes sele
  assert.match(script,/difficulty:app.aiDifficulty/);
  assert.match(script,/publicPreviewActionLabel\(app.packs,previous,app.state,choice,1\)/);
  assert.match(script,/window.confirm\('除錯重播檔包含/);
- assert.match(script,/app.undo.replay/);
+ assert.match(script,/app.replay=undo.replay/);
 });
 
 

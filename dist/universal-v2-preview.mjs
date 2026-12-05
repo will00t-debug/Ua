@@ -67,7 +67,7 @@ import {mountFieldActivationButtons,openFieldActivationPicker} from './universal
 import {publicPreviewActionLabel,makeUniversalPreviewReplay,appendUniversalReplay,
  collectPublicCardResults,publicPreviewTranscript} from './universal-v2/preview-replay.mjs';
 import {coachHeader,newCoachMatchId} from './universal-v2/coach-record.mjs';
-import {createCoachBattle} from './universal-v2/coach-battle.mjs';
+import {createCoachBattle} from './universal-v2/coach-battle.mjs?v=20261205undo1';
 import {coachLiveNote,mountCoachReview} from './universal-v2/coach-review.mjs?v=20261104facedown1';
 import {DESKTOP_BATTLE_QUERY,isDesktopBattlefield,mountDesktopBattlefield}
  from './universal-v2/desktop-battle-ui.mjs?v=20261105ref1';
@@ -161,9 +161,10 @@ if(!IS_BATTLE_PAGE)$('v2-coverage').textContent=
  V2_ABILITY_TEMPLATE_IDS.length+' 種能力模板 · 已移植 '+
  v2Entries.reduce((sum,item)=>sum+item.totalV2Cards,0)+' 張真卡 Pilot';
 let editorRecordId=null,fieldHold=0;
+const MAX_SOLO_UNDO_STEPS=20;
 const app={state:null,packs:null,launch:null,selectedUid:null,recordDeckId:null,recordNoted:false,
  selectedSide:null,history:[],publicMoves:[],dismissedPublicMoveIds:new Set(),busy:false,aiTimer:null,error:'',
- undo:null,replay:null,targetChoices:null,raidBaseUid:null,entryMode:null,inspectionPaused:false,dismissedTriggerKeys:new Set(),aiDifficulty:'normal',sequence:0,allActions:false, maxAuto:4500,autoMoves:0,aiPhaseKey:null,aiPhaseCount:0,aiFallbacks:0,aiCompletedSteps:0,lastAiProgress:'未啟動'};
+ undoStack:[],replay:null,targetChoices:null,raidBaseUid:null,entryMode:null,inspectionPaused:false,dismissedTriggerKeys:new Set(),aiDifficulty:'normal',sequence:0,allActions:false, maxAuto:4500,autoMoves:0,aiPhaseKey:null,aiPhaseCount:0,aiFallbacks:0,aiCompletedSteps:0,lastAiProgress:'未啟動'};
 // Default faster playback; persisted per browser. Search depth is unchanged.
 let fastAiPlayback=true;
 try{fastAiPlayback=localStorage.getItem(AI_PLAYBACK_FAST_KEY)!=='0';}catch{}
@@ -175,6 +176,13 @@ function toggleAiPlaybackSpeed(){
 const phases=V2_PHASE_LABELS;
 const CLIENT_RELEASE='AI 修復 R2 · 2026-10-24';
 const btn=(label,fn,cls='')=>el('button',{type:'button',class:cls,text:label,onClick:fn});
+function undoButton(cls,label='復原一步'){
+ const count=app.undoStack.length;
+ const button=btn(label+'（'+count+'/'+MAX_SOLO_UNDO_STEPS+'）',undoMove,cls);
+ button.disabled=!count||app.busy;
+ button.title='可復原 '+count+' 步（最多 '+MAX_SOLO_UNDO_STEPS+' 步自己的操作）';
+ return button;
+}
 const fmtTitle=(id)=>V2_TITLE_LABELS[id]||id;
 const cardDef=(side,id)=>app.packs?.[side]?.cards[id]||null;
 function imgUrl(side,id){
@@ -375,7 +383,7 @@ function choices(legal){
  const tools=el('div',{class:'panel'});
  tools.append(el('h3',{text:'對局工具'}),el('div',{class:'inline-actions'},
   btn('重新開始',()=>startGame(), 'quiet'),
-  btn('復原操作',()=>undoMove(),'quiet'),
+  undoButton('quiet','復原操作'),
   btn('下載對局記錄',downloadHistory,'quiet'),
   btn('下載除錯重播 JSON',downloadReplay,'quiet')));
  if(app.busy)tools.append(el('p',{id:'loading',text:'電腦正在結算與思考…'}));
@@ -1210,7 +1218,7 @@ function restoreBattleProgress(){
   app.aiCompletedSteps=Number.isInteger(data.aiCompletedSteps)?data.aiCompletedSteps:0;
   app.lastAiProgress=typeof data.lastAiProgress==='string'?data.lastAiProgress.slice(0,100):'已恢復對局';
   app.pendingCoach=data.coach&&typeof data.coach==='object'?data.coach:null;
-  app.error='';app.undo=null;app.selectedUid=null;app.entryMode=null;app.raidBaseUid=null;
+  app.error='';app.undoStack=[];app.selectedUid=null;app.entryMode=null;app.raidBaseUid=null;
   app.lifeRaidKey=null;app.lifeRaidActivated=false;app.lifeRaidBoard=false;
   return true;
  }catch{return false;}
@@ -1656,7 +1664,7 @@ function render(){
   mobileMenu,
   el('div',{class:'matchControls'},
    btn('重開對局',()=>startGame(),'btn small'),
-   btn('復原一步',()=>undoMove(),'btn small'),
+   undoButton('btn small'),
    btn('下載紀錄',downloadHistory,'btn small'),
    btn('AI 出牌：'+(fastAiPlayback?'快速':'標準'),toggleAiPlaybackSpeed,'btn small'),
    btn('除錯重播',downloadReplay,'btn small'),
@@ -1803,8 +1811,6 @@ function applyAction(a){
    if(!window.confirm('確認擠位？\n將取代 '+name+' 所在的'+
     (replacementLine==='front'?'前線':'能源線')+'格子，原角色將依卡片規則移至移除區或指定區域；底牌依規則處理。\n取消將保留目前選擇。'))return;
   }
-  app.undo={state:app.state,history:app.history.slice(),replay:app.replay,
-   publicMoves:app.publicMoves.slice()};
   const previous=app.state;
   const replayIndex=app.replay.actions.length;
   // Setup has no public card result: the player only announces KEEP/REDRAW.
@@ -1828,10 +1834,23 @@ function applyAction(a){
     console.warn('V2 action summary fallback',error);
    }
   }
+  // Only accepted human actions consume an undo slot. The reducer and replay
+  // are immutable transitions; history and public popup arrays are copied.
+  const undoPoint={state:previous,history:app.history.slice(),replay:app.replay,
+   publicMoves:app.publicMoves.slice(),aiCompletedSteps:app.aiCompletedSteps,
+   aiFallbacks:app.aiFallbacks,lastAiProgress:app.lastAiProgress,
+   coachLastAi:app.coachBattle?.session?.lastAi||null,coachStepKey:null};
+  const priorCoachStep=app.coachBattle?.session?.previous;
+  app.undoStack.push(undoPoint);
+  if(app.undoStack.length>MAX_SOLO_UNDO_STEPS)app.undoStack.shift();
   app.state=nextState;
   app.replay=nextReplay;
   // Recording problems must not strand an already-committed mulligan.
-  try{rememberHuman(a,previous,replayIndex,legal);}
+  try{
+   rememberHuman(a,previous,replayIndex,legal);
+   const recorded=app.coachBattle?.session?.previous;
+   if(recorded&&recorded!==priorCoachStep)undoPoint.coachStepKey=recorded.clientKey;
+  }
   catch(e){app.history.unshift('紀錄未保存：'+(e?.message||String(e)));}
   try{notePublicMove(app.packs,previous,nextState,a,0);}
   catch(e){app.history.unshift('公開動作紀錄未保存：'+(e?.message||String(e)));}
@@ -1848,11 +1867,19 @@ function applyAction(a){
  }
 }
 function undoMove(){
- if(!app.undo||app.busy)return;
- app.state=app.undo.state;app.history=app.undo.history;app.replay=app.undo.replay;
- app.publicMoves=app.undo.publicMoves||[];
- app.coachBattle?.retractLast?.();
- app.undo=null;app.error='';app.selectedUid=null;app.entryMode=null;app.inspectionPaused=false;
+ if(!app.undoStack.length||app.busy)return;
+ const undo=app.undoStack.pop();
+ resetAi();
+ app.state=undo.state;app.history=undo.history;app.replay=undo.replay;
+ app.publicMoves=undo.publicMoves;
+ app.aiCompletedSteps=undo.aiCompletedSteps;app.aiFallbacks=undo.aiFallbacks;
+ app.lastAiProgress=undo.lastAiProgress;
+ // Retract only the queued decision actually made by this action. Previously
+ // uploaded coaching records cannot be deleted by a local gameplay undo.
+ if(undo.coachStepKey)app.coachBattle?.retractLast?.(undo.coachStepKey);
+ app.coachBattle?.rewindAi?.(undo.coachLastAi,undo.replay.actions.length);
+ app.error='';app.selectedUid=null;app.raidBaseUid=null;app.entryMode=null;
+ app.targetChoices=null;app.inspectionPaused=false;app.allActions=false;
  app.lifeRaidKey=null;app.lifeRaidActivated=false;app.lifeRaidBoard=false;
  app.dismissedTriggerKeys.clear();
  saveBattleProgress();render();
@@ -2536,7 +2563,7 @@ async function startGame(){
   app.recordNoted=false;
   app.state=newUniversalMatch(app.packs,{decks:[mine.counts,foe.counts],seed,first,openingMulligan:true,attackerChoosesLife:true});
   assertUniversalMatch(app.packs,app.state);
-  app.error='';app.selectedUid=null;app.entryMode=null;app.targetChoices=null;app.inspectionPaused=false;app.undo=null;
+  app.error='';app.selectedUid=null;app.entryMode=null;app.targetChoices=null;app.inspectionPaused=false;app.undoStack=[];
   app.lifeRaidKey=null;app.lifeRaidActivated=false;app.lifeRaidBoard=false;
   app.publicMoves=[];
   app.dismissedPublicMoveIds.clear();

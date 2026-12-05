@@ -11,7 +11,7 @@ function confirmStep(action,{front=[null,null],energy=[null,null],confirm=()=>tr
  const entry=source.indexOf('function applyAction(a){');
  assert.ok(entry>=0);
  const start=source.indexOf('  const replacementLine=',entry);
- const end=source.indexOf('  app.undo=',start);
+ const end=source.indexOf('  const previous=app.state;',start);
  assert.ok(start>entry&&end>start,'capture pre-submit source block');
  const snippet=source.slice(start,end);
  const invoke=new Function('a','app','cardDef','window',snippet+"\nreturn 'proceed';");

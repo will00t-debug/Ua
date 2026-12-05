@@ -124,15 +124,24 @@ export function createCoachBattle({storage,fetchImpl=globalThis.fetch,onChange,s
    session.aiStep+=1;
    emit();
   },
-  retractLast(){
+  retractLast(expectedClientKey){
    if(!session||session.humanStep<1)return false;
    const step=session.humanStep-1;
    const key=session.header.matchId+':'+step+':human';
+   if(expectedClientKey!==undefined&&key!==expectedClientKey)return false;
    if(!queue.drop(key))return false;
    session.humanStep=step;
    session.previous=session.undoStack.pop()||null;
    emit();
    return true;
+  },
+  rewindAi(lastAi,replayIndex){
+   if(!session)return;
+   // Keep AI upload IDs monotonic. The local review must not use marks or
+   // last moves from a discarded replay branch.
+   session.lastAi=lastAi;
+   session.marks=session.marks.filter(mark=>mark.replayIndex<replayIndex);
+   emit();
   },
   async markLast(packs,replay){
    if(!session?.lastAi)throw Error('電腦還沒有走出可以標記的一步。');
