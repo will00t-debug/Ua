@@ -488,6 +488,8 @@ export class GymSession{
    endReason:this.endReason,fault:this.fault,error:this.error,steps:this.steps,
    engineSteps,engineTotal:this.steps,legalCount:mapped?mapped.byIndex.size:0,
    active:this.state?.active??null,
+   phase:this.state?.phase||'',
+   pendingKind:this.state?.pending?.kind||'',
    opportunity:this.learnerOpportunity,
    learnerChoice:this.learnerChoice||'',
    learnerLine:this.learnerLine||'',
@@ -518,6 +520,40 @@ function linePublic(zone){
   rows.push({slot,id:card.cardId,gen:printed?.gen||0,ready:card.ready===true});
  }
  return rows;
+}
+function printedId(player,uid){
+ if(!uid)return '';
+ for(const zone of [player.hand,player.front,player.energy,player.outside]){
+  const card=(zone||[]).find(item=>item?.uid===uid);
+  if(!card?.cardId||card.faceDown)continue;
+  return card.cardId;
+ }
+ return '';
+}
+function describeAction(state,action){
+ const actor=state.pending?.player??state.active;
+ const player=state.players[actor];
+ const other=state.players[actor===0?1:0];
+ const hand=(player.hand||[]).findIndex(card=>card?.uid&&card.uid===action?.uid);
+ return {
+  type:action?.type||'',
+  mode:typeof action?.mode==='string'?action.mode:'',
+  line:action?.line==='energy'||action?.line==='front'?action.line:'',
+  slot:Number.isInteger(action?.slot)?action.slot:null,
+  cardId:printedId(player,action?.uid),
+  handSlot:hand<0?null:hand,
+  baseId:printedId(player,action?.baseUid),
+  targetId:printedId(other,action?.targetUid)
+ };
+}
+function samePublicResult(state,actor,left,right){
+ if(canonicalAction(left)===canonicalAction(right))return true;
+ try{
+  const a=dispatchUniversalAction(PACK,structuredClone(state),left,{actor});
+  const b=dispatchUniversalAction(PACK,structuredClone(state),right,{actor});
+  if(!a||!b)return false;
+  return digest(positionSlice(a))===digest(positionSlice(b));
+ }catch{return false;}
 }
 function actedCard(player,action){
  if(!action?.uid)return {id:'',gen:0};
@@ -637,6 +673,37 @@ function handle(session,request){
    session.fail(error);
    return {ok:false,fault:true,endReason:session.endReason||'engine_error',error:session.error};
   }
+ }
+ else if(cmd==='reference'){
+  if(session.actor()!==session.seat){
+   session.endReason='illegal';
+   session.fault=true;
+   session.error='not-learner-turn';
+   return {ok:false,fault:true,endReason:'illegal',error:'not-learner-turn'};
+  }
+  const before=digest(positionSlice(session.state));
+  const mapped=session.mapLegal();
+  const teacherIndex=mapped?session.choose('official-v2',mapped):null;
+  const after=digest(positionSlice(session.state));
+  if(before!==after){
+   session.fail(new ContractError('reference-mutated'));
+  }
+  if(session.fault||teacherIndex==null||!mapped?.byIndex.has(request.index)||!mapped.byIndex.has(teacherIndex)){
+   return {ok:false,fault:true,endReason:session.endReason||'illegal',error:session.error||'no-reference'};
+  }
+  const student=mapped.byIndex.get(request.index);
+  const teacher=mapped.byIndex.get(teacherIndex);
+  const equivalent=samePublicResult(session.state,mapped.actor,student,teacher);
+  if(digest(positionSlice(session.state))!==before){
+   session.fail(new ContractError('reference-mutated'));
+   return {ok:false,fault:true,endReason:'engine_error',error:'reference-mutated'};
+  }
+  return {
+   ok:true,fault:false,endReason:null,
+   teacherIndex,equivalent,legalCount:mapped.byIndex.size,
+   student:describeAction(session.state,student),
+   teacher:describeAction(session.state,teacher)
+  };
  }
  else if(cmd==='advise'){
   if(!POLICIES.has(request.policy))return {ok:false,fault:true,endReason:'engine_error',error:'unknown-policy'};
