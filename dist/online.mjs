@@ -1025,8 +1025,10 @@ function onlineInspectionGallery(room){
   ...card,
   actions:(card.actions||[]).filter(action=>Number.isInteger(action.index)&&legalIndices.has(action.index))
  }));
- const title=inspection.kind?.includes('search')?'檢索：查看符合條件的卡':
-  '查看牌頂／私人檢視';
+ const ordering=inspection.kind==='effect-uma'&&inspection.stage==='order';
+ const title=ordering?'將剩餘卡依序放回牌庫底':
+  inspection.direction==='bottom'?'查看牌庫底／私人檢視':
+  inspection.kind?.includes('search')?'檢索：查看符合條件的卡':'查看牌頂／私人檢視';
  if(app.inspectionPaused){
   return el('div',{class:'online-inspection-return',role:'status'},
    el('span',{text:'正在查看場面與手牌 · 選牌尚未完成'}),
@@ -1043,6 +1045,7 @@ function onlineInspectionGallery(room){
      if(window.matchMedia('(max-width:820px)').matches)
       document.querySelector('.online-table')?.scrollIntoView({block:'start',behavior:'smooth'});}})),
   el('p',{class:'online-inspection-hint',text:
+   ordering?'以下只有你能看到。依想要的順序點選剩餘的卡，放回牌庫底；不會加入手牌或登場。':
    '以下只有你能看到。符合條件的卡可選擇；不符合條件仍顯示卡圖，但不能選擇。'}));
  const grid=el('div',{class:'online-inspection-grid',
   style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,100px));gap:8px;align-content:start;justify-content:start;max-height:38dvh;overflow-y:auto'});
@@ -1078,7 +1081,7 @@ function onlineInspectionGallery(room){
      style:'display:block;width:100%;max-width:96px;max-height:138px;aspect-ratio:63/88;overflow:hidden'},img),
    el('strong',{text:card.name||card.cardId}),
    el('small',{text:enabled?(entry?entryLabel:card.actions.length>1?'選擇方式／位置':
-    (card.caption||'符合條件 · 點選此牌')):
+    (ordering?'點選放回牌庫底':card.caption||'符合條件 · 點選此牌')):
     (card.caption||'不符合條件 · 無法選擇')}));
   grid.append(choice);
   if(picking){

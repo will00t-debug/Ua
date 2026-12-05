@@ -320,14 +320,11 @@ function openLook(api,pack,s,job){
  const pl=s.players[job.owner];
  const n=Math.min(job.count,pl.deck.length);
  if(!n)return;
- let uids;
- if(job.from==='bottom'){
-  const window=pl.deck.splice(pl.deck.length-n,n);
-  pl.deck.unshift(...window);
-  uids=window.map(c=>c.uid);
- }else uids=pl.deck.slice(0,n).map(c=>c.uid);
+ // Looking does not move cards. Keep the inspected bottom cards at the
+ // actual bottom until the controller chooses their final order.
+ const uids=(job.from==='bottom'?pl.deck.slice(-n):pl.deck.slice(0,n)).map(c=>c.uid);
  ask(s,{player:job.owner,sourceUid:job.sourceUid,op:'lookFiltered',mode:'take',
-  uids,takes:job.takes.map(t=>({...t})),takeIndex:0,taken:[],ordered:[],
+  from:job.from,uids,takes:job.takes.map(t=>({...t})),takeIndex:0,taken:[],ordered:[],
   rest:job.rest,after:job.after||null});
 }
 function afterLook(api,pack,s,q){
@@ -1163,10 +1160,19 @@ function resolveRestSlot(api,pack,s,q,action){
   const left=next.uids.filter(uid=>!next.taken.includes(uid)&&!next.ordered.includes(uid));
   next.mode=left.length?'order':'done';
  }
- enterRested(api,pack,s,q,{from:'deck',uid:q.deployUid,line:action.line,slot:action.slot,
-  replaceUid:occupied?occupied.uid:undefined,next});
- if(next.mode==='order'&&!s.pending)ask(s,next);
- else if(next.mode==='take'&&!s.pending)afterLook(api,pack,s,{...next,mode:'take'});
+ // UPD-1-060: the source's whole look/entry/remainder effect must
+ // finish before the newly entered character's own onPlay resolves.
+ // Otherwise Palmer draws (or another McQueen looks at) an unreturned
+ // inspected card, leaving an impossible toBottom choice behind.
+ s.pending=null;
+ api.effectEnter(pack,s,{owner:q.player,from:'deck',uid:q.deployUid,line:action.line,slot:action.slot,
+  replaceUid:occupied?occupied.uid:undefined,ready:false,sourceUid:q.sourceUid,skipOnPlay:true});
+ if(next.mode!=='done')ask(s,next);
+ // Capture the earned entry program immediately, but continueEffectQueue
+ // stops at the source's remaining pending choice. With no remainder the
+ // normal entry program starts right away.
+ const entered=pl[action.line][action.slot];
+ api.applyEffects(pack,s,entered,'onPlay',q.player,'deckEffect',q.sourceUid);
  return true;
 }
 function resolveDistinct(api,pack,s,q,action){
@@ -1608,7 +1614,8 @@ function finishPaid(api,pack,s,q){
 }
 
 export function umaLook(q){
- if(q?.kind==='effect-uma'&&q.op==='lookFiltered'&&Array.isArray(q.uids))return q.uids;
+ if(q?.kind==='effect-uma'&&q.op==='lookFiltered'&&Array.isArray(q.uids))
+  return ['take','order','restChoice','restSlot'].includes(q.mode)?remaining(q):null;
  if(q?.kind==='effect-uma'&&q.op==='revealEnergyGrant'&&Array.isArray(q.uids))return q.uids;
  if(q?.kind==='effect-uma'&&q.op==='bottomRevealEntry')return [q.uid];
  return null;
