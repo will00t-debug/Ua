@@ -72,7 +72,7 @@ import {runGimFinishJob,legalGimFinishPending,resolveGimFinishPending,
  legalGimFinishActivations,activateGimFinish,assertGimPending,gimEventReady,
  gimFinishLook} from './gim-finish.mjs?v=20261201gim2c';
 import {runUmaJob,legalUmaPending,resolveUmaPending,legalUmaActivations,activateUma,
- umaEventReady,umaLook,assertUmaPending} from './shared-uma.mjs?v=20261205upd8';
+ umaEventReady,umaLook,assertUmaPending} from './shared-uma.mjs?v=20261205upd14';
 export const UNIVERSAL_V2_VERSION='ua-v2.0';
 
 function hasPrintedTrait(definition){

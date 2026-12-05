@@ -277,7 +277,11 @@ export function onlinePrivateGallery(privateChoices,legal,packs,match){
   card.actions=available;
  }
  if(!cards.size)return null;
- return {kind,cards:[...cards.values()]};
+ const q=match.pending;
+ const umaLook=q.kind==='effect-uma'&&q.op==='lookFiltered'&&q.player===privateChoices.player;
+ return {kind,cards:[...cards.values()],...(umaLook?{
+  stage:q.mode,...(['top','bottom'].includes(q.from)?{direction:q.from}:{})
+ }:{})};
 }
 function paintCard(pack,card){
  if(!card)return null;

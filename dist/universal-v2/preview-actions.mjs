@@ -1142,9 +1142,9 @@ function umaChoiceLabel(action,{pack,state}={}){
  const pending=state?.pending;
  const named=()=>action.uid?'指定的卡':'指定卡片';
  const line=action.line==='energy'?'能源線':'前線';
- if(action.mode==='skipTake')return '不取這張卡';
+ if(action.mode==='skipTake')return pending?.takes?.[pending.takeIndex]?.place==='rest'?'不登場任何卡':'不取這張卡';
  if(action.mode==='skip'||action.mode==='skipActive'||action.mode==='skipBuff')return '不使用這個效果';
- if(action.mode==='pick')return '將這張符合條件的卡加入手牌';
+ if(action.mode==='pick')return pending?.takes?.[pending.takeIndex]?.place==='rest'?'將這張符合條件的角色以休息狀態登場':'將這張符合條件的卡加入手牌';
  if(action.mode==='allOutside')return '其餘的卡全部放到場外';
  if(action.mode==='orderBottom')return '將其餘的卡依序放到牌庫下面';
  if(action.mode==='toBottom')return '下一個放到牌庫下面：'+named();

@@ -3,6 +3,7 @@
 // Listed raid-frame text resolves only while that card is a face-up Raid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {dispatchRoom} from '../server/domain.mjs';
 import {updCatalog,UPD_BOOSTER_RARITIES,UPD_RAID_FRAME_IDS} from '../dist/upd/catalog.mjs';
 import {updDisplayImage} from '../dist/upd/art.mjs';
 import {updSharedProgram} from '../dist/universal-v2/upd/programs.mjs';
@@ -1807,4 +1808,75 @@ test('UPD-1-034 Chinese effect identifies itself and attack-end move remains opt
   s=act(s,a=>a.type==='chooseLineMove'&&a.uid===null);
   assert.equal(assertUniversalMatch(pack,s),true);
  }
+});
+
+
+// Regression for the reported online room: after Palmer's entry the deck
+// remainder used to exist at the top and could be drawn, leaving a legal
+// toBottom button that the server rejected with Illegal deck order.
+for(const retire of [false,true])test('UPD-1-060 online: finish deck-bottom ordering before Palmer '+(retire?'retires and draws 2':'declines retirement'),()=>{
+ const counts=deckOf({'UPD-1-060':2,'UPD-1-057':2,'UPD-1-059':2,'UPD-1-055':2,'UPD-1-042':4});
+ const s=reach(counts,710);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-042','energy',i);
+ const base=seat(s,0,'UPD-1-057','front',0),raid=hold(s,0,'UPD-1-060');
+ const palmer=take(s,0,'UPD-1-055'),queen=take(s,0,'UPD-1-059');
+ s.players[0].deck.push(queen,palmer);
+ const originalDeck=s.players[0].deck.map(c=>c.uid);
+ let room={code:'ABCD2345',status:'playing',revision:1,first:0,match:s,log:[],updatedAt:1,
+  seats:[0,1].map(side=>({userId:'user'+side,username:'玩家'+side,title:'upd',battleCounts:counts}))};
+ const repos={pruneRooms(){},loadRoom:()=>structuredClone(room),saveRoom:r=>{room=structuredClone(r);}};
+ const view=seat=>dispatchRoom(repos,{op:'view',code:room.code,userId:'user'+seat},2).public;
+ const choose=predicate=>{
+  const before=view(0);
+  const action=before.choices.find(predicate);
+  assert.ok(action,JSON.stringify(before.choices));
+  return dispatchRoom(repos,{op:'act',code:room.code,userId:'user0',index:action.index},3).public;
+ };
+ let mine=choose(a=>a.type==='raid'&&a.uid===raid.uid&&a.baseUid===base.uid&&a.slot===0);
+ assert.deepEqual(room.match.players[0].deck.map(c=>c.uid),originalDeck);
+ assert.equal(mine.inspection.direction,'bottom');
+ assert.equal(mine.inspection.stage,'take');
+ assert.deepEqual(mine.inspection.cards.map(c=>c.uid),[queen.uid,palmer.uid]);
+ assert.ok(mine.inspection.cards.every(c=>c.actions.length===1));
+ assert.ok(mine.choices.some(a=>a.mode==='skipTake'&&a.label==='不登場任何卡'));
+ assert.ok(mine.choices.some(a=>a.mode==='pick'&&a.uid===palmer.uid&&a.label.includes('休息狀態登場')));
+ assert.equal(view(1).inspection,null);
+ mine=choose(a=>a.mode==='pick'&&a.uid===palmer.uid);
+ mine=choose(a=>a.mode==='fieldSlot'&&a.line==='front'&&a.slot===1);
+ assert.equal(room.match.players[0].front[1].uid,palmer.uid);
+ assert.equal(room.match.players[0].front[1].ready,false);
+ assert.equal(mine.inspection.stage,'order');
+ assert.deepEqual(mine.inspection.cards.map(c=>c.uid),[queen.uid]);
+ assert.equal(view(1).inspection,null);
+ mine=choose(a=>a.mode==='toBottom'&&a.uid===queen.uid);
+ assert.equal(room.match.players[0].deck.at(-1).uid,queen.uid);
+ assert.equal(room.match.pending.kind,'effect-retire-self-draw');
+ assert.equal(room.match.pending.sourceUid,palmer.uid);
+ const before=room.match.players[0].hand.length;
+ mine=choose(a=>a.type==='chooseRetireSelfDraw'&&a.mode===(retire?'retire':'skip'));
+ assert.equal(room.match.pending,null);
+ assert.equal(room.match.players[0].deck.at(-1).uid,queen.uid);
+ assert.equal(room.match.players[0].hand.length,before+(retire?2:0));
+ if(retire){
+  assert.ok(room.match.players[0].outside.some(c=>c.uid===palmer.uid));
+  assert.deepEqual(room.match.players[0].hand.slice(-2).map(c=>c.uid),originalDeck.slice(0,2));
+ }else assert.equal(room.match.players[0].front[1].uid,palmer.uid);
+ assert.equal(assertUniversalMatch(pack,room.match),true);
+});
+
+test('UPD-1-060 may decline entry and return both cards to the actual bottom in either order',()=>{
+ const counts=deckOf({'UPD-1-060':2,'UPD-1-057':2,'UPD-1-059':2,'UPD-1-055':2,'UPD-1-042':4});
+ let s=reach(counts,711);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-042','energy',i);
+ const base=seat(s,0,'UPD-1-057','front',0),raid=hold(s,0,'UPD-1-060');
+ const palmer=take(s,0,'UPD-1-055'),queen=take(s,0,'UPD-1-059');
+ s.players[0].deck.push(queen,palmer);
+ const unchanged=s.players[0].deck.slice(0,-2).map(c=>c.uid);
+ s=act(s,a=>a.type==='raid'&&a.uid===raid.uid&&a.baseUid===base.uid);
+ s=act(s,a=>a.mode==='skipTake');
+ s=act(s,a=>a.mode==='toBottom'&&a.uid===palmer.uid);
+ s=act(s,a=>a.mode==='toBottom'&&a.uid===queen.uid);
+ assert.equal(s.pending,null);
+ assert.deepEqual(s.players[0].deck.map(c=>c.uid),[...unchanged,palmer.uid,queen.uid]);
+ assert.equal(assertUniversalMatch(pack,s),true);
 });

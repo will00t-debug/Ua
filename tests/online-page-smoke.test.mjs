@@ -226,7 +226,25 @@ test('entering an online room uses the shared AI table, opening hand, and mullig
  vm.runInContext("app.inspectPick='mine-0';render();",context);
  assert.match(texts(appRoot),/以第一種方式選擇/);
  assert.match(texts(appRoot),/以第二種方式選擇/);
- // No actor privileges -> neither inspected card may be present at all.
+ // Uma bottom-look is optional initially, then the leftover card
+ // must be described as ordering, not another eligible deploy target.
+ vm.runInContext(`roomFixture.view.pending={kind:'effect-uma',player:0};roomFixture.choices=[
+  {index:0,type:'uma',mode:'skipTake',label:'不登場任何卡'},
+  {index:1,type:'uma',mode:'pick',uid:'mine-0',label:'以休息狀態登場'}
+ ];roomFixture.inspection={kind:'effect-uma',stage:'take',direction:'bottom',cards:[
+  {uid:'mine-0',cardId:'UPD-1-055',name:'目白善信',actions:[{index:1,label:'以休息狀態登場'}]}
+ ]};app.inspectPick=null;render();`,context);
+ assert.match(texts(appRoot),/查看牌庫底／私人檢視/);
+ assert.match(texts(appRoot),/不登場任何卡/);
+ vm.runInContext(`roomFixture.choices=[{index:0,type:'uma',mode:'toBottom',uid:'mine-1',label:'下一個放到牌庫下面'}];
+ roomFixture.inspection={kind:'effect-uma',stage:'order',direction:'bottom',cards:[
+  {uid:'mine-1',cardId:'UPD-1-059',name:'目白麥昆',actions:[{index:0,label:'下一個放到牌庫下面'}]}
+ ]};render();`,context);
+ assert.match(texts(appRoot),/將剩餘卡依序放回牌庫底/);
+ assert.match(texts(appRoot),/點選放回牌庫底/);
+ assert.doesNotMatch(texts(appRoot),/不登場任何卡|目白善信/);
+ // No actor privileges -> no inspected card may be present at all.
  vm.runInContext("roomFixture.yourTurn=false;app.inspectPick=null;render();",context);
+ assert.doesNotMatch(texts(appRoot),/目白麥昆/);
  assert.doesNotMatch(texts(appRoot),/符合條件的角色|不符合條件的角色/);
 });
