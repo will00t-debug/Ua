@@ -36462,6 +36462,15 @@ function publicAttackView(pack,s){
   damage:universalAttackDamage(pack,s,attacker),
   impact:universalImpact(pack,s,attacker)};
 }
+// All-zone required-energy changes are public for public cards and private
+// for the viewing player's own hand. Keep printed definitions immutable;
+// no opponent hand identities or hidden deck/life cards are exposed.
+function publicAllZoneRequiredEnergy(pack,s,p,c,zone){
+ const d=card(pack,c);
+ if(!d.allZoneHandCountEnergyCut)return {};
+ return {currentRequiredEnergy:zone==='hand'?
+  effectiveHandRequiredEnergy(pack,s,p,d,c):effectiveRequiredEnergy(pack,s,c)};
+}
 export function universalPublicView(pack,s,viewer=0){
  assertUniversalMatch(pack,s);
  if(!playerIndex(viewer))throw Error('Invalid viewer');
@@ -36479,8 +36488,9 @@ export function universalPublicView(pack,s,viewer=0){
    title:s.packIds[p],lifeCount:pl.life.length,
    publicLife:pl.life.flatMap((c,index)=>c?.lifePublic===true?[{index,uid:c.uid,cardId:c.cardId}]:[]),
    deckCount:pl.deck.length,handCount:pl.hand.length,
-   hand:p===viewer?pl.hand.map(c=>({uid:c.uid,cardId:c.cardId})):null,
+   hand:p===viewer?pl.hand.map(c=>({uid:c.uid,cardId:c.cardId,...publicAllZoneRequiredEnergy(pack,s,p,c,'hand')})):null,
    front:pl.front.map(c=>c?{uid:c.uid,cardId:c.cardId,ready:c.ready,bp:bp(pack,s,c),
+    ...publicAllZoneRequiredEnergy(pack,s,p,c,'field'),
     // Front-line energy is public only for a source-verified printed producer
     // or a this-turn all-front grant. Read the current physical UID; never
     // expose private hand/deck identities.
@@ -36495,6 +36505,7 @@ export function universalPublicView(pack,s,viewer=0){
     restrictions:fieldRestrictions(s,p,c),raidDepth:c.stack?.length||0,raidLayers:(c.stack||[]).map(layer=>layerView(layer,p,viewer)),
     underLayers:(c.under||[]).map(layer=>layerView(layer,p,viewer))}:null),
    energy:pl.energy.map(c=>c?{uid:c.uid,cardId:c.cardId,ready:c.ready,
+    ...publicAllZoneRequiredEnergy(pack,s,p,c,'field'),
     baseProduces:card(pack,c).gen,produces:universalCardEnergy(pack,s,p,c),
     restrictions:fieldRestrictions(s,p,c),raidLayers:(c.stack||[]).map(layer=>layerView(layer,p,viewer)),
     underLayers:(c.under||[]).map(layer=>layerView(layer,p,viewer))}:null),
@@ -36507,8 +36518,8 @@ export function universalPublicView(pack,s,viewer=0){
    energyTotal:calcEnergy(pack,s,p),energyByColor:{...universalEnergyByColor(pack,s,p)},
    // Both public zones expose printed identities; private hand/deck/life stay redacted.
    faceUpLife:pl.life.filter(c=>c.faceUp===true).map(c=>({uid:c.uid,cardId:c.cardId})),
-   outside:pl.outside.map(c=>({uid:c.uid,cardId:c.cardId})),
-   removed:pl.removed.map(c=>({uid:c.uid,cardId:c.cardId}))
+   outside:pl.outside.map(c=>({uid:c.uid,cardId:c.cardId,...publicAllZoneRequiredEnergy(pack,s,p,c,'outside')})),
+   removed:pl.removed.map(c=>({uid:c.uid,cardId:c.cardId,...publicAllZoneRequiredEnergy(pack,s,p,c,'removed')}))
   }))
  };
 }

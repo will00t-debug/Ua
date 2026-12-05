@@ -47,7 +47,7 @@ if(battleUi)watchBattleViewport(battleUi);
 function loadBattleUi(retry=false){
  if(battleUi||battleUiLoading||battleUiError&&!retry)return;
  battleUiLoading=true;battleUiError=false;
- const url='./universal-v2/online-battle-ui.mjs?v=20261201attacklife'+(retry?'&retry='+Date.now():'');
+ const url='./universal-v2/online-battle-ui.mjs?v=20261201attacklife-upd11'+(retry?'&retry='+Date.now():'');
  import(url).then(module=>{
   battleUi=module;battleUiLoading=false;
   watchBattleViewport(module);
@@ -270,7 +270,7 @@ function loadCovers(){
  // Loaded only after login. The account script itself stays a classic script so
  // the login screen can boot even when the card catalogue is unavailable.
  try{
-  Promise.all([import('./title-registry.mjs?v=20261204upd5'),import('./deck-gallery.mjs')]).then(([titles,gallery])=>{
+  Promise.all([import('./title-registry.mjs?v=20261205upd11'),import('./deck-gallery.mjs')]).then(([titles,gallery])=>{
    coverCatalogue={titles:titles.TITLES,summarize:gallery.summarizeDeck};
    if(app.user)render();
   }).catch(()=>{});

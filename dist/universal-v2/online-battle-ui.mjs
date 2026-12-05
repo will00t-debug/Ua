@@ -90,7 +90,7 @@ export function onlineBattleCard({el,card,src,classes='',label,placement='',inde
  const name=definition.name||card.name||card.cardId;
  const art=image(el,src,name);
  if(hand){
-  node.append(art,el('span',{class:'handCost',text:'◆ '+(definition.energy??card.energy??'?')}),
+  node.append(art,el('span',{class:'handCost',text:'◆ '+(card.currentRequiredEnergy??definition.energy??card.energy??'?')}),
    el('span',{class:'handName',text:name}));
  }else{
   const face=el('span',{class:'slotFace'},art);
@@ -153,7 +153,10 @@ export function showOnlineCard({el,card,definition={},src,nameOf,imageOf,effectO
  const facedownSection=facedownGallery(el,facedownInspectModel(card),{nameOf,imageOf,effectOf,onInspect});
  dialog.append(el('button',{type:'button',class:'online-overlay-close',text:'關閉卡片檢視',onClick:()=>close()}),
   el('div',{class:'field-sheet-card'},art,el('div',{},
-  el('h2',{text:displayName}),el('p',{class:'note',text:card.cardId}))),
+  el('h2',{text:displayName}),el('p',{class:'note',text:card.cardId}),
+  Number.isInteger(card.currentRequiredEnergy)?el('p',{class:'note',text:
+   '能源 '+card.currentRequiredEnergy+(Number.isInteger(definition.energy)&&
+    card.currentRequiredEnergy!==definition.energy?'（原始 '+definition.energy+'）':'')}):null)),
   el('p',{class:'field-effect',text:typeof effect==='string'?effect:'請查看印刷卡面。'}));
  if(facedownSection)dialog.append(facedownSection);
  const raidBases=visibleRaidBaseCards(card);

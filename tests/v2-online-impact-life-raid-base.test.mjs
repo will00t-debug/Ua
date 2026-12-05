@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {onlineBattleView,visibleRaidBaseCards,showOnlineCard} from '../dist/universal-v2/online-battle-ui.mjs';
+import {onlineBattleView,visibleRaidBaseCards,showOnlineCard,onlineBattleCard} from '../dist/universal-v2/online-battle-ui.mjs';
 import {makeAttackLifePicker} from '../dist/universal-v2/attack-life-picker.mjs';
 import {FakeNode,texts} from './helpers/online-client-dom.mjs';
 
@@ -84,4 +84,30 @@ test('Raid inspection enumerates face-up bases, but never discloses hidden under
   buttons[0].handlers.click();
   assert.deepEqual(opened,['base0']);
  }finally{globalThis.document=previous;}
+});
+
+
+test('online hand and inspection display the server current required energy, preserve printed cost',()=>{
+ const card={uid:'0-1',cardId:'UPD-1-039',currentRequiredEnergy:4};
+ const definition={name:'東海帝王',energy:7,effect:'手牌減費'};
+ const root=new FakeNode('div');
+ const previous=globalThis.document;
+ globalThis.document={activeElement:null,body:root,querySelector:selector=>
+  selector==='.online-battle-shell'?root:null};
+ try{
+  for(const currentRequiredEnergy of [4,7]){
+   const shown={...card,currentRequiredEnergy};
+   const button=onlineBattleCard({el,card:shown,definition,hand:true,src:'teio.webp'});
+   assert.equal(button.querySelector('.handCost').textContent,'◆ '+currentRequiredEnergy);
+   showOnlineCard({el,card:shown,definition,src:'teio.webp'});
+   assert.match(texts(root),currentRequiredEnergy===4?/能源 4（原始 7）/:/能源 7/);
+   root.replaceChildren();
+  }
+  assert.equal(onlineBattleCard({el,card:{uid:'old',cardId:'OLD'},definition,hand:true})
+   .querySelector('.handCost').textContent,'◆ 7','old server payload keeps the printed fallback');
+  assert.equal(definition.energy,7);
+ }finally{globalThis.document=previous;}
+ const solo=read('dist/universal-v2-preview.mjs');
+ assert.match(solo,/c\.currentRequiredEnergy\?\?d\.energy/);
+ assert.match(solo,/card\.currentRequiredEnergy\?\?metadata\.energy/);
 });
