@@ -1754,3 +1754,77 @@ test('UPD-1-034 Chinese effect identifies itself and attack-end move remains opt
   assert.equal(assertUniversalMatch(pack,s),true);
  }
 });
+
+// UA59BT/UPD-1-027 and UPD-1-030: a later fixed Impact(1) grant
+// must not erase an already earned Impact(2). Fixed values do not add
+// (official FAQ Q734), unlike explicitly printed Impact(+1) (Q76).
+for(const sum of [6,9])for(const gap of [false,true])test('UPD-1-027 keeps UPD-1-030 Impact 2 through attack, sum='+sum+', hand gap='+gap,()=>{
+ const counts=deckOf({'UPD-1-027':2,'UPD-1-024':4,'UPD-1-030':4,'UPD-1-013':4,'UPD-1-002':4,'UPD-1-005':4,'UPD-1-017':4});
+ let s=reach(counts,2730+sum+Number(gap));
+ const rice=seat(s,0,'UPD-1-027','front',0);bury(s,0,rice,'UPD-1-024');
+ const wall=seat(s,1,'UPD-1-002','front',0);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-013','energy',i);
+ // Use real untriggered LIFE cards so the two Impact hits are observable.
+ const cleanLife=[take(s,1,'UPD-1-005'),take(s,1,'UPD-1-005')];
+ s.players[1].deck.push(...s.players[1].life.splice(0,2));
+ s.players[1].life.unshift(...cleanLife);
+ const event=take(s,0,'UPD-1-030');
+ const revealed=[take(s,0,sum===9?'UPD-1-030':'UPD-1-017'),take(s,0,'UPD-1-017')];
+ s.players[0].deck.unshift(...revealed);
+ onlyHand(s,0,[event]);
+ onlyHand(s,1,[]);
+ if(gap)s.players[1].hand.push(...s.players[1].deck.splice(0,5));
+ s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+ s=act(s,a=>a.mode==='revealPick'&&a.uid===rice.uid);
+ for(const card of revealed)s=act(s,a=>a.mode==='toBottom'&&a.uid===card.uid);
+ const getRice=()=>s.players[0].front[0];
+ assert.equal(universalImpact(pack,s,getRice()),2);
+ assert.equal(getRice().attackDrawUpTo.count,sum===9?2:1);
+ assert.equal(getRice().attackDamageGranted?.amount,sum===9?2:undefined);
+ s=act(s,a=>a.type==='next');
+ const bpBefore=universalBp(pack,s,getRice());
+ const handBefore=s.players[0].hand.length;
+ s=act(s,a=>a.type==='attack'&&a.uid===rice.uid);
+ assert.equal(universalBp(pack,s,getRice()),bpBefore+(gap?1000:0));
+ assert.equal(universalImpact(pack,s,getRice()),2,'later Impact(1) must not overwrite Impact(2)');
+ assert.equal(getRice().impactGranted.sourceUid,event.uid,'keep the stronger grant provenance');
+ assert.equal(getRice().attackDamageGranted?.amount,sum===9?2:undefined);
+ assert.equal(getRice().attackDrawUpTo.count,sum===9?2:1);
+ while(s.pending?.kind==='effect-next')s=act(s,a=>a.type==='nextPrint'&&a.mode==='draw');
+ assert.equal(s.players[0].hand.length,handBefore+(sum===9?2:1));
+ const life=s.players[1].life.length;
+ s=act(s,a=>a.type==='chooseBlock'&&a.uid===wall.uid,1);
+ assert.equal(s.players[1].life.length,life-2);
+ assert.equal(s.players[1].outside.some(c=>c.uid===wall.uid),true);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+
+for(const withEvent of [false,true])test('UPD-1-027 two effect discards grant Impact 1 without event, or retain 2 with event='+withEvent,()=>{
+ const counts=deckOf({'UPD-1-025':2,'UPD-1-027':2,'UPD-1-024':4,'UPD-1-030':2,'UPD-1-013':2,'UPD-1-002':4,'UPD-1-017':4});
+ let s=reach(counts,2700+Number(withEvent));
+ const rice=seat(s,0,'UPD-1-027','front',0);bury(s,0,rice,'UPD-1-024');
+ const helper=seat(s,0,'UPD-1-025','energy',0);
+ const producers=[seat(s,0,'UPD-1-013','energy',1),seat(s,0,'UPD-1-013','energy',2),seat(s,0,'UPD-1-017','energy',3)];
+ const costs=[take(s,0,'UPD-1-002'),take(s,0,'UPD-1-002')];
+ const event=withEvent?take(s,0,'UPD-1-030'):null;
+ onlyHand(s,0,[...costs,...(event?[event]:[])]);
+ onlyHand(s,1,[]);
+ s=act(s,a=>a.type==='activate'&&a.uid===helper.uid);
+ for(const c of costs)s=act(s,a=>a.mode==='discard'&&a.uid===c.uid);
+ s=act(s,a=>a.mode==='skipActive');
+ s=act(s,a=>a.mode==='buff'&&a.uid===producers[0].uid);
+ if(event){
+  const revealed=[take(s,0,'UPD-1-017'),take(s,0,'UPD-1-017')];
+  s.players[0].deck.unshift(...revealed);
+  s=act(s,a=>a.type==='event'&&a.uid===event.uid);
+  s=act(s,a=>a.mode==='revealPick'&&a.uid===rice.uid);
+  for(const c of revealed)s=act(s,a=>a.mode==='toBottom'&&a.uid===c.uid);
+ }
+ s=act(s,a=>a.type==='next');
+ const before=universalBp(pack,s,s.players[0].front[0]);
+ s=act(s,a=>a.type==='attack'&&a.uid===rice.uid);
+ assert.equal(universalBp(pack,s,s.players[0].front[0]),before+1000);
+ assert.equal(universalImpact(pack,s,s.players[0].front[0]),withEvent?2:1);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});

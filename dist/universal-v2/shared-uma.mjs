@@ -384,12 +384,22 @@ export function umaEventReady(api,pack,s,owner,job){
  return s.players[1-owner].front.some(c=>c&&api.bp(pack,s,c)<=job.bp);
 }
 
+// Fixed Impact(N) grants are not additive. Preserve the strongest live
+// fixed grant on the same physical character for this turn (UPD-1-027/030).
+// A different turn/incarnation must not inherit an expired grant.
+function grantFixedImpactThisTurn(s,card,amount,sourceUid=null){
+ const live=card.impactGranted;
+ if(live?.turn===s.turn&&live.stamp===card.fieldEntryStamp&&
+  live.plus!==true&&live.amount>=amount)return;
+ card.impactGranted={turn:s.turn,stamp:card.fieldEntryStamp,amount,
+  ...(sourceUid?{sourceUid}:{})};
+}
 function applyHandGap(api,pack,s,job){
  const owner=job.owner;
  const self=api.location(s,owner,job.sourceUid)?.c;
  if(!self||self.faceDown||!handGap(s,owner)||!Number.isInteger(self.fieldEntryStamp))return;
  buff(self,1000,{untilTurn:s.turn});
- self.impactGranted={turn:s.turn,stamp:self.fieldEntryStamp,amount:1};
+ grantFixedImpactThisTurn(s,self,1);
 }
 function distinctCandidates(api,pack,pl,job,used){
  return pl.hand.filter(c=>{
@@ -1109,7 +1119,7 @@ export function resolveUmaPending(api,pack,s,action){
   const target=api.field(pl).find(c=>c.uid===action.uid);
   if(!target||!Number.isInteger(target.fieldEntryStamp))throw Error('Grant target left');
   buff(target,q.bp,{untilTurn:s.turn});
-  if(action.mode==='impact')target.impactGranted={turn:s.turn,stamp:target.fieldEntryStamp,amount:1};
+  if(action.mode==='impact')grantFixedImpactThisTurn(s,target,1);
   else if(action.mode==='damage')target.attackDamageGranted={turn:s.turn,stamp:target.fieldEntryStamp,amount:2};
   else throw Error('Illegal battle grant');
   clear(api,pack,s);return true;
@@ -1285,7 +1295,7 @@ function applyReveal(api,pack,s,q){
  const revealed=q.uids.map(uid=>pl.deck.find(c=>c.uid===uid)).filter(Boolean);
  const sum=revealed.reduce((n,c)=>n+api.effectiveRequiredEnergy(pack,s,c),0);
  if(target&&Number.isInteger(target.fieldEntryStamp)&&sum>=4){
-  target.impactGranted={amount:2,sourceUid:q.sourceUid,stamp:target.fieldEntryStamp,turn:s.turn};
+  grantFixedImpactThisTurn(s,target,2,q.sourceUid);
   target.attackDrawUpTo={turn:s.turn,stamp:target.fieldEntryStamp,count:sum>=9?2:1,
    used:false,oncePerTurn:false};
   if(sum>=9)target.attackDamageGranted={turn:s.turn,stamp:target.fieldEntryStamp,amount:2};
