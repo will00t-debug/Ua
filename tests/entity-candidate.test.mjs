@@ -10,6 +10,7 @@ import {
  encodePosition,packObservation,scatterScores,schema
 } from '../training/gym-maskable/entity.mjs';
 import {SEARCH_INVENTORY} from '../training/gym-maskable/search-inventory.mjs';
+import {buildFixtures} from '../training/gym-maskable/hand-swap-fixture.mjs';
 import {GymSession} from '../training/gym-maskable/session.mjs';
 
 const DECK=getDeck('white-sword');
@@ -88,7 +89,7 @@ test('caps fail closed and the schema keeps the stable action width',()=>{
 });
 
 test('legal candidates match stable indices and keep raid, block, life, and cross-turn pending',()=>{
- const found={raid:0,block:0,multi:0,cross:0,window:0};
+ const found={raid:0,block:0,multi:0,cross:0,window:0,stack:0};
  for(let seed=195310;seed<195314&&Object.values(found).some(count=>count===0);seed++){
   for(const first of [0,1]){
    let state=fresh(seed,first);
@@ -107,6 +108,13 @@ test('legal candidates match stable indices and keep raid, block, life, and cros
      if(Array.isArray(candidate.action.uids))assert.equal(select.length,candidate.action.uids.length);
      if(candidate.action.type==='raid'){
       found.raid++;
+      const raidRole=schema().entityNames.indexOf('role.'+schema().roles.indexOf('raid'));
+      const stackAt=schema().entityNames.indexOf('stackValid');
+      const layers=encoded.rows.filter(row=>row[raidRole]===1);
+      if(layers.length){
+       assert.ok(layers.every(row=>row[stackAt]===1));
+       found.stack++;
+      }
       assert.ok(candidate.pointers[schema().pointerBase]>=0);
       assert.ok(candidate.pointers[schema().pointerDest]>=0);
       assert.equal(candidate.features[schema().candidateNames.indexOf('lineOmitted')],candidate.action.line?0:1);
@@ -157,6 +165,10 @@ test('a hand reorder moves the entity and the play index together',()=>{
  const right=hand.find(card=>card.cardId!==left.cardId);
  assert.ok(right);
  const before=encodePosition(DECK.pack,state,0,[],0,legalActionMap(DECK.pack,state));
+ const handRole=schema().entityNames.indexOf('role.'+schema().roles.indexOf('hand'));
+ const orderAt=schema().entityNames.indexOf('orderValid');
+ assert.ok(before.rows.some(row=>row[handRole]===1));
+ for(const row of before.rows)if(row[handRole]===1)assert.equal(row[orderAt],0);
  const play=encodeAction(state,{type:'play',uid:left.uid,line:'front',slot:0});
  const other=hand.indexOf(right);
  const held=hand[0];
@@ -209,6 +221,17 @@ test('the entity wire uses the stable mask and does not publish a uid field',()=
  const mask=Buffer.from(view.mask,'base64');
  assert.equal(mask.length,3815);
  assert.equal([...mask].reduce((sum,bit)=>sum+bit,0),view.legalCount);
+});
+
+test('a hand permutation keeps semantic actions and drops the hand index',()=>{
+ const built=buildFixtures();
+ assert.equal(built.swap.handOrderClear,true);
+ assert.equal(built.swap.boardSlotKept,true);
+ assert.equal(built.swap.lifeKept,true);
+ assert.equal(built.swap.sourced,true);
+ assert.ok(built.swap.groups.length>=2);
+ assert.equal(built.mulligan.cardless,true);
+ assert.notEqual(built.mulligan.keep,built.mulligan.redraw);
 });
 
 test('lookahead stays unwired',()=>{
