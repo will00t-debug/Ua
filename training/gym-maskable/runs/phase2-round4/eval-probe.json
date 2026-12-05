@@ -1,0 +1,15 @@
+{
+  "seed": 579800,
+  "games_per_label": 4,
+  "walls_s": {
+    "B-bc": 17.861,
+    "C-bc": 15.81,
+    "B-ppo": 15.033,
+    "C-ppo": 16.566,
+    "mirror": 25.102
+  },
+  "projected_s": 3534.6,
+  "budget_s": 4200,
+  "rss_mb": 1831.3,
+  "fits": true
+}
