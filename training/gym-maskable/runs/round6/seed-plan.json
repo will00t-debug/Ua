@@ -1,0 +1,56 @@
+{
+  "round": 6,
+  "learns_ppo": false,
+  "teacher": "official-v2",
+  "method": "masked-cross-entropy",
+  "ppo_hard_cap": false,
+  "diagnostic_seeds": [480000, 480001, 480002, 480003],
+  "bc": {
+    "lines": 3,
+    "algo_seeds": [194471, 194472, 194473],
+    "max_epochs": 20,
+    "batch_size": 256,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0,
+    "architecture": "MaskablePPO MlpPolicy default actor, pi [64, 64], value head left at initialization",
+    "selection": "highest validation choice-agreement; ties use lower validation cross-entropy; the held-out test split is not used to choose a checkpoint"
+  },
+  "data": {
+    "target_games": 240,
+    "split_ratio": [4, 1, 1],
+    "fallbacks": [120, 60],
+    "seed_start": 500000,
+    "first": "seed % 2",
+    "both_seats": true,
+    "budget_minutes": 70,
+    "probe_seeds": [499900, 499901, 499902, 499903]
+  },
+  "eval": {
+    "seed_start": 520000,
+    "planned_seeds": 32,
+    "fallbacks": [16],
+    "budget_minutes": 70,
+    "probe_seeds": [519900, 519901, 519902, 519903],
+    "models": ["bc-1", "bc-2", "bc-3", "1-B", "2-B", "3-B"],
+    "multiple_comparison": "Holm adjusted two-sided paired t-tests on the 9 BC-by-snapshot contrasts, family alpha 0.05",
+    "improvement_rule": "A BC line is reliably stronger when at least two of its three Holm-adjusted contrasts are positive and below 0.05. A line has left the round-5 coverage pattern when its second own main window averages at least 0.5 green and it records at least one legal raid or event. Discuss a PPO continuation only when at least two lines are reliably stronger and at least two lines have left that pattern."
+  },
+  "excluded_match_seeds": [
+    [196000, 196031],
+    [210000, 239999],
+    [240000, 280031],
+    [300000, 307999],
+    [320000, 435126],
+    [459900, 460031],
+    [479900, 480031],
+    [499900, 499903],
+    [500000, 500239],
+    [519900, 520031]
+  ],
+  "hashes": {
+    "1-B": ["training/gym-maskable/runs/round4/line-1-b/step-32768.zip", "3da8a61046ee73b8102271f511d4e7cde55c43c81746d2a49631af49c5de953f"],
+    "2-B": ["training/gym-maskable/runs/round4/line-2-b/step-32768.zip", "1dbbff6a3fcb5c86667ebb476a46fc98b75d39dfe3ff664528ae76da8cae1fe6"],
+    "3-B": ["training/gym-maskable/runs/round4/line-3-b/step-32768.zip", "302ba2d572a7e3c5f203a42613cc0e150035d4d2e5ad2a19827e6b00dd0d2348"],
+    "official-v2": ["training/white-sword-ai/weights/v2-capped.json", "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"]
+  }
+}

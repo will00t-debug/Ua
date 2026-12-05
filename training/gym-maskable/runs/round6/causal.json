@@ -1,0 +1,699 @@
+{
+  "seeds": [
+    480000,
+    480001,
+    480002,
+    480003
+  ],
+  "generators": [
+    "BLC-1-083",
+    "BLC-4-066"
+  ],
+  "models": {
+    "1-start": {
+      "actors": 16,
+      "tally": {
+        "held_generator": 12,
+        "played_generator_to_energy": 6,
+        "generator_gone_next_window": 6,
+        "window2_green_zero": 16
+      },
+      "mean_green_at_window": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      },
+      "raid_legal_decisions": 0,
+      "raid_chosen": 0,
+      "event_legal_decisions": 0,
+      "event_chosen": 0,
+      "examples": [
+        {
+          "held": [
+            "BLC-1-083",
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-4-066"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "play/BLC-4-066:energy",
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-4-066"
+          ],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        }
+      ],
+      "games": 16
+    },
+    "3-B": {
+      "actors": 16,
+      "tally": {
+        "held_generator": 12,
+        "window2_green_zero": 16,
+        "played_generator_to_energy": 4,
+        "generator_gone_next_window": 4,
+        "played_generator_to_front": 2
+      },
+      "mean_green_at_window": {
+        "1": 0.0,
+        "2": 0.0,
+        "3": 0.0
+      },
+      "raid_legal_decisions": 0,
+      "raid_chosen": 0,
+      "event_legal_decisions": 0,
+      "event_chosen": 0,
+      "examples": [
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-1-083",
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-4-066"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "play/BLC-4-066:energy",
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-4-066"
+          ],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        },
+        {
+          "held": [
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-4-066"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "play/BLC-4-066:energy",
+            "next"
+          ],
+          "raid_legal": 0,
+          "event_legal": 0,
+          "raid_chosen": 0,
+          "event_chosen": 0
+        }
+      ],
+      "games": 16
+    },
+    "v2-mirror": {
+      "actors": 16,
+      "tally": {
+        "held_generator": 12,
+        "played_generator_to_energy": 12,
+        "generator_survived_to_next_window": 12,
+        "window2_green_positive": 12,
+        "window2_green_zero": 4
+      },
+      "mean_green_at_window": {
+        "1": 0.0,
+        "2": 0.875,
+        "3": 1.5
+      },
+      "raid_legal_decisions": 40,
+      "raid_chosen": 29,
+      "event_legal_decisions": 52,
+      "event_chosen": 17,
+      "examples": [
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [
+            "BLC-1-083"
+          ],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 1,
+            "3": 2
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "next"
+          ],
+          "raid_legal": 1,
+          "event_legal": 5,
+          "raid_chosen": 1,
+          "event_chosen": 0
+        },
+        {
+          "held": [],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 2
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 1,
+          "event_legal": 3,
+          "raid_chosen": 1,
+          "event_chosen": 0
+        },
+        {
+          "held": [],
+          "energy_plays": [],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 0,
+            "3": 0
+          },
+          "order": [
+            "next"
+          ],
+          "raid_legal": 1,
+          "event_legal": 2,
+          "raid_chosen": 1,
+          "event_chosen": 1
+        },
+        {
+          "held": [
+            "BLC-1-083"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [
+            "BLC-1-083"
+          ],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 1,
+            "3": 2
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "play:front",
+            "next"
+          ],
+          "raid_legal": 3,
+          "event_legal": 6,
+          "raid_chosen": 2,
+          "event_chosen": 1
+        },
+        {
+          "held": [
+            "BLC-1-083",
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [
+            "BLC-1-083"
+          ],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 1,
+            "3": 3
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "next"
+          ],
+          "raid_legal": 2,
+          "event_legal": 2,
+          "raid_chosen": 2,
+          "event_chosen": 2
+        },
+        {
+          "held": [
+            "BLC-1-083",
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [
+            "BLC-1-083"
+          ],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 1,
+            "3": 3
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "play:front",
+            "next"
+          ],
+          "raid_legal": 5,
+          "event_legal": 1,
+          "raid_chosen": 4,
+          "event_chosen": 1
+        },
+        {
+          "held": [
+            "BLC-1-083",
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-4-066"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [
+            "BLC-4-066"
+          ],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 1,
+            "3": 2
+          },
+          "order": [
+            "play/BLC-4-066:energy",
+            "next"
+          ],
+          "raid_legal": 8,
+          "event_legal": 6,
+          "raid_chosen": 5,
+          "event_chosen": 3
+        },
+        {
+          "held": [
+            "BLC-1-083",
+            "BLC-4-066"
+          ],
+          "energy_plays": [
+            "BLC-1-083",
+            "BLC-1-083"
+          ],
+          "front_plays": [],
+          "moved_same_window": [],
+          "still_on_energy_next_window": [
+            "BLC-1-083",
+            "BLC-1-083"
+          ],
+          "extra_draws": 0,
+          "draw_before_energy_play": false,
+          "green_at_window": {
+            "1": 0,
+            "2": 2,
+            "3": 1
+          },
+          "order": [
+            "play/BLC-1-083:energy",
+            "play/BLC-1-083:energy",
+            "next"
+          ],
+          "raid_legal": 2,
+          "event_legal": 2,
+          "raid_chosen": 2,
+          "event_chosen": 1
+        }
+      ],
+      "games": 8
+    }
+  },
+  "mapping_faults": 0,
+  "observation_mismatches": 0,
+  "move_phase_followup": {
+    "note": "The main-window tally misses the move phase, which is early=0. A second replay of the same seeds recorded every decision from the generator play until the next main window.",
+    "1-start": {
+      "energy_play_games": 6,
+      "then_extra_draw_keeps_green": 6,
+      "then_move_phase_removes_generator": 6,
+      "green_drops_to_zero_before_next_main": 6,
+      "played_to_front": 0
+    },
+    "3-B": {
+      "generator_play_games": 6,
+      "energy_then_move_phase_removes_generator": 4,
+      "played_to_front_so_green_stays_zero": 2,
+      "kept_on_energy": 0
+    },
+    "observation": "On every traced step, green was 1 while the generator remained on the energy line and 0 after the move phase emptied that line. The vector check matched those live totals. extraDraw spent the action and left green unchanged.",
+    "mapping_faults": 0,
+    "observation_mismatches": 0
+  }
+}
