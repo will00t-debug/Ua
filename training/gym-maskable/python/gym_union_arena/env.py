@@ -15,6 +15,7 @@ import select
 import struct
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 
 import gymnasium as gym
@@ -67,6 +68,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
     def __init__(
         self,
         opponent="rule",
+        opponent_model=None,
         seat=0,
         randomize_first=True,
         max_steps=600,
@@ -74,10 +76,20 @@ class UnionArenaSingleDeckEnv(gym.Env):
         debug=False,
         seed_base=None,
     ):
-        if isinstance(opponent, str) and opponent not in NAMED:
+        if opponent_model is not None and not isinstance(opponent, str):
+            raise ValueError("a frozen model replaces a named opponent")
+        if isinstance(opponent, str) and opponent not in NAMED and opponent_model is None:
             raise ValueError("unknown opponent")
         if seat not in (0, 1):
             raise ValueError("seat must be 0 or 1")
+        self.opponent_model = None if opponent_model is None else str(opponent_model)
+        if self.opponent_model and not Path(self.opponent_model).is_file():
+            raise ValueError("opponent model is missing")
+        self._frozen = None
+        self.opponent_choices: Counter = Counter()
+        self.opponent_decisions: Counter = Counter()
+        self.opponent_decision_count = 0
+        self.opponent_cross_turn = 0
         self.opponent = opponent
         self.seat = seat
         self.randomize_first = randomize_first
@@ -207,17 +219,72 @@ class UnionArenaSingleDeckEnv(gym.Env):
             self._mask = _decode_mask(view["mask"], self.action_space.n)
         self._done = bool(view.get("endReason")) or view.get("status") != "playing"
 
+    def _uses_python_opponent(self) -> bool:
+        return self.opponent_model is not None or not isinstance(self.opponent, str)
+
+    def _frozen_opponent(self):
+        if self._frozen is None:
+            from gym_union_arena.frozen_opponent import FrozenPpo
+            self._frozen = FrozenPpo(self.opponent_model)
+        return self._frozen
+
+    def _opponent_index(self, view: dict) -> int:
+        actor = view.get("actor")
+        if actor == self.seat or actor not in (0, 1):
+            raise RuntimeError("opponent was offered the learner turn")
+        observation = _decode_obs(view["obs"])
+        mask = _decode_mask(view["mask"], self.action_space.n)
+        if self.opponent_model:
+            index = self._frozen_opponent().act(observation, mask)
+        else:
+            index = int(self.opponent(view))
+            if not bool(mask[index]):
+                raise RuntimeError("callable opponent chose an illegal action")
+        self.opponent_decision_count += 1
+        decision = view.get("decision") or ""
+        if decision:
+            self.opponent_decisions[decision] += 1
+        if view.get("active") not in (None, actor):
+            self.opponent_cross_turn += 1
+        return index
+
     def _advance_until_agent_turn(self, view: dict) -> dict:
         guard = 0
         while view.get("status") == "playing" and not view.get("endReason") and view.get("actor") != self.seat:
             guard += 1
             if guard > 800:
                 raise RuntimeError("opponent did not return the turn")
-            if isinstance(self.opponent, str):
+            if not self._uses_python_opponent():
                 return self._rpc({"cmd": "advance", "policy": self.opponent})
-            index = int(self.opponent(view))
-            view = self._rpc({"cmd": "step", "index": index})
+            index = self._opponent_index(view)
+            view = self._require_clean(self._rpc({"cmd": "step", "index": index}))
+            choice = view.get("lastType") or ""
+            if choice:
+                self.opponent_choices[choice] += 1
         return view
+
+    def opponent_report(self) -> dict:
+        fingerprint = None
+        unchanged = None
+        if self.opponent_model and self._frozen is not None:
+            fingerprint = self._frozen.fingerprint
+            unchanged = self._frozen.unchanged()
+        return {
+            "decisions": self.opponent_decision_count,
+            "cross_turn": self.opponent_cross_turn,
+            "by_decision": dict(self.opponent_decisions),
+            "by_choice": dict(self.opponent_choices),
+            "fingerprint": fingerprint,
+            "unchanged": unchanged,
+        }
+
+    def catalog(self) -> list[dict]:
+        view = self._rpc({"cmd": "catalog"})
+        rows = view.get("catalog") or []
+        for row in rows:
+            if "uid" in row or any(isinstance(value, str) and "-" in value and value[:1] in "01" for value in row.values()):
+                raise RuntimeError("catalog leaked a private id")
+        return rows
 
     def reset(self, *, seed=None, options=None):
         # The gym seed starts the stream once. A later reset, including
@@ -248,7 +315,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.policy_seed = policy_seed
         self.match_seed = match_seed
         self.first = first
-        named = isinstance(self.opponent, str)
+        named = not self._uses_python_opponent()
         view = self._rpc({
             "cmd": "reset", "seed": match_seed, "first": first, "seat": seat,
             "policySeed": policy_seed, "maxSteps": self.max_steps, "debug": self.debug,
@@ -265,12 +332,12 @@ class UnionArenaSingleDeckEnv(gym.Env):
         if self._done:
             raise RuntimeError("step called after the episode ended")
         index = int(action)
-        named = isinstance(self.opponent, str)
+        named = not self._uses_python_opponent()
         try:
             if named:
                 view = self._rpc({"cmd": "turn", "index": index, "policy": self.opponent})
             else:
-                view = self._rpc({"cmd": "step", "index": index})
+                view = self._rpc({"cmd": "learner", "index": index})
                 if not view.get("endReason") and not view.get("fault"):
                     view = self._advance_until_agent_turn(view)
         except TrainingAbort:
