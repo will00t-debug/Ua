@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {createServer} from 'node:http';
 import {verifiedBleachPurplePilotDeck, BLEACH_PURPLE_V2_PILOT_COUNTS} from '../dist/universal-v2/verified-real-decks.mjs';
 import {newUniversalMatch, dispatchUniversalAction, legalUniversalActions, universalActor, UNIVERSAL_V2_VERSION} from '../dist/universal-v2/engine.mjs';
-import {makeUniversalPreviewReplay} from '../dist/universal-v2/preview-replay.mjs';
+import {makeUniversalPreviewReplay,appendUniversalReplay} from '../dist/universal-v2/preview-replay.mjs';
 import {DECISION_CLASSES, DECISION_ENGINE_VERSION, classifyDecision, visibleForTraining} from '../dist/universal-v2/coach-format.mjs';
 import {buildHumanStep, buildAiMark, coachHeader, hiddenLeak, newCoachMatchId} from '../dist/universal-v2/coach-record.mjs';
 import {createDecisionQueue} from '../dist/universal-v2/coach-queue.mjs';
@@ -262,6 +262,32 @@ test('illegal, deselected and unsent actions are not new decisions', async()=>{
  assert.equal(battle.session.humanStep, 0);
 });
 
+test('solo rewind retracts only the matching queued step and removes AI marks from the discarded replay branch', async()=>{
+ const header=headerFor(),state=opening(),a=keepAction(state);
+ const battle=createCoachBattle({
+  storage:consented(),schedule(){return 1;},
+  fetchImpl:async()=>({ok:true,json:async()=>({duplicate:false})})
+ });
+ await battle.begin(header);
+ battle.noteHuman({packs,state,action:a,replayIndex:0});
+ const key=battle.session.previous.clientKey;
+ assert.equal(battle.retractLast('not-that-step'),false);
+ assert.equal(battle.queued,1);
+ const after=dispatchUniversalAction(packs,state,a,{actor:0});
+ const ai=keepAction(after);
+ const replay=appendUniversalReplay(appendUniversalReplay(makeUniversalPreviewReplay(packs,{
+  decks:[deck.counts,deck.counts],seed:7,first:0,openingMulligan:true
+ }),a,0),ai,1);
+ battle.noteAi({replayIndex:1,action:ai});
+ await battle.markLast(packs,replay);
+ assert.equal(battle.session.marks.length,1);
+ assert.equal(battle.retractLast(key),true);
+ battle.rewindAi(null,0);
+ assert.equal(battle.queued,0);
+ assert.equal(battle.session.lastAi,null);
+ assert.deepEqual(battle.session.marks,[]);
+ assert.equal(battle.session.aiStep,1,'already allocated AI mark IDs are never reused');
+});
 test('a dropped upload is retried once and the same client key is not stored twice', async()=>{
  const body={clientKey:'m'+'c'.repeat(32)+':0:human', format:'ua-v2-coach-step-v2', step:0};
  let now=0;
