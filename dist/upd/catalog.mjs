@@ -4,7 +4,7 @@
 // has not transcribed yet uses a display transcription, keeps confirmedTc false,
 // and does not invent a raid frame.
 // battleReady stays false. A shared V2 program, not this file, admits a card.
-import {UPD_CARDS_001_050} from './cards-001-050.mjs?v=20261204upd2';
+import {UPD_CARDS_001_050} from './cards-001-050.mjs?v=20261205upd11';
 import {UPD_CARDS_051_100} from './cards-051-100.mjs?v=20261204upd5';
 import {UPD_STARTER_CARDS} from './cards-starter.mjs?v=20261204upd5';
 import {UPD_AP_CARDS} from './cards-ap.mjs?v=20261204upd2';

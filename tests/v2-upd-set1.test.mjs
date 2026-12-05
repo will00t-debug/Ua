@@ -12,8 +12,8 @@ import {editorV2Status} from '../dist/v2-editor-compat.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
 import {uiActionLabel,V2_PENDING_LABELS} from '../dist/universal-v2/preview-actions.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- assertUniversalMatch,universalBp,universalImpact,universalImpactNull,effectiveRequiredEnergy,
- universalCardEnergy,universalEnergyByColor,universalPrivateChoices} from '../dist/universal-v2/engine.mjs';
+ assertUniversalMatch,universalBp,universalImpact,universalImpactNull,effectiveRequiredEnergy,effectiveHandRequiredEnergy,
+ universalCardEnergy,universalEnergyByColor,universalPrivateChoices,universalPublicView} from '../dist/universal-v2/engine.mjs';
 
 const pack=createUpdStagingPack();
 
@@ -1691,4 +1691,66 @@ test('UPD-1-014 LIFE Raid moving to front can REST another attacking-side charac
  assert.equal(s.players[1].apCards.filter(c=>c.ready).length,beforeAp);
  assert.equal(s.pending,null);
  assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+// UA59BT/UPD-1-039: "other" hand cards exclude the physical Teio itself.
+for(const otherCount of [5,6])test('UPD-1-039 hand play at 4 blue energy with '+otherCount+' other hand cards',()=>{
+ const counts=deckOf({'UPD-1-039':2,'UPD-1-042':4,'UPD-1-036':4});
+ let s=reach(counts,3900+otherCount);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-042','energy',i);
+ assert.equal(universalEnergyByColor(pack,s,0).blue,4);
+ const teio=hold(s,0,'UPD-1-039');
+ while(s.players[0].hand.length<otherCount+1)s.players[0].hand.push(s.players[0].deck.pop());
+ onlyHand(s,0,[teio,...s.players[0].hand.filter(c=>c.uid!==teio.uid).slice(0,otherCount)]);
+ const expected=otherCount===6?4:7;
+ assert.equal(effectiveRequiredEnergy(pack,s,teio),expected);
+ assert.equal(effectiveHandRequiredEnergy(pack,s,0,pack.cards[teio.cardId],teio),expected);
+ assert.equal(pack.cards[teio.cardId].energy,7,'the printed cost does not change');
+ assert.equal(universalPublicView(pack,s,0).players[0].hand.find(c=>c.uid===teio.uid).currentRequiredEnergy,expected);
+ assert.equal(universalPublicView(pack,s,1).players[0].hand,null);
+ assert.equal(JSON.stringify(universalPublicView(pack,s,1)).includes(teio.uid),false);
+ const action=legalUniversalActions(pack,s).find(a=>a.type==='play'&&a.uid===teio.uid&&a.line==='front');
+ assert.equal(!!action,otherCount===6);
+ if(action){
+  const ap=s.players[0].apCards.filter(c=>c.ready).length;
+  s=dispatchUniversalAction(pack,s,action);
+  const live=s.players[0].front.find(c=>c?.uid===teio.uid);
+  assert.ok(live?.ready);
+  assert.equal(s.players[0].apCards.filter(c=>c.ready).length,ap-1);
+  assert.equal(effectiveRequiredEnergy(pack,s,live),4);
+  assert.equal(universalPublicView(pack,s,1).players[0].front.find(c=>c?.uid===teio.uid).currentRequiredEnergy,4);
+  s.players[0].deck.push(s.players[0].hand.pop());
+  assert.equal(effectiveRequiredEnergy(pack,s,live),7);
+  assert.equal(universalPublicView(pack,s,0).players[0].front.find(c=>c?.uid===teio.uid).currentRequiredEnergy,7);
+ }
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+
+test('UPD-1-034 Chinese effect identifies itself and attack-end move remains optional',()=>{
+ const printed=updCatalog().byId.get('UPD-1-034');
+ assert.match(printed.effect,/可將此角色移動到前線/);
+ assert.doesNotMatch(printed.effect,/[?？]/);
+ const counts=deckOf({'UPD-1-034':4,'UPD-1-002':4});
+ for(const move of [false,true]){
+  let s=reach(counts,3400+Number(move));
+  const ship=seat(s,0,'UPD-1-034','energy',0);
+  ship.ready=false;
+  // A second attack-end mover keeps resolution open before the normal end refresh.
+  const other=seat(s,0,'UPD-1-034','energy',1);
+  s.phase='attack';
+  s=dispatchUniversalAction(pack,s,{type:'next'});
+  assert.equal(s.pending.kind,'effect-line-move');
+  assert.deepEqual(s.pending.choices,[ship.uid],'only Gold Ship itself can move');
+  s=act(s,a=>a.type==='chooseLineMove'&&a.uid===(move?ship.uid:null));
+  if(move)s=act(s,a=>a.type==='chooseLineSlot'&&a.slot===0);
+  assert.equal(s.pending?.kind,'effect-line-move');
+  assert.deepEqual(s.pending.choices,[other.uid]);
+  const shipAfter=s.players[0][move?'front':'energy'][0];
+  assert.equal(shipAfter.uid,ship.uid);
+  assert.equal(shipAfter.ready,false,'moving does not ready the character');
+  assert.equal(s.players[0].energy[1].uid,other.uid);
+  s=act(s,a=>a.type==='chooseLineMove'&&a.uid===null);
+  assert.equal(assertUniversalMatch(pack,s),true);
+ }
 });

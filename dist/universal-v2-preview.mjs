@@ -3,7 +3,7 @@ import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // This entrypoint is intentionally NOT linked from the production index.html.
 // All game transitions pass through legalUniversalActions/dispatchUniversalAction.
 import {createAllV2PreviewRealDecks} from './universal-v2/preview-real-decks.mjs';
-import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd8';
+import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11';
 import {REZERO_ALL_CARDS} from './rezero-builder.mjs';
 import {STEINS_GATE_CARDS} from './steins-gate-cards.mjs';
 import {MADOKA_CARDS} from './madoka-cards.mjs';
@@ -23,7 +23,7 @@ import {rnkEditorCards} from './rnk/editor-cards.mjs';
 import {evaEditorCards} from './eva/catalog.mjs?v=20261122evaYellow0';
 import {mcrEditorCards} from './mcr/catalog.mjs?v=20261126mcrart1';
 import {gimEditorCards} from './gim/catalog.mjs?v=20261201gim2c';
-import {updEditorCards} from './upd/catalog.mjs?v=20261204upd5';
+import {updEditorCards} from './upd/catalog.mjs?v=20261205upd11';
 import {TORIKO_CARDS} from './toriko-cards.mjs?v=20261120mha011';
 import {TORIKO_PR_CARDS} from './toriko-pr-cards.mjs?v=20261120mha011';
 import {DGM_CARDS} from './dgm-cards.mjs?v=20261120dgm2';
@@ -40,7 +40,7 @@ import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveS
  SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261205upd10';
+ universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261205upd11';
 import {chooseUniversalAiAction} from './universal-v2/ai.mjs?v=20261125mill2';
 import {chooseProgressSafeAiAction,AI_ACTIONS_PER_FRAME,aiPolicyFor} from './universal-v2/ai-driver-safety.mjs?v=20261102learn1';
 import {AI_PLAYBACK_FAST_KEY,aiPlaybackDelayMs,shouldRenderAiStep} from './universal-v2/ai-playback-speed.mjs';
@@ -984,7 +984,7 @@ function legacyHand(view,legal){
    if(app.packs?.[0]?.id==='gurren-lagann'&&ttgArtErrorFallback(picture))return;
    if(!picture.src.endsWith('/assets/mark.svg'))picture.src='assets/mark.svg';
   };
-  card.append(picture,el('span',{class:'handCost',text:'◆ '+(d.energy??'?')}),
+  card.append(picture,el('span',{class:'handCost',text:'◆ '+(c.currentRequiredEnergy??d.energy??'?')}),
    el('span',{class:'handName',text:d.name||c.cardId}));
   // A hold opens the existing printed-art/effect sheet without selecting or playing.
   // Movement cancels the hold so players can still scroll the board normally.
@@ -1310,7 +1310,8 @@ function showFieldSheet(side,line,card,printed){
   stats.push('行動值卡','不加入牌組');
   if(point.number)stats.push(point.number);
  }else if(metadata){
-  stats.push('能源 '+metadata.energy,'AP '+metadata.ap);
+  const current=card.currentRequiredEnergy??metadata.energy;
+  stats.push('能源 '+current+(current!==metadata.energy?'（原始 '+metadata.energy+'）':''),'AP '+metadata.ap);
   if(metadata.type==='character')stats.push('BP '+(line==='front'?card.bp:metadata.bp));
   if(line==='energy')stats.push('產生 '+(card.produces??metadata.gen??0));
   if(metadata.traits?.length)stats.push(metadata.traits.join('、'));
