@@ -278,9 +278,18 @@ export function onlinePrivateGallery(privateChoices,legal,packs,match){
  }
  if(!cards.size)return null;
  const q=match.pending;
- const umaLook=q.kind==='effect-uma'&&q.op==='lookFiltered'&&q.player===privateChoices.player;
- return {kind,cards:[...cards.values()],...(umaLook?{
-  stage:q.mode,...(['top','bottom'].includes(q.from)?{direction:q.from}:{})
+ const umaOwner=q.kind==='effect-uma'&&q.player===privateChoices.player;
+ const umaLook=umaOwner&&q.op==='lookFiltered';
+ const umaReveal=umaOwner&&q.op==='bottomRevealEntry';
+ // The card has already been selected by the controller. These slot actions
+ // have no uid, so convey the authorized inspected UID separately, never
+ // alter the reducer action or expose any uninspected deck card.
+ const placementUid=umaLook&&q.mode==='restSlot'?q.deployUid:
+  umaReveal&&q.mode==='enterSlot'?q.uid:null;
+ return {kind,cards:[...cards.values()],...(umaLook||umaReveal?{
+  stage:q.mode,...(umaReveal?{direction:'bottom'}:
+   ['top','bottom'].includes(q.from)?{direction:q.from}:{}),
+  ...(placementUid&&cards.has(placementUid)?{placementUid}:{})
  }:{})};
 }
 function paintCard(pack,card){

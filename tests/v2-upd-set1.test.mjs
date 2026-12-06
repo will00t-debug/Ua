@@ -1842,6 +1842,11 @@ for(const retire of [false,true])test('UPD-1-060 online: finish deck-bottom orde
  assert.ok(mine.choices.some(a=>a.mode==='pick'&&a.uid===palmer.uid&&a.label.includes('休息狀態登場')));
  assert.equal(view(1).inspection,null);
  mine=choose(a=>a.mode==='pick'&&a.uid===palmer.uid);
+ assert.equal(mine.inspection.stage,'restSlot');
+ assert.equal(mine.inspection.placementUid,palmer.uid);
+ assert.ok(mine.inspection.cards.some(c=>c.uid===palmer.uid));
+ assert.ok(mine.choices.every(a=>a.type==='uma'&&a.mode==='fieldSlot'&&!a.uid));
+ assert.equal(view(1).inspection,null);
  mine=choose(a=>a.mode==='fieldSlot'&&a.line==='front'&&a.slot===1);
  assert.equal(room.match.players[0].front[1].uid,palmer.uid);
  assert.equal(room.match.players[0].front[1].ready,false);
@@ -1879,4 +1884,55 @@ test('UPD-1-060 may decline entry and return both cards to the actual bottom in 
  assert.equal(s.pending,null);
  assert.deepEqual(s.players[0].deck.map(c=>c.uid),[...unchanged,palmer.uid,queen.uid]);
  assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+// UPD-1-067: the publicly revealed Teio can be selected for REST entry,
+// then all legal positions must belong to that already selected instance.
+for(const full of [false,true])test('UPD-1-067 online: revealed Teio goes from choice to '+(full?'full-line replacement':'empty-cell placement'),()=>{
+ const counts=deckOf({'UPD-1-067':2,'UPD-1-039':2,'UPD-1-042':4,'UPD-1-001':3});
+ const s=reach(counts,715);
+ for(let i=0;i<3;i++)seat(s,0,'UPD-1-042','energy',i);
+ const occupant=seat(s,0,'UPD-1-039','front',0);
+ if(full)for(let i=1;i<4;i++)seat(s,0,'UPD-1-001','front',i);
+ const teio=take(s,0,'UPD-1-039'),event=hold(s,0,'UPD-1-067');
+ s.players[0].deck.push(teio);
+ let room={code:'ABCD2345',status:'playing',revision:1,first:0,match:s,log:[],updatedAt:1,
+  seats:[0,1].map(side=>({userId:'user'+side,username:'玩家'+side,title:'upd',battleCounts:counts}))};
+ const repos={pruneRooms(){},loadRoom:()=>structuredClone(room),saveRoom:r=>{room=structuredClone(r);}};
+ const view=seat=>dispatchRoom(repos,{op:'view',code:room.code,userId:'user'+seat},2).public;
+ const choose=predicate=>{
+  const before=view(0),action=before.choices.find(predicate);
+  assert.ok(action,JSON.stringify(before.choices));
+  return dispatchRoom(repos,{op:'act',code:room.code,userId:'user0',index:action.index},3).public;
+ };
+ let mine=choose(a=>a.type==='event'&&a.uid===event.uid);
+ assert.equal(mine.inspection.direction,'bottom');
+ assert.equal(mine.inspection.stage,'bottomReveal');
+ assert.equal(mine.inspection.placementUid,undefined);
+ assert.deepEqual(mine.inspection.cards.map(c=>c.uid),[teio.uid]);
+ assert.ok(mine.choices.some(a=>a.mode==='toHand'));
+ mine=choose(a=>a.mode==='restEnter');
+ assert.equal(mine.inspection.stage,'enterSlot');
+ assert.equal(mine.inspection.placementUid,teio.uid);
+ assert.deepEqual(mine.inspection.cards.map(c=>c.uid),[teio.uid]);
+ assert.ok(mine.choices.every(a=>a.type==='uma'&&a.mode==='slot'&&!a.uid));
+ assert.equal(view(1).inspection,null);
+ assert.equal(view(1).choices.length,0);
+ const front=mine.choices.filter(a=>a.line==='front');
+ assert.equal(front.length,full?4:3);
+ assert.ok(!mine.choices.some(a=>a.line==='energy'&&a.slot<3));
+ assert.equal(front.find(a=>a.slot===0)?.replaceUid,full?occupant.uid:undefined);
+ if(!full)assert.ok(!front.some(a=>a.slot===0));
+ const ap=room.match.players[0].apCards.filter(a=>a.ready).length;
+ const slot=full?0:1;
+ mine=choose(a=>a.mode==='slot'&&a.line==='front'&&a.slot===slot);
+ assert.equal(mine.inspection,null);
+ const entered=room.match.players[0].front[slot];
+ assert.equal(entered.uid,teio.uid);
+ assert.equal(entered.ready,true,'Teio activates itself on entry');
+ assert.equal(universalBp(pack,room.match,entered),5000);
+ assert.equal(universalImpact(pack,room.match,entered),1);
+ assert.equal(room.match.players[0].apCards.filter(a=>a.ready).length,ap);
+ assert.equal(room.match.players[0].removed.some(c=>c.uid===occupant.uid),full);
+ assert.equal(assertUniversalMatch(pack,room.match),true);
 });

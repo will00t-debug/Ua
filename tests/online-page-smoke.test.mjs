@@ -243,6 +243,43 @@ test('entering an online room uses the shared AI table, opening hand, and mullig
  assert.match(texts(appRoot),/將剩餘卡依序放回牌庫底/);
  assert.match(texts(appRoot),/點選放回牌庫底/);
  assert.doesNotMatch(texts(appRoot),/不登場任何卡|目白善信/);
+ // A completed private card selection must leave the modal and use the
+ // actual field, not eight destination buttons unrelated to the artwork.
+ for(const [stage,mode] of [['restSlot','fieldSlot'],['enterSlot','slot']]){
+  context.placeStage=stage;context.placeMode=mode;context.sent=[];
+  vm.runInContext(`app.pick=null;roomFixture.view.players[0].energy[0]={uid:'old',cardId:'BLC-1-010',name:'舊角色'};
+   roomFixture.choices=[
+    {index:3,type:'uma',mode:placeMode,line:'front',slot:1,label:'放到前線 2'},
+    {index:7,type:'uma',mode:placeMode,line:'energy',slot:0,replaceUid:'old',label:'移走原位置的卡，放到能源線 1'},
+    {index:9,type:'uma',mode:placeMode,line:'energy',slot:2,replaceUid:'stale',label:'失效的格子'}
+   ];roomFixture.inspection={kind:'effect-uma',stage:placeStage,direction:'bottom',placementUid:'mine-0',cards:[
+    {uid:'mine-0',cardId:'UPD-1-039',name:'東海帝王',actions:[]},
+    {uid:'mine-1',cardId:'UPD-1-059',name:'目白麥昆',actions:[]}
+   ]};sendAction=index=>sent.push(index);render();`,context);
+  assert.equal(appRoot.querySelectorAll('.online-effect-overlay').length,0,stage);
+  assert.match(texts(appRoot),/已選擇：東海帝王 · 點亮起的格子休息登場/);
+  assert.doesNotMatch(texts(appRoot),/放到前線 2|放到能源線 1|失效的格子|不符合條件 · 無法選擇|目白麥昆/);
+  const destinations=appRoot.querySelectorAll('.destination');
+  assert.equal(destinations.length,2,stage);
+  const vacant=destinations.find(node=>node.className.split(/\s+/).includes('empty'));
+  assert.ok(vacant?.handlers.click,stage);
+  vacant.handlers.click();
+  vm.runInContext("clickField(0,'energy',0,roomFixture.view.players[0].energy[0]);clickField(0,'energy',2,null);clickField(1,'front',1,null);",context);
+  assert.deepEqual(context.sent,[3,7],stage+' only the legal own cells submit their exact original index');
+  vm.runInContext("roomFixture.yourTurn=false;render();",context);
+  assert.equal(appRoot.querySelectorAll('.destination').length,0);
+  assert.doesNotMatch(texts(appRoot),/已選擇：東海帝王/);
+  vm.runInContext("roomFixture.yourTurn=true;",context);
+ }
+ // Restore the next ordering decision. The selected-card banner must not
+ // survive a transition into the remaining-card ordering dialog.
+ vm.runInContext(`roomFixture.choices=[{index:0,type:'uma',mode:'toBottom',uid:'mine-1',label:'下一個放到牌庫下面'}];
+ roomFixture.inspection={kind:'effect-uma',stage:'order',direction:'bottom',cards:[
+  {uid:'mine-1',cardId:'UPD-1-059',name:'目白麥昆',actions:[{index:0,label:'下一個放到牌庫下面'}]}
+ ]};render();`,context);
+ assert.match(texts(appRoot),/將剩餘卡依序放回牌庫底/);
+ assert.equal(appRoot.querySelectorAll('.online-effect-overlay').length,1);
+ assert.equal(appRoot.querySelectorAll('.online-uma-placement').length,0);
  // No actor privileges -> no inspected card may be present at all.
  vm.runInContext("roomFixture.yourTurn=false;app.inspectPick=null;render();",context);
  assert.doesNotMatch(texts(appRoot),/目白麥昆/);

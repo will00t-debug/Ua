@@ -722,9 +722,33 @@ function inlineBlock(room,legal){
  const skip=actions.find(action=>action.uid===null)||null;
  return blockers.length||skip?{blockers,skip}:null;
 }
+// Uma's staged deck entry already selected the physical card server-side.
+// Only the exact choice indices issued for this stage are clickable on the
+// board; no client-side UID stamping or additional legal action is needed.
+function privateUmaPlacement(room){
+ const inspection=room?.inspection;
+ if(!room?.yourTurn||room.view?.pending?.kind!=='effect-uma'||
+  room.view.pending.player!==room.seat||inspection?.kind!=='effect-uma')return null;
+ const mode=inspection.stage==='restSlot'?'fieldSlot':
+  inspection.stage==='enterSlot'?'slot':null;
+ if(!mode||!inspection.placementUid)return null;
+ const chosen=(inspection.cards||[]).find(card=>card.uid===inspection.placementUid);
+ const choices=room.choices||[];
+ if(!chosen||!choices.length||!choices.every(action=>action.type==='uma'&&
+  action.mode===mode&&Number.isInteger(action.index)&&
+  ['front','energy'].includes(action.line)&&Number.isInteger(action.slot)&&
+  action.slot>=0&&action.slot<4))return null;
+ return {card:chosen,choices};
+}
 function fieldPlan(engineSeat,line,index,card){
  const room=app.room;
  if(!tableReady()||engineSeat!==room.seat)return {type:'select'};
+ const placement=privateUmaPlacement(room);
+ if(placement){
+  const actions=placement.choices.filter(action=>action.line===line&&action.slot===index&&
+   (card?.uid?action.replaceUid===card.uid:action.replaceUid===undefined));
+  return actions.length?{type:'entry',mode:'normal',actions}:{type:'entry-wait',mode:'normal'};
+ }
  const legal=legalChoices();
  const pick=app.pick||{};
  const deploying=legal.some(action=>boardEntryMode(action));
@@ -792,7 +816,7 @@ function clickField(engineSeat,line,index,card){
  if(card){app.pick={uid:pick.uid===card.uid?null:card.uid,entryMode:null,options:null};app.zone=null;render();}
 }
 function clickHand(card){
- if(app.lifeRaidBoard)return;
+ if(app.lifeRaidBoard||privateUmaPlacement(app.room))return;
  if(!tableReady()||!card?.uid)return;
  const acts=legalChoices().filter(action=>action.uid===card.uid);
  const placed=acts.some(action=>boardEntryMode(action)||['move','step'].includes(action.type));
@@ -937,6 +961,7 @@ function playHint(room){
  prepareLifeRaid(room);
  if(!room?.yourTurn)return room?.view?.pending?.kind==='life-trigger'?'對手正在確認已公開的觸發。':'等待對手操作。';
  if(room.view?.phase==='setup')return '';
+ if(privateUmaPlacement(room))return '已選好登場角色，請點自己場上亮起的格子。';
  if(room.view?.pending?.kind==='block'&&room.view.pending.player===room.seat)return '點自己可以阻擋的角色，或選擇不阻擋。';
  const menu=lifeRaidMenu(room);
  if(menu?.phase==='activate')return '要發動這個突襲觸發嗎？';
@@ -990,7 +1015,7 @@ function entryModeButtons(room){
 }
 function dockChoices(room){
  const legal=room?.choices||[];
- if(!room?.yourTurn)return [];
+ if(!room?.yourTurn||privateUmaPlacement(room))return [];
  const menu=lifeRaidMenu(room);
  if(menu?.phase==='board')return [];
  if(menu)return legal.filter(action=>!(action.type==='chooseTrigger'&&
@@ -1020,6 +1045,13 @@ function choiceIsBoardEntry(room,index){
 function onlineInspectionGallery(room){
  const inspection=room?.yourTurn?room.inspection:null;
  if(!inspection||!Array.isArray(inspection.cards)||!inspection.cards.length)return null;
+ const placement=privateUmaPlacement(room);
+ if(placement){
+  const card=placement.card;
+  return el('button',{type:'button',class:'online-uma-placement',text:
+   '已選擇：'+(card.name||card.cardId)+' · 點亮起的格子休息登場',
+   onClick:()=>openOnlineCard(card)});
+ }
  const legalIndices=new Set((room.choices||[]).map(action=>action.index));
  const shown=inspection.cards.map(card=>({
   ...card,
@@ -1318,6 +1350,7 @@ function matchView(){
   battleUiError?el('button',{type:'button',class:'primary',text:'重新載入對戰介面',onClick:()=>{loadBattleUi(true);render();}}):null,
   el('button',{type:'button',text:'返回大廳',onClick:leaveFinished})));
  const you=view.players[seat];
+ const placement=privateUmaPlacement(room);
  const actions=el('div',{class:'actions'});
  const lifeOrder=onlineLifeOrderGallery(room);
  const hint=playHint(room);
@@ -1434,14 +1467,14 @@ function matchView(){
        el('small',{text:(card.owner===room.seat?'你':'對手')+' · '+card.label})));
     }))) :null;
  if(battleUi){
-  for(const node of [effectTarget?.node,lifeOrder?.node,visibleChoices?.node,app.inspectionPaused?null:inspection])
+  for(const node of [effectTarget?.node,lifeOrder?.node,visibleChoices?.node,app.inspectionPaused&&!placement?null:inspection])
    if(node)actions.append(node);
   if(recent)log.prepend(recent);
   if((view.openTriggers||[]).length)actions.prepend(triggers);
-  const placing=!!app.pick?.uid&&legalChoices().some(action=>boardEntryMode(action));
+  const placing=!!placement||!!app.pick?.uid&&legalChoices().some(action=>boardEntryMode(action));
   return battleUi.renderOnlineBattle({room,el,siteHeader:arenaHeader(),notices:notices(),
    renderLine:zone,hand:ownHand(you),actions,choices:legalChoices(),log,consent:consentControl(),
-   selectedUid:app.pick?.uid,paused:app.inspectionPaused,placing,
+   selectedUid:app.pick?.uid,paused:app.inspectionPaused&&!placement,placing,
    publicCards:(view.openTriggers||[]).length?view.openTriggers:(lastPublic?.cards||[]).filter(card=>card?.cardId&&[0,1].includes(card.owner)),
    blocking:inlineBlock(room,legalChoices()),onAction:sendAction,
    onPause:()=>{app.inspectionPaused=true;render();},onResume:()=>{app.inspectionPaused=false;render();},
