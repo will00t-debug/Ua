@@ -11,6 +11,7 @@ import {UPD_STAGING_IDS,createUpdStagingPack} from '../dist/universal-v2/upd-sta
 import {createUpdBattlePack,officialV2Pack} from '../dist/universal-v2/official-entry.mjs';
 import {editorV2Status} from '../dist/v2-editor-compat.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
+import {umaHandPlacementGroups,makeUmaHandPlacementPicker} from '../dist/universal-v2/uma-hand-placement-ui.mjs';
 import {uiActionLabel,V2_PENDING_LABELS} from '../dist/universal-v2/preview-actions.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  assertUniversalMatch,universalBp,universalImpact,universalImpactNull,effectiveRequiredEnergy,effectiveHandRequiredEnergy,
@@ -1935,4 +1936,86 @@ for(const full of [false,true])test('UPD-1-067 online: revealed Teio goes from c
  assert.equal(room.match.players[0].apCards.filter(a=>a.ready).length,ap);
  assert.equal(room.match.players[0].removed.some(c=>c.uid===occupant.uid),full);
  assert.equal(assertUniversalMatch(pack,room.match),true);
+});
+
+test('UPD-1-056: select one physical hand card, then its legal outside or deck-bottom destination',()=>{
+ const counts=deckOf({'UPD-1-056':4,'UPD-1-042':4,'UPD-1-044':4});
+ let s=reach(counts,1956);
+ for(let i=0;i<2;i++)seat(s,0,'UPD-1-042','energy',i);
+ const bright=hold(s,0,'UPD-1-056');
+ const a=take(s,0,'UPD-1-044'),b=take(s,0,'UPD-1-044');
+ onlyHand(s,0,[bright,a,b]);
+ s=act(s,x=>x.type==='play'&&x.uid===bright.uid&&x.line==='front');
+ assert.equal(s.pending.mode,'payActive');
+ const ap=s.players[0].apCards.filter(c=>c.ready).length;
+ s=act(s,x=>x.mode==='pay');
+ assert.equal(s.pending.mode,'placeOne');
+ assert.equal(s.players[0].front.find(c=>c?.uid===bright.uid).ready,true);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,ap-1);
+ const legal=legalUniversalActions(pack,s),view=universalPublicView(pack,s,0);
+ const args={pending:s.pending,seat:0,hand:view.players[0].hand,actions:legal};
+ const groups=umaHandPlacementGroups(args);
+ assert.equal(groups.length,4);
+ assert.equal(legal.length,8);
+ assert.deepEqual(groups.map(g=>g.card.uid),view.players[0].hand.map(c=>c.uid));
+ assert.equal(groups.filter(g=>g.card.cardId===a.cardId).length>=2,true);
+ assert.equal(umaHandPlacementGroups({...args,seat:1,hand:null}).length,0);
+ assert.equal(umaHandPlacementGroups({...args,actions:legal.filter(x=>x.mode==='discard')}).length,0);
+ assert.equal(umaHandPlacementGroups({...args,actions:[...legal,{type:'uma',mode:'bottomHand',uid:'1-private'}]}).length,0);
+
+ // Exercise the same two-stage picker used by the solo and online clients.
+ // Choosing / changing a card never submits an action.
+ const el=(tag,props,...children)=>({tag,props,children,
+  append(...nodes){this.children.push(...nodes);},
+  replaceChildren(...nodes){this.children=nodes;}});
+ let room={code:'ABCD2345',status:'playing',revision:1,first:0,match:s,log:[],updatedAt:1,
+  seats:[0,1].map(side=>({userId:'user'+side,username:'玩家'+side,title:'upd',battleCounts:counts}))};
+ const repos={pruneRooms(){},loadRoom:()=>structuredClone(room),saveRoom:r=>{room=structuredClone(r);}};
+ const onlineView=seat=>dispatchRoom(repos,{op:'view',code:room.code,userId:'user'+seat},2).public;
+ const mine=onlineView(0),foe=onlineView(1);
+ assert.equal(mine.inspection,null);
+ assert.equal(foe.view.players[0].hand,null);
+ assert.equal(foe.choices.length,0);
+ for(const online of [false,true]){
+  const choices=online?mine.choices:legal;
+  let sent=[],allowed=true;
+  const picker=makeUmaHandPlacementPicker({...args,actions:choices,el,
+   pending:online?mine.view.pending:s.pending,hand:online?mine.view.players[0].hand:args.hand,
+   gridProps:{},optionsProps:{},
+   cardName:card=>card.cardId,cardTile:(card,caption,onClick)=>el('button',{card,caption,onClick}),
+   onAction:action=>sent.push(action),canChoose:()=>allowed});
+  assert.ok(picker);
+  const grid=()=>picker.children[1];
+  const tile=uid=>grid().children.find(node=>node.props.card.uid===uid);
+  assert.equal(grid().children.length,4);
+  tile(a.uid).props.onClick();
+  assert.deepEqual(sent,[]);
+  assert.equal(grid().children.length,1);
+  assert.equal(grid().children[0].props.card.uid,a.uid);
+  const buttons=()=>picker.children[2].children;
+  assert.deepEqual(buttons().map(btn=>btn.props.text),['放到場外','放到牌庫下面','返回選牌']);
+  buttons()[2].props.onClick();
+  assert.equal(grid().children.length,4);
+  tile(b.uid).props.onClick();
+  allowed=false;
+  buttons()[0].props.onClick();
+  assert.deepEqual(sent,[]);
+  allowed=true;
+  buttons()[online?1:0].props.onClick();
+  const mode=online?'bottomHand':'discard';
+  assert.deepEqual(sent,[choices.find(x=>x.uid===b.uid&&x.mode===mode)]);
+  let result;
+  if(online){
+   dispatchRoom(repos,{op:'act',code:room.code,userId:'user0',index:sent[0].index},3);
+   result=room.match;
+  }else result=dispatchUniversalAction(pack,s,sent[0]);
+  assert.equal(result.players[0].hand.length,3);
+  assert.equal(result.players[0].hand.some(c=>c.uid===a.uid),true);
+  assert.equal(result.players[0].hand.some(c=>c.uid===b.uid),false);
+  assert.equal(result.players[0].apCards.filter(c=>c.ready).length,ap-1);
+  assert.equal(result.pending,null);
+  if(online)assert.equal(result.players[0].deck.at(-1).uid,b.uid);
+  else assert.equal(result.players[0].outside.at(-1).uid,b.uid);
+  assert.equal(assertUniversalMatch(pack,result),true);
+ }
 });

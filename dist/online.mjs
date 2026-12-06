@@ -47,7 +47,7 @@ if(battleUi)watchBattleViewport(battleUi);
 function loadBattleUi(retry=false){
  if(battleUi||battleUiLoading||battleUiError&&!retry)return;
  battleUiLoading=true;battleUiError=false;
- const url='./universal-v2/online-battle-ui.mjs?v=20261201attacklife-upd11'+(retry?'&retry='+Date.now():'');
+ const url='./universal-v2/online-battle-ui.mjs?v=20261207upd16'+(retry?'&retry='+Date.now():'');
  import(url).then(module=>{
   battleUi=module;battleUiLoading=false;
   watchBattleViewport(module);
@@ -1196,6 +1196,27 @@ function visibleChoiceCard(room,action){
 // Deck looks stay on the private inspection payload. Skip/decline stays text.
 function onlineVisibleChoiceGallery(room,choices){
  if(!room?.yourTurn||app.inspectionPaused||room.view?.pending?.player!==room.seat)return null;
+ const handPlacement=battleUi?.makeUmaHandPlacementPicker?.({el,pending:room.view.pending,
+  seat:room.seat,hand:room.view.players?.[room.seat]?.hand,actions:choices,
+  gridProps:{class:'online-inspection-grid',
+   style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,100px));gap:8px;align-content:start;justify-content:start;max-height:38dvh;overflow-y:auto'},
+  optionsProps:{class:'online-inspection-options'},
+  cardName:card=>onlineCardDefinition(card.cardId)?.name||card.name||card.cardId,
+  cardTile:(card,caption,onClick)=>{
+   const name=onlineCardDefinition(card.cardId)?.name||card.name||card.cardId;
+   const img=el('img',{src:cardSrc(card)||'assets/mark.svg',alt:name,loading:'lazy',decoding:'async'});
+   img.addEventListener('error',()=>{if(!img.src.endsWith('/assets/mark.svg'))img.src='assets/mark.svg';});
+   return el('button',{type:'button',class:'online-inspection-card eligible',
+    'aria-label':name+'，'+caption,disabled:app.busy,onClick},
+    el('span',{class:'online-inspection-art',
+     style:'display:block;width:100%;max-width:96px;max-height:138px;aspect-ratio:63/88;overflow:hidden'},img),
+    el('strong',{text:name}),el('small',{text:caption}));
+  },onAction:action=>sendAction(action.index),
+  canChoose:()=>!app.busy&&app.room?.yourTurn&&app.room.code===room.code&&
+   app.room.revision===room.revision&&app.room.seat===room.seat});
+ if(handPlacement)return {node:el('section',{class:'online-private-inspection',role:'region',
+  'aria-label':'效果：選擇手牌'},el('h2',{text:'效果：選擇手牌'}),handPlacement),
+  handled:new Set(choices.map(action=>action.index))};
  const groups=new Map();
  for(const action of choices||[]){
   if(!Number.isInteger(action?.index))continue;

@@ -1,3 +1,4 @@
+export {makeUmaHandPlacementPicker} from './uma-hand-placement-ui.mjs?v=20261207upd16';
 import {attackLifeSummary} from './attack-life-context-ui.mjs';
 // Presentation only. Online commands keep their server-issued action index.
 // New cards must not repeat a fixed UI mistake. See docs/v2-handoff/V2-do-not-regress.md.
