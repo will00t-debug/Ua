@@ -47,7 +47,7 @@ if(battleUi)watchBattleViewport(battleUi);
 function loadBattleUi(retry=false){
  if(battleUi||battleUiLoading||battleUiError&&!retry)return;
  battleUiLoading=true;battleUiError=false;
- const url='./universal-v2/online-battle-ui.mjs?v=20261201attacklife-upd11'+(retry?'&retry='+Date.now():'');
+ const url='./universal-v2/online-battle-ui.mjs?v=20261201attacklife-upd16'+(retry?'&retry='+Date.now():'');
  import(url).then(module=>{
   battleUi=module;battleUiLoading=false;
   watchBattleViewport(module);
@@ -1196,6 +1196,31 @@ function visibleChoiceCard(room,action){
 // Deck looks stay on the private inspection payload. Skip/decline stays text.
 function onlineVisibleChoiceGallery(room,choices){
  if(!room?.yourTurn||app.inspectionPaused||room.view?.pending?.player!==room.seat)return null;
+ const gridProps={class:'online-inspection-grid',
+  style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,100px));gap:8px;align-content:start;justify-content:start;max-height:38dvh;overflow-y:auto'};
+ const visibleTile=(card,caption,props={},tag='button')=>{
+  const img=el('img',{src:cardSrc({cardId:card.cardId})||'assets/mark.svg',
+   alt:card.name,loading:'lazy',decoding:'async'});
+  img.addEventListener('error',()=>{
+   if(!img.src.endsWith('/assets/mark.svg'))img.src='assets/mark.svg';
+  });
+  return el(tag,{class:'online-inspection-card eligible',...props},
+   el('span',{class:'online-inspection-art',
+    style:'display:block;width:100%;max-width:96px;max-height:138px;aspect-ratio:63/88;overflow:hidden'},img),
+   el('strong',{text:card.name}),el('small',{text:caption}));
+ };
+ const cardName=card=>onlineCardDefinition(card.cardId)?.name||card.name||card.cardId;
+ const handPlacement=battleUi?.makeUmaHandPlacementPicker?.({el,pending:room.view.pending,
+  seat:room.seat,hand:room.view.players?.[room.seat]?.hand,actions:choices,
+  gridProps,optionsProps:{class:'online-inspection-options'},cardName,
+  cardTile:(card,caption,onClick)=>visibleTile({...card,name:cardName(card)},caption,
+   {type:'button','aria-label':cardName(card)+'，'+caption,disabled:app.busy,onClick}),
+  onAction:action=>sendAction(action.index),
+  canChoose:()=>!app.busy&&app.room?.yourTurn&&app.room.code===room.code&&
+   app.room.revision===room.revision&&app.room.seat===room.seat});
+ if(handPlacement)return {node:el('section',{class:'online-private-inspection',role:'region',
+  'aria-label':'效果：選擇手牌'},el('h2',{text:'效果：選擇手牌'}),handPlacement),
+  handled:new Set(choices.map(action=>action.index))};
  const groups=new Map();
  for(const action of choices||[]){
   if(!Number.isInteger(action?.index))continue;
@@ -1210,23 +1235,13 @@ function onlineVisibleChoiceGallery(room,choices){
   el('h2',{text:'效果：選擇對象'}),
   el('p',{class:'online-inspection-hint',text:
    '點卡圖完成這個選擇。沒有卡圖的按鈕是放棄或結算方式。'}));
- const grid=el('div',{class:'online-inspection-grid',
-  style:'display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,100px));gap:8px;align-content:start;justify-content:start;max-height:38dvh;overflow-y:auto'});
+ const grid=el('div',gridProps);
  const handled=new Set();
  for(const {card,actions} of groups.values()){
   const single=actions.length===1;
-  const img=el('img',{src:cardSrc({cardId:card.cardId})||'assets/mark.svg',
-   alt:card.name,loading:'lazy',decoding:'async'});
-  img.addEventListener('error',()=>{
-   if(!img.src.endsWith('/assets/mark.svg'))img.src='assets/mark.svg';
-  });
-  const tile=el(single?'button':'div',{class:'online-inspection-card eligible',
-   ...(single?{type:'button','aria-label':actions[0].label,disabled:app.busy,
-    onClick:()=>sendAction(actions[0].index)}:{})},
-   el('span',{class:'online-inspection-art',
-     style:'display:block;width:100%;max-width:96px;max-height:138px;aspect-ratio:63/88;overflow:hidden'},img),
-   el('strong',{text:card.name}),
-   el('small',{text:single?actions[0].label:'選擇下方效果'}));
+  const tile=visibleTile(card,single?actions[0].label:'選擇下方效果',
+   single?{type:'button','aria-label':actions[0].label,disabled:app.busy,
+    onClick:()=>sendAction(actions[0].index)}:{},single?'button':'div');
   grid.append(tile);
   if(!single){
    const options=el('div',{class:'online-inspection-options','aria-label':card.name+' 的合法操作'});

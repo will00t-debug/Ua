@@ -1,3 +1,4 @@
+import {makeUmaHandPlacementPicker} from './universal-v2/uma-hand-placement-ui.mjs?v=20261207upd16';
 import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // Experimental manual UNION ARENA V2 browser preview.
 // This entrypoint is intentionally NOT linked from the production index.html.
@@ -738,7 +739,20 @@ function pendingDialog(legal,view){
   for(const card of shown)row.append(triggerTile(card));
   dialog.append(row);
  }
- const list=el('div',{class:'action-list'+((gallery||blockGallery)?' choice-gallery':'')});
+ const handPlacement=makeUmaHandPlacementPicker({el,pending:s.pending,seat:0,
+  hand:view.players[0].hand,actions:legal,gridProps:{class:'action-list choice-gallery'},
+  optionsProps:{class:'action-list'},cardName:card=>cardDef(0,card.cardId)?.name||card.cardId,
+  cardTile:(card,caption,onClick)=>{
+   const name=cardDef(0,card.cardId)?.name||card.cardId;
+   return el('button',{type:'button',class:'choice-card recommended',
+    'aria-label':name+'，'+caption,onClick},
+    el('span',{class:'choice-card-arts'},
+     el('span',{class:'choice-card-art'},choicePicture(card.cardId,name,0))),
+    el('span',{class:'choice-card-name',text:name}),
+    el('span',{class:'choice-card-caption',text:caption}));
+  },onAction:applyAction,canChoose:()=>app.state===s&&!app.busy});
+ const list=handPlacement||el('div',{class:'action-list'+((gallery||blockGallery)?' choice-gallery':'')});
+ if(!handPlacement){
  for(const card of entryCards)list.append(pendingEntrySelectControl(card,legal));
  for(const card of pictured)list.append(inspectedChoiceControl(card));
  for(const row of rows){
@@ -757,6 +771,7 @@ function pendingDialog(legal,view){
   if(raidStage.skip)list.append(btn('返回',()=>{
    app.lifeRaidActivated=false;app.selectedUid=null;app.entryMode=null;app.raidBaseUid=null;render();
   },'quiet'));
+ }
  }
  dialog.append(list);
  overlay.append(dialog);
