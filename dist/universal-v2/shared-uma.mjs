@@ -733,14 +733,9 @@ export function legalUmaPending(api,pack,s){
  }
  if(q.mode==='enterSlot'){
   const pl=s.players[q.player];
-  const acts=[];
-  for(const line of ['front','energy']){
-   pl[line].forEach((c,slot)=>{
-    if(!c)acts.push({type:'uma',mode:'slot',line,slot});
-    else acts.push({type:'uma',mode:'slot',line,slot,replaceUid:c.uid});
-   });
-  }
-  return acts;
+  // A partially occupied line has only its empty cells available. Full-line
+  // squeezing must carry the shared reducer's exact replacement UID.
+  return fieldSlots(api,pl).map(action=>({...action,mode:'slot'}));
  }
  if(q.mode==='buffDraw')
   return [{type:'uma',mode:'skip'},...q.choices.map(uid=>({type:'uma',mode:'buff',uid}))];
@@ -1022,14 +1017,20 @@ export function resolveUmaPending(api,pack,s,action){
  }
  if(q.mode==='enterSlot'){
   const index=pl.deck.findIndex(c=>c.uid===q.uid);
-  if(index<0||!['front','energy'].includes(action.line))throw Error('Rest entry lost its card');
+  if(index<0||action.mode!=='slot'||!['front','energy'].includes(action.line))throw Error('Rest entry lost its card');
   const occupied=pl[action.line][action.slot];
   if(occupied&&action.replaceUid!==occupied.uid)throw Error('Full line needs the removed card');
+  if(!occupied&&action.replaceUid)throw Error('Empty cell has no replacement');
+  // UPD-1-067: release the completed placement choice before invoking the
+  // shared entry primitive. Grant the event's BP first and do not clear any
+  // new pending effect opened by the character's own onPlay.
+  s.pending=null;
   api.effectEnter(pack,s,{owner:q.player,from:'deck',uid:q.uid,line:action.line,slot:action.slot,
-   replaceUid:occupied?occupied.uid:undefined,ready:false,sourceUid:q.sourceUid});
-  const entered=api.location(s,q.player,q.uid)?.c;
-  if(entered)buff(entered,q.bp,{untilTurn:s.turn});
-  clear(api,pack,s);return true;
+   replaceUid:occupied?occupied.uid:undefined,ready:false,sourceUid:q.sourceUid,skipOnPlay:true});
+  const entered=pl[action.line][action.slot];
+  buff(entered,q.bp,{untilTurn:s.turn});
+  api.applyEffects(pack,s,entered,'onPlay',q.player,'deckEffect',q.sourceUid);
+  return true;
  }
  if(q.mode==='selfBottom'){
   if(action.mode==='skip'){clear(api,pack,s);return true;}
