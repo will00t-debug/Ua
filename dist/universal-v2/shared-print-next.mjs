@@ -211,7 +211,7 @@ export function runSharedPrintNextJob(api,pack,s,job){
   const choices=api.field(pl).filter(card=>card.uid!==job.sourceUid&&
    api.card(pack,card).type==='character').map(card=>card.uid);
   if(choices.length)open(s,{kind:'effect-next',mode:'retireOther',player:owner,
-   sourceUid:job.sourceUid,choices,draw:job.draw});
+   sourceUid:job.sourceUid,choices,draw:job.draw,optional:true});
   return true;
  }
  if(job.op==='recoverOutsideClause'){
@@ -347,7 +347,9 @@ export function legalSharedPrintNextPending(api,pack,s){
  if(q.mode==='topBuff')return q.choices.map(uid=>({type:'nextPrint',mode:'top',uid}));
  if(q.mode==='recover'||q.mode==='retireOther'||q.mode==='moveTrait'||
   q.mode==='handOutside'||q.mode==='handActive'||q.mode==='buffAny'){
-  const skip=q.optional===true?[{type:'nextPrint',mode:'skip'}]:[];
+  // The printed retirement is always optional, including older saved rooms
+  // where the pending object predates the explicit optional flag.
+  const skip=q.mode==='retireOther'||q.optional===true?[{type:'nextPrint',mode:'skip'}]:[];
   return [...skip,...(q.choices||[]).map(uid=>({type:'nextPrint',mode:'pick',uid}))];
  }
  if(q.mode==='fork')return [

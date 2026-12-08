@@ -1070,6 +1070,10 @@ function sharedPrintChoiceLabel(action,{pack,state}={}){
  const skip=action.uid===null||mode==='skip';
  const seat=()=> (action.line==='energy'?'能源線':'前線')+' '+(action.slot+1);
  switch(action.type){
+  case 'nextPrint':
+   if(q.kind==='effect-next'&&q.mode==='retireOther')
+    return mode==='skip'?'不退場，不抽牌':'使 '+name()+' 退場，抽 2 張';
+   return '';
   case 'choosePrintLook':return skip?'不加入手牌，處理其餘卡':'公開 '+name()+' 並加入手牌';
   case 'choosePrintPay':return skip?'不棄牌，不回收':'將 '+name()+' 放到場外，支付回收成本';
   case 'choosePrintMode':{

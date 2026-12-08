@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMgsV2Pack} from '../dist/universal-v2/mgs-pack.mjs';
 import {validateUniversalDeck} from '../dist/universal-v2/pack.mjs';
+import {uiActionLabel} from '../dist/universal-v2/preview-actions.mjs';
 import {dispatchUniversalAction,legalUniversalActions,newUniversalMatch,
  universalBp,universalPublicView} from '../dist/universal-v2/engine.mjs';
 
@@ -535,4 +536,74 @@ test('Q1644 does not invoke a raid-boxed onRetire when Koyomi is not raiding',()
  assert.equal(entered.uid,origin.uid);
  assert.equal(entered.ready,false);
  assert.equal(universalBp(pack,raided,raided.players[0].front.find(card=>card?.uid===source.uid)),4000);
+});
+
+test('MGS-1-103 may retire at most one other own character, then draw exactly two',()=>{
+ const counts=countsFor(['MGS-1-103','MGS-1-050','MGS-1-109'],{'MGS-1-035':4});
+ let s=toPhase(fresh(counts,42103),'main');
+ readyAp(s,0,2);
+ const active=sit(s,0,'MGS-1-035','energy');
+ const resting=sit(s,0,'MGS-1-035','energy',{ready:false});
+ const otherFront=sit(s,0,'MGS-1-035','front');
+ const front=sit(s,0,'MGS-1-050','front');
+ const field=sit(s,0,'MGS-1-109','energy');
+ const opponent=sit(s,1,'MGS-1-035','front');
+ const source=take(s,0,'MGS-1-103');s.players[0].hand.push(source);
+ s=use(s,legalUniversalActions(packs,s).find(a=>a.type==='play'&&a.uid===source.uid&&a.line==='energy'&&!a.replaceUid));
+ assert.equal(s.pending.mode,'retireOther');
+ assert.equal(s.pending.sourceUid,source.uid);
+ const choices=legalUniversalActions(packs,s);
+ const decline={type:'nextPrint',mode:'skip'};
+ assert.deepEqual(choices.filter(a=>a.mode==='pick').map(a=>a.uid).sort(),
+  [active.uid,resting.uid,otherFront.uid,front.uid].sort());
+ assert.ok(choices.some(a=>a.mode==='skip'));
+ assert.match(uiActionLabel(decline,{pack:packs,state:s}),/不退場.*不抽/);
+ assert.match(uiActionLabel({type:'nextPrint',mode:'pick',uid:resting.uid},{pack:packs,state:s}),/退場.*抽 2 張/);
+ // Reject self, fields and opponents, and any attempt to choose more than one.
+ for(const uid of [source.uid,field.uid,opponent.uid])
+  assert.throws(()=>use(s,{type:'nextPrint',mode:'pick',uid}),/not currently legal/);
+ assert.throws(()=>use(s,{type:'nextPrint',mode:'pick',uids:[resting.uid,front.uid]}),/not currently legal/);
+ const deck=s.players[0].deck.length,hand=s.players[0].hand.length,out=s.players[0].outside.length;
+ const skipped=use(s,decline);
+ assert.equal(skipped.pending,null);
+ assert.equal(skipped.players[0].deck.length,deck);
+ assert.equal(skipped.players[0].hand.length,hand);
+ assert.equal(skipped.players[0].outside.length,out);
+ // An existing room saved before the optional flag fix can still decline.
+ const old=structuredClone(s);delete old.pending.optional;
+ assert.equal(use(old,decline).pending,null);
+ for(const target of [resting,front]){
+  const done=use(s,{type:'nextPrint',mode:'pick',uid:target.uid});
+  assert.equal(done.pending,null);
+  assert.equal(done.players[0].deck.length,deck-2);
+  assert.equal(done.players[0].hand.length,hand+2);
+  assert.equal(done.players[0].outside.length,out+1);
+  assert.equal(done.players[0].outside.at(-1).uid,target.uid);
+  assert.ok(done.players[0].energy.some(c=>c?.uid===source.uid));
+  assert.equal(done.players[0].apCards.filter(c=>c.ready&&c.inPlay).length,1);
+  assert.throws(()=>use(done,{type:'nextPrint',mode:'pick',uid:active.uid}),/not currently legal/);
+ }
+});
+
+test('MGS-1-103 replacing a full energy cell never forces a second character to leave',()=>{
+ const counts=countsFor(['MGS-1-103','MGS-1-050'],{'MGS-1-035':4});
+ let s=toPhase(fresh(counts,42104),'main');
+ readyAp(s,0,1);
+ const others=Array.from({length:4},()=>sit(s,0,'MGS-1-035','energy'));
+ const front=sit(s,0,'MGS-1-050','front');
+ const source=take(s,0,'MGS-1-103');s.players[0].hand.push(source);
+ const replace=others[3];
+ const hand=s.players[0].hand.length,deck=s.players[0].deck.length,out=s.players[0].outside.length;
+ s=use(s,legalUniversalActions(packs,s).find(a=>a.type==='play'&&a.uid===source.uid&&a.line==='energy'&&a.replaceUid===replace.uid));
+ assert.equal(s.pending.mode,'retireOther');
+ assert.equal(s.players[0].energy[3].uid,source.uid);
+ assert.ok(s.players[0].removed.some(c=>c.uid===replace.uid));
+ assert.equal(s.pending.choices.includes(replace.uid),false);
+ s=use(s,{type:'nextPrint',mode:'skip'});
+ assert.equal(s.pending,null);
+ assert.deepEqual(s.players[0].energy.map(c=>c.uid),[...others.slice(0,3).map(c=>c.uid),source.uid]);
+ assert.ok(s.players[0].front.some(c=>c?.uid===front.uid));
+ assert.equal(s.players[0].hand.length,hand-1);
+ assert.equal(s.players[0].deck.length,deck);
+ assert.equal(s.players[0].outside.length,out);
 });
