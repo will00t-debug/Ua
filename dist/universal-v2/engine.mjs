@@ -59,7 +59,7 @@ import {runSharedPrintMoreJob,legalSharedPrintMorePending,resolveSharedPrintMore
  queuePrintMoreAttackEnd,queuePrintMorePhaseEnd,sharedPrintBottomDeployChoices,
  assertChainRaidJob,assertChainRaidPending} from './shared-print-more.mjs?v=20261202allen';
 import {runSharedPrintNextJob,legalSharedPrintNextPending,resolveSharedPrintNextPending,
- legalSharedPrintNextActivations,activateSharedPrintNext} from './shared-print-next.mjs?v=20261205upd8';
+ legalSharedPrintNextActivations,activateSharedPrintNext} from './shared-print-next.mjs?v=20261208mgs103';
 import {runSharedPrintLastJob,legalSharedPrintLastPending,resolveSharedPrintLastPending,
  legalSharedPrintLastActivations,activateSharedPrintLast} from './shared-print-last.mjs';
 import {runSharedPrintVol2Job,legalSharedPrintVol2Pending,resolveSharedPrintVol2Pending,
