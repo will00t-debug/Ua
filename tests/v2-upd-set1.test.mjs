@@ -12,6 +12,7 @@ import {createUpdBattlePack,officialV2Pack} from '../dist/universal-v2/official-
 import {editorV2Status} from '../dist/v2-editor-compat.mjs';
 import {TITLES} from '../dist/title-registry.mjs';
 import {umaHandPlacementGroups,makeUmaHandPlacementPicker} from '../dist/universal-v2/uma-hand-placement-ui.mjs';
+import {grantContinuousState} from '../dist/universal-v2/continuous-states.mjs';
 import {uiActionLabel,V2_PENDING_LABELS} from '../dist/universal-v2/preview-actions.mjs';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  assertUniversalMatch,universalBp,universalImpact,universalImpactNull,effectiveRequiredEnergy,effectiveHandRequiredEnergy,
@@ -1456,6 +1457,127 @@ test('distinct rest entry uses an empty cell and a zero-gen aura is green only w
  assert.equal(universalEnergyByColor(pack,s,0).green||0,0);
  assert.equal(fuel.cardId,'UPD-1-107');
  assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+// UPD-1-081: Q2532 uses printed generation, Q2533 explicitly stacks two
+// face-up front Raids. The source also meets its own printed-zero condition.
+test('Suzuka aura gives each printed-zero field card live front energy and public production',()=>{
+ const counts=deckOf({'UPD-1-081':4,'UPD-1-078':4,'UPD-1-107':4,'UPD-1-079':4,'UPD-1-082':4});
+ const s=reach(counts,3081);
+ const source=seat(s,0,'UPD-1-081','front',0);
+ bury(s,0,source,'UPD-1-078');
+ const sky=seat(s,0,'UPD-1-107','front',1);
+ const printedOne=seat(s,0,'UPD-1-078','front',2);
+ const zeroEnergy=seat(s,0,'UPD-1-107','energy',0);
+ const vanilla=seat(s,0,'UPD-1-079','energy',1);
+ const printedOneEnergy=seat(s,0,'UPD-1-082','energy',2);
+ source.ready=false;
+ sky.ready=false;
+ assert.equal(universalCardEnergy(pack,s,0,source),1,'the Raid grants itself energy');
+ for(const c of [sky,zeroEnergy,vanilla])assert.equal(universalCardEnergy(pack,s,0,c),1);
+ assert.equal(universalCardEnergy(pack,s,0,printedOne),0,'printed generation 1 is not a front producer');
+ assert.equal(universalCardEnergy(pack,s,0,printedOneEnergy),1,'required energy 0 does not mean generation 0');
+ assert.equal(universalEnergyByColor(pack,s,0).green,5);
+ const view=universalPublicView(pack,s,1);
+ assert.deepEqual(view.players[0].front.slice(0,3).map(c=>c.produces),[1,1,undefined]);
+ assert.deepEqual(view.players[0].energy.slice(0,3).map(c=>c.produces),[1,1,1]);
+ assert.equal(view.players[0].energyTotal,5);
+ assert.equal(view.players[0].hand,null,'production does not expose the opponent hand');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('Q2533 two Suzuka Raids stack per printed-zero physical card',()=>{
+ const counts=deckOf({'UPD-1-081':4,'UPD-1-078':4,'UPD-1-107':4,'UPD-1-079':4,'UPD-1-082':4});
+ const s=reach(counts,3082);
+ const sources=[0,1].map(slot=>seat(s,0,'UPD-1-081','front',slot));
+ for(const c of sources)bury(s,0,c,'UPD-1-078');
+ const sky=seat(s,0,'UPD-1-107','front',2);
+ const vanilla=seat(s,0,'UPD-1-079','energy',0);
+ const one=seat(s,0,'UPD-1-082','energy',1);
+ for(const c of [...sources,sky,vanilla])assert.equal(universalCardEnergy(pack,s,0,c),2);
+ assert.equal(universalEnergyByColor(pack,s,0).green,9);
+ assert.equal(universalPublicView(pack,s).players[0].energyTotal,9);
+ assert.equal(assertUniversalMatch(pack,s),true);
+ // Arithmetic-only fixture: Uma's deck has no energy-doubling print. Do not
+ // pass a synthetic grant off as a legal persisted match or weaken its guard.
+ const doubled=structuredClone(s);
+ doubled.energyDoubles[0]=1;
+ for(const c of [...sources,sky,vanilla])assert.equal(universalCardEnergy(pack,doubled,0,c),4);
+ assert.equal(universalCardEnergy(pack,doubled,0,one),2);
+ assert.equal(universalEnergyByColor(pack,doubled,0).green,18);
+});
+
+test('Suzuka aura follows live source line, Raid, suppression and UID without disabling a recipient',()=>{
+ const counts=deckOf({'UPD-1-081':4,'UPD-1-078':4,'UPD-1-107':4});
+ const s=reach(counts,3083);
+ const source=seat(s,0,'UPD-1-081','front',0);
+ bury(s,0,source,'UPD-1-078');
+ const sky=seat(s,0,'UPD-1-107','front',1);
+ const stale={...sky};
+ grantContinuousState(s,{kind:'originalEffectsDisabled',controller:0,sourceUid:sky.uid,
+  targetUid:sky.uid,until:{player:0,phase:'attack',edge:'start'},sourceLinked:false});
+ assert.equal(universalCardEnergy(pack,s,0,stale),1,'recipient original text loss does not erase the external aura');
+ s.players[0].front[0]=null;
+ s.players[0].energy[0]=source;
+ assert.equal(universalCardEnergy(pack,s,0,stale),0,'the source must remain on the front');
+ s.players[0].energy[0]=null;
+ s.players[0].front[0]=source;
+ source.faceDown=true;
+ assert.equal(universalEnergyByColor(pack,s,0).green||0,0);
+ source.faceDown=false;
+ const base=source.stack.pop();
+ s.players[0].outside.push(base);
+ assert.equal(universalCardEnergy(pack,s,0,stale),0,'ordinary play does not unlock Raid text');
+ source.stack.push(s.players[0].outside.pop());
+ grantContinuousState(s,{kind:'originalEffectsDisabled',controller:0,sourceUid:source.uid,
+  targetUid:source.uid,until:{player:0,phase:'attack',edge:'start'},sourceLinked:false});
+ assert.equal(universalEnergyByColor(pack,s,0).green||0,0,'source suppression removes the aura');
+ s.players[0].front[1]=null;
+ s.players[0].outside.push(sky);
+ assert.equal(universalCardEnergy(pack,s,0,stale),0,'an old UID reference cannot produce after leaving');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('Suzuka aura uses printed zero even after UPD-1-080 gains its own energy',()=>{
+ const counts=deckOf({'UPD-1-081':4,'UPD-1-078':4,'UPD-1-080':4,'UPD-1-107':4});
+ let s=reach(counts,3084);
+ const source=seat(s,0,'UPD-1-081','front',0);
+ bury(s,0,source,'UPD-1-078');
+ const exclusive=seat(s,0,'UPD-1-080','front',1);
+ const exclusiveEnergy=seat(s,0,'UPD-1-080','energy',0);
+ assert.equal(universalCardEnergy(pack,s,0,exclusive),2);
+ assert.equal(universalCardEnergy(pack,s,0,exclusiveEnergy),2);
+ const sky=seat(s,0,'UPD-1-107','front',2);
+ assert.equal(universalCardEnergy(pack,s,0,exclusive),1,'another name stops only the exclusive printed ability');
+ assert.equal(universalCardEnergy(pack,s,0,exclusiveEnergy),1);
+ assert.equal(universalCardEnergy(pack,s,0,sky),1);
+ const toPlay=hold(s,0,'UPD-1-078');
+ s=act(s,a=>a.type==='play'&&a.uid===toPlay.uid&&a.line==='energy'&&a.slot===1);
+ assert.equal(universalEnergyByColor(pack,s,0).green,5,'paid play uses the same production as the public view');
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('Suzuka aura never changes the recipient printed color or lends energy across players',()=>{
+ // A color-variant fixture exercises the shared color accounting; it is not
+ // a claim that the real green UPD-1-107 is printed blue.
+ const mixed={...pack,cards:{...pack.cards,'UPD-1-107':{...pack.cards['UPD-1-107'],color:'blue'}}};
+ const counts=deckOf({'UPD-1-081':4,'UPD-1-078':4,'UPD-1-107':4});
+ const s=reach(counts,3085);
+ const source=seat(s,0,'UPD-1-081','front',0);
+ bury(s,0,source,'UPD-1-078');
+ const blue=seat(s,0,'UPD-1-107','front',1);
+ const enemy=seat(s,1,'UPD-1-107','front',0);
+ assert.equal(universalCardEnergy(mixed,s,0,blue),1);
+ assert.equal(universalEnergyByColor(mixed,s,0).green,2);
+ assert.equal(universalEnergyByColor(mixed,s,0).blue||0,0,'the extra pip is green regardless of printed color');
+ assert.equal(universalCardEnergy(mixed,s,1,enemy),0);
+ assert.equal(mixed.cards[blue.cardId].color,'blue');
+ s.players[0].front[1]=null;
+ s.players[0].energy[0]=blue;
+ blue.buffs.push({energy:2,color:'blue',untilTurn:s.turn});
+ assert.equal(universalCardEnergy(mixed,s,0,blue),3);
+ assert.deepEqual({...universalEnergyByColor(mixed,s,0)},{green:2,blue:2});
+ assert.equal(assertUniversalMatch(mixed,s),true);
 });
 
 test('step and impact null stay inside the raid frame',()=>{

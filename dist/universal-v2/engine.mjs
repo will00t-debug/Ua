@@ -1221,6 +1221,36 @@ function modeSubsets(modes,limit){
 // frontGeneratesEnergy characters also produce from their own FRONT line.
 // Use physical live zones, not a cached production or hand-card flag.
 export function universalCardEnergy(pack,s,p,c){
+ return readCardEnergy(pack,s,p,c);
+}
+// UPD-1-081 / official Q2532-Q2533: test the recipient's PRINTED generation,
+// count each live front Raid, and grant green energy even to another color.
+// Losing a recipient's original text does not suppress a different source.
+function zeroGenAuraCount(pack,s,p){
+ return s.players[p].front.reduce((amount,src)=>{
+  if(!src||src.faceDown)return amount;
+  const rule=card(pack,src).zeroGenFrontAura;
+  return rule?.color==='green'&&rule.amount===1&&!originalEffectsDisabled(s,src)&&
+   raidBoxTextLive(pack,src,'zeroGenFrontAura')?
+   amount+rule.amount:amount;
+ },0);
+}
+function zeroGenAuraBonus(pack,s,p,c,auraCount){
+ return !c||c.faceDown||card(pack,c).gen!==0?0:(auraCount??zeroGenAuraCount(pack,s,p));
+}
+function frontEnergyLive(pack,s,p,c,auraBonus=zeroGenAuraBonus(pack,s,p,c)){
+ const suppressed=originalEffectsDisabled(s,c),grant=c.frontEnergyUntil;
+ return auraBonus>0||!!s.allFrontEnergy?.[p]||
+  (card(pack,c).frontGeneratesEnergy&&!suppressed&&raidBoxTextLive(pack,c,'frontGeneratesEnergy'))||
+  frontEnergyWhenLive(pack,s,p,c)||aot2FrontEnergy(pack,s,p,c)||
+  kmr2FrontEnergy(pack,s,p,c,card,suppressed)||hasFrontEnergyPermission(s,p,c)||
+  !!(grant&&grant.stamp===c.fieldEntryStamp&&Number.isInteger(grant.untilOwnTurnStart)&&
+   s.players[p].ownTurns<grant.untilOwnTurnStart);
+}
+// Optionally accumulate colors while returning the physical card's total.
+// Search calls this frequently: keep one shared calculation without creating
+// a color object and enumerating it for every card on every search node.
+function readCardEnergy(pack,s,p,c,counts=null,auraCount){
  const energyCard=s.players[p].energy.find(x=>x&&x.uid===c?.uid);
  const live=energyCard||s.players[p].front.find(x=>x&&x.uid===c?.uid);
  if(!live)return 0;
@@ -1228,15 +1258,14 @@ export function universalCardEnergy(pack,s,p,c){
  // Callers may retain a physical-card reference across immutable dispatches.
  // Resolve READY, printed identity and buffs from the current state's UID.
  c=live;
+ const auraBonus=zeroGenAuraBonus(pack,s,p,c,auraCount);
+ if(!inEnergy&&!frontEnergyLive(pack,s,p,c,auraBonus))return 0;
  const d=card(pack,c),profile=d.conditionalTraitEnergy;
  const suppressed=originalEffectsDisabled(s,c);
  const pIndex=p;
  const untilLive=g=>g&&g.stamp===c.fieldEntryStamp&&Number.isInteger(g.untilOwnTurnStart)&&
   s.players[pIndex].ownTurns<g.untilOwnTurnStart;
  const earnedPlus=untilLive(c.energyPlusUntil)?c.energyPlusUntil.amount:0;
- const earnedFront=!!untilLive(c.frontEnergyUntil);
- const allFront=!!s.allFrontEnergy?.[pIndex];
- if(!inEnergy&&!(((d.frontGeneratesEnergy&&!suppressed)&&raidBoxTextLive(pack,c,'frontGeneratesEnergy'))||frontEnergyWhenLive(pack,s,p,c)||aot2FrontEnergy(pack,s,p,c)||kmr2FrontEnergy(pack,s,p,c,card,suppressed)||hasFrontEnergyPermission(s,p,c)||earnedFront||allFront))return 0;
  const activeBonus=!suppressed&&c.ready?(d.activeExtraEnergy||0):0;
  // A resolved extra-energy grant lasts until the printed turn boundary.
  // untilTurn covers this turn. untilOwnTurnStart covers the next own START,
@@ -1270,15 +1299,12 @@ export function universalCardEnergy(pack,s,p,c){
   aot2EnergyBonus(pack,s,p,c,d,suppressed)+kmrEnergyBonus(d,c,suppressed)+
   kmr2EnergyBonus(pack,s,c,d,p,card,suppressed);
  const doubles=s.energyDoubles?.[pIndex]||0;
- return produced*(2**doubles);
-}
-function zeroGenAuraOn(pack,s,p){
- return s.players[p].front.some(src=>{
-  if(!src||src.faceDown||originalEffectsDisabled(s,src))return false;
-  const rule=card(pack,src).zeroGenFrontAura;
-  return !!rule&&rule.color==='green'&&rule.amount===1&&
-   raidBoxTextLive(pack,src,'zeroGenFrontAura');
- });
+ const factor=2**doubles,base=produced*factor,green=auraBonus*factor;
+ if(counts){
+  counts[d.color]=(counts[d.color]||0)+base;
+  if(green)counts.green=(counts.green||0)+green;
+ }
+ return base+green;
 }
 function handBattleLocked(pack,s,c){
  const rule=c&&card(pack,c).handBattleLock;
@@ -1288,27 +1314,8 @@ function handBattleLocked(pack,s,c){
 }
 export function universalEnergyByColor(pack,s,p){
  const counts=Object.create(null);
- const allFront=!!s.allFrontEnergy?.[p];
- const producers=[...s.players[p].energy,
-  ...s.players[p].front.filter(c=>c&&(allFront||(card(pack,c).frontGeneratesEnergy&&!originalEffectsDisabled(s,c)&&raidBoxTextLive(pack,c,'frontGeneratesEnergy'))||
-   aot2FrontEnergy(pack,s,p,c)||
-   kmr2FrontEnergy(pack,s,p,c,card,originalEffectsDisabled(s,c))||
-   frontEnergyWhenLive(pack,s,p,c)||
-   hasFrontEnergyPermission(s,p,c)||
-   (c.frontEnergyUntil&&c.frontEnergyUntil.stamp===c.fieldEntryStamp&&
-    Number.isInteger(c.frontEnergyUntil.untilOwnTurnStart)&&
-    s.players[p].ownTurns<c.frontEnergyUntil.untilOwnTurnStart)))];
- for(const c of producers){
-  if(!c)continue;
-  const d=card(pack,c);
-  counts[d.color]=(counts[d.color]||0)+universalCardEnergy(pack,s,p,c);
- }
- if(zeroGenAuraOn(pack,s,p)){
-  for(const c of field(s.players[p])){
-   if(!c||c.faceDown||originalEffectsDisabled(s,c)||card(pack,c).gen!==0)continue;
-   counts.green=(counts.green||0)+1;
-  }
- }
+ const auraCount=zeroGenAuraCount(pack,s,p);
+ for(const c of field(s.players[p]))readCardEnergy(pack,s,p,c,counts,auraCount);
  return counts;
 }
 function calcEnergy(pack,s,p){
@@ -36482,16 +36489,9 @@ export function universalPublicView(pack,s,viewer=0){
    hand:p===viewer?pl.hand.map(c=>({uid:c.uid,cardId:c.cardId,...publicAllZoneRequiredEnergy(pack,s,p,c,'hand')})):null,
    front:pl.front.map(c=>c?{uid:c.uid,cardId:c.cardId,ready:c.ready,bp:bp(pack,s,c),
     ...publicAllZoneRequiredEnergy(pack,s,p,c,'field'),
-    // Front-line energy is public only for a source-verified printed producer
-    // or a this-turn all-front grant. Read the current physical UID; never
-    // expose private hand/deck identities.
-    ...(s.allFrontEnergy?.[p]||
-     (card(pack,c).frontGeneratesEnergy&&!originalEffectsDisabled(s,c)&&raidBoxTextLive(pack,c,'frontGeneratesEnergy'))||
-     frontEnergyWhenLive(pack,s,p,c)||
-     hasFrontEnergyPermission(s,p,c)||
-     (c.frontEnergyUntil&&c.frontEnergyUntil.stamp===c.fieldEntryStamp&&
-      Number.isInteger(c.frontEnergyUntil.untilOwnTurnStart)&&
-      s.players[p].ownTurns<c.frontEnergyUntil.untilOwnTurnStart)?
+    // Share printed and granted front permissions with cost calculation.
+    // Read the current physical UID without exposing any private zones.
+    ...(frontEnergyLive(pack,s,p,c)?
      {produces:universalCardEnergy(pack,s,p,c)}:{}),
     restrictions:fieldRestrictions(s,p,c),raidDepth:c.stack?.length||0,raidLayers:(c.stack||[]).map(layer=>layerView(layer,p,viewer)),
     underLayers:(c.under||[]).map(layer=>layerView(layer,p,viewer))}:null),
