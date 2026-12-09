@@ -10611,6 +10611,20 @@ function buriedCharacter(s,owner,uid){
  }
  return null;
 }
+// UPD-1-003 / Q2509: its on-Raided move is already earned when the
+// physical source becomes the Raid base. Do not treat arbitrary hidden
+// undercards or other printed base abilities as line-move permission.
+// Derive this from the live stack so previously saved choices also resume.
+function raidedLineMoveSource(pack,s,owner,uid){
+ for(const host of field(s.players[owner])){
+  if(host.faceDown||!faceUpRaid(pack,host))continue;
+  const base=host.stack?.[0];
+  if(base?.uid===uid&&base.faceDown!==true&&
+   (card(pack,base).effects.onRaided||[]).some(e=>e.op==='mayShiftOwnOnRaided'))
+   return base;
+ }
+ return null;
+}
 function location(s,p,uid){
  for(const line of ['front','energy']){
   const slot=s.players[p][line].findIndex(c=>c?.uid===uid);
@@ -19358,7 +19372,8 @@ function resolveChoice(s,a,pack){
   const located=location(s,q.player,q.sourceUid);
   const source=located?.c||
    p.resolvingEvents.find(c=>c.uid===q.sourceUid)||
-   p.outside.find(c=>c.uid===q.sourceUid);
+   p.outside.find(c=>c.uid===q.sourceUid)||
+   (q.eventSource===true?raidedLineMoveSource(pack,s,q.player,q.sourceUid):null);
   const eventLive=q.eventSource===true&&(!!located||
    p.outside.some(c=>c.uid===q.sourceUid)||
    (p.resolvingEvents||[]).some(c=>c.uid===q.sourceUid));

@@ -382,7 +382,7 @@ export const V2_PENDING_LABELS=Object.freeze({
  'effect-named-outside-bounce-retire':'選擇場外指定名稱的角色',
  'effect-bounce-bp':'可將角色返回手牌並結算 BP',
  'effect-line-move':'選擇要移動的角色與位置',
- 'effect-line-slot':'選擇要移到能源線的位置',
+ 'effect-line-slot':'選擇要移動到的位置',
  'effect-rest-two':'休息 2 張己方前線角色',
  'effect-self-front':'選擇自身移到前線的位置',
  'effect-raid-leave':'是否支付手牌，只移走突襲頂卡',
@@ -1447,7 +1447,7 @@ export function uiActionLabel(action,{pack,state}={}){
    '不退場其他角色':'退場 '+name()+'，裏向放在此角色下方並 ACTIVE';
   case 'chooseDiscardGate':return action.uid===null?'不支付成本':'棄 '+name()+' 支付成本';
   case 'chooseMarkOppStart':return action.uid===null?'不選擇敵方前線角色':'指定 '+name()+'，下一個敵方回合開始時退場';
-  case 'chooseLineSlot':return '移至能源線 '+(action.slot+1);
+  case 'chooseLineSlot':return '移至'+(state?.pending?.line==='front'?'前線':'能源線')+' '+(action.slot+1);
   case 'chooseRemoveOutside':return action.mode==='skip'?'不將場外卡移入移除區':
    action.mode==='all'?'將目前場外的可選卡全部移入移除區，不結算後續':
    action.mode==='done'?'結束選擇，把已選的場外卡移入移除區':'將 '+name()+' 移入移除區';
