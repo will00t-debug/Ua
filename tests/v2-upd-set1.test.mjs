@@ -1050,6 +1050,124 @@ function bury(s,player,top,baseId){
  return base;
 }
 
+// UPD-1-003 / official Q2509: the optional move is earned after the Raid
+// destination is settled. Its physical source is now underneath that Raid.
+function oguriRaidedMove({baseLine='front',raidLine='front',order='baseFirst',full=false}={}){
+ const counts=deckOf({'UPD-1-003':4,'UPD-1-004':4,'UPD-1-006':4,'UPD-1-011':4,'UPD-1-002':4});
+ let s=reach(counts,3903);
+ const base=seat(s,0,'UPD-1-003',baseLine,0);
+ seat(s,0,'UPD-1-004','energy',1);
+ seat(s,0,'UPD-1-004','energy',2);
+ const mover=seat(s,0,'UPD-1-011',raidLine==='energy'?'energy':'front',raidLine==='energy'?3:1);
+ if(full){
+  if(baseLine==='front')seat(s,0,'UPD-1-002','energy',0);
+  if(!s.players[0].energy[3])seat(s,0,'UPD-1-002','energy',3);
+ }
+ const top=hold(s,0,'UPD-1-006');
+ s=act(s,a=>a.type==='raid'&&a.uid===top.uid&&a.baseUid===base.uid&&(a.line||'front')===raidLine&&a.slot===0);
+ assert.equal(s.pending.kind,'raid-effect-order');
+ s=act(s,a=>a.type==='chooseRaidOrder'&&a.mode===order);
+ if(order==='entryFirst'){
+  assert.equal(s.pending.kind,'effect-recover-ap');
+  s=act(s,a=>a.type==='chooseApRecovery');
+ }
+ assert.equal(s.pending.kind,'effect-line-move');
+ assert.equal(s.pending.sourceUid,base.uid);
+ assert.equal(s.players[0][raidLine][0].uid,top.uid);
+ assert.equal(s.players[0][raidLine][0].stack[0].uid,base.uid);
+ assert.equal(s.pending.raidUid,undefined,'existing saved choices have no new provenance flag');
+ return {s,counts,base,top,mover};
+}
+
+for(const order of ['baseFirst','entryFirst'])for(const full of [false,true])
+test('UPD-1-003 buried base completes move, order='+order+', full='+full,()=>{
+ const f=oguriRaidedMove({order,full});
+ let s=JSON.parse(JSON.stringify(f.s));
+ const before=s.players[0].apCards.filter(c=>c.ready).length;
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===f.mover.uid);
+ assert.equal(s.pending.kind,'effect-line-slot');
+ const slot=full?0:3,occupant=s.players[0].energy[slot];
+ s=act(s,a=>a.type==='chooseLineSlot'&&a.slot===slot);
+ assert.equal(s.players[0].energy[slot].uid,f.mover.uid);
+ assert.equal(s.players[0].energy[slot].ready,true,'moving does not REST the mover');
+ assert.equal(s.players[0].removed.some(c=>c.uid===occupant?.uid),full);
+ if(order==='baseFirst')s=act(s,a=>a.type==='chooseApRecovery');
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].apCards.filter(c=>c.ready).length,before+(order==='baseFirst'?1:0));
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+for(const raidLine of ['front','energy'])test('Q2509 base energy Raid settles '+raidLine+' before its buried move',()=>{
+ const f=oguriRaidedMove({baseLine:'energy',raidLine});
+ let s=f.s;
+ s=act(s,a=>a.type==='chooseLineMove'&&a.uid===f.mover.uid);
+ const line=raidLine==='front'?'energy':'front';
+ assert.equal(s.pending.line,line);
+ const action=legalUniversalActions(pack,s).find(a=>a.type==='chooseLineSlot'&&a.slot===0);
+ assert.ok(action);
+ assert.match(uiActionLabel(action,{pack,state:s}),line==='front'?/前線/:/能源線/);
+ s=dispatchUniversalAction(pack,s,action);
+ assert.equal(s.players[0][line][0].uid,f.mover.uid);
+ s=act(s,a=>a.type==='chooseApRecovery');
+ assert.equal(s.pending,null);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('UPD-1-003 may move its own Raid top without losing or duplicating the base',()=>{
+ const f=oguriRaidedMove();
+ let s=act(f.s,a=>a.type==='chooseLineMove'&&a.uid===f.top.uid);
+ s=act(s,a=>a.type==='chooseLineSlot'&&a.slot===3);
+ assert.equal(s.players[0].energy[3].uid,f.top.uid);
+ assert.deepEqual(s.players[0].energy[3].stack.map(c=>c.uid),[f.base.uid]);
+ assert.equal(s.players[0].outside.filter(c=>c.uid===f.base.uid).length,0);
+ s=act(s,a=>a.type==='chooseApRecovery');
+ assert.equal(s.pending,null);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('UPD-1-003 optional move can decline and rejects unproven buried sources',()=>{
+ const f=oguriRaidedMove();
+ for(const uid of ['0-forged',f.s.players[1].hand[0].uid]){
+  const forged=structuredClone(f.s);forged.pending.sourceUid=uid;
+  assert.throws(()=>act(forged,a=>a.type==='chooseLineMove'&&a.uid===f.mover.uid));
+ }
+ const unsupported=structuredClone(f.s);
+ const host=unsupported.players[0].front[0];
+ const other=take(unsupported,0,'UPD-1-002');
+ unsupported.players[0].outside.push(host.stack[0]);
+ host.stack=[other];host.raidBaseUid=other.uid;
+ unsupported.pending.sourceUid=other.uid;
+ assert.throws(()=>act(unsupported,a=>a.type==='chooseLineMove'&&a.uid===f.mover.uid),/Illegal line-move character/);
+ let s=act(f.s,a=>a.type==='chooseLineMove'&&a.uid===null);
+ s=act(s,a=>a.type==='chooseApRecovery');
+ assert.equal(s.players[0].front[1].uid,f.mover.uid);
+ assert.equal(s.pending,null);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
+
+test('UPD-1-003 online resumes its saved buried-source choice through server action indexes',()=>{
+ const f=oguriRaidedMove();
+ let room={code:'ABCD2345',status:'playing',revision:1,first:0,match:f.s,log:[],updatedAt:1,
+  seats:[0,1].map(side=>({userId:'user'+side,username:'玩家'+side,title:'upd',battleCounts:f.counts}))};
+ const repos={pruneRooms(){},loadRoom:()=>JSON.parse(JSON.stringify(room)),saveRoom:r=>{room=structuredClone(r);}};
+ const view=seat=>dispatchRoom(repos,{op:'view',code:room.code,userId:'user'+seat},2).public;
+ const choose=predicate=>{
+  const mine=view(0),action=mine.choices.find(predicate);
+  assert.ok(action,JSON.stringify(mine.choices));
+  return dispatchRoom(repos,{op:'act',code:room.code,userId:'user0',index:action.index},3).public;
+ };
+ assert.equal(view(0).view.pending.kind,'effect-line-move');
+ assert.equal(view(1).choices.length,0);
+ choose(a=>a.type==='chooseLineMove'&&a.uid===f.mover.uid);
+ assert.equal(view(0).view.pending.kind,'effect-line-slot');
+ choose(a=>a.type==='chooseLineSlot'&&a.slot===3);
+ choose(a=>a.type==='chooseApRecovery');
+ assert.equal(room.match.pending,null);
+ assert.equal(room.match.players[0].energy[3].uid,f.mover.uid);
+ assert.equal(room.match.players[0].front[0].stack[0].uid,f.base.uid);
+ assert.equal(assertUniversalMatch(pack,room.match),true);
+});
+
 test('UPD-1-006 Q2510 swaps full lines together without removing either character',()=>{
  const counts=deckOf({'UPD-1-006':2,'UPD-1-004':4,'UPD-1-013':4,'UPD-1-002':4,'UPD-1-005':4,'UPD-1-075':2});
  let s=reach(counts,3001);
