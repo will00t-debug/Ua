@@ -435,7 +435,8 @@ function present(room,userId){
   opponent:other?{username:other.username,deckName:other.deckName,title:other.title,titleLabel:TITLE_LABELS[other.title]||other.title}:null,
   youAreFirst:room.first==null?null:room.first===seat,
   yourTurn:false,choices:[],inspection:null,view:null,log:room.log.slice(-40),
-  winner:null
+  winner:null,round:room.seats[0].round||1,
+  rematch:room.status==='finished'?{you:mine.rematchReady===true,opponent:other?.rematchReady===true}:null
  };
  if(room.status==='waiting'||!room.match||!room.packs)return payload;
  const view=decorateView(room.packs,universalPublicView(room.packs,room.match,seat),room.match);
@@ -463,7 +464,7 @@ function outcome(room,userId){
  const live=revive(room);
  return {
   public:present(live,userId),status:room.status,updatedAt:room.updatedAt,
-  guestId:room.seats[1]?.userId||null,alarmAt:room.updatedAt+roomTtl(room.status)
+  guestId:room.seats[1]?.userId||null,participantIds:room.seats.filter(Boolean).map(seat=>seat.userId),alarmAt:room.updatedAt+roomTtl(room.status)
  };
 }
 function requireUser(repos,token,now){
@@ -691,6 +692,11 @@ export function dispatchAccount(repos,message,now){
    repos.pruneDirectory(now);
    return {rooms:repos.listOpenDirectory(user.id).map(row=>roomSummary(row,user.id))};
   }
+  case 'rematchCapacity':{
+   repos.pruneDirectory(now);
+   if(message.participantIds.some(id=>repos.countOpenDirectory(id)>=3))throw new ApiError(429,'其中一位玩家已有 3 個未結束的房間，請先結束其他對局。');
+   return {ok:true};
+  }
   case 'reserve':{
    repos.pruneDirectory(now);
    if(typeof message.userId!=='string'||!message.userId)throw new ApiError(401,'請先登入。');
@@ -786,10 +792,34 @@ export function dispatchRoom(repos,message,now){
    commitRoom(repos,room);
    return outcome(room,message.userId);
   }
+  case 'rematch':{
+   const room=repos.loadRoom(message.code);
+   if(!room||seatOf(room,message.userId)<0)throw new ApiError(404,'找不到這個房間。');
+   const round=room.seats[0].round||1;
+   if(message.round!==round||room.status!=='finished'||!room.seats[1])throw new ApiError(409,'這場對局已更新，請重新整理。');
+   if(typeof message.ready!=='boolean')throw new ApiError(400,'請確認是否再戰。');
+   const seat=seatOf(room,message.userId);
+   if(Boolean(room.seats[seat].rematchReady)===message.ready)return outcome(room,message.userId);
+   room.seats[seat].rematchReady=message.ready;
+   if(room.seats.every(player=>player.rematchReady===true)){
+    const packs=room.seats.map(player=>titlePack(player.title));
+    const seed=randomInt(1,1000000000),first=randomInt(0,2);
+    const match=newUniversalMatch(packs,{decks:room.seats.map(player=>player.battleCounts),seed,first,openingMulligan:true,attackerChoosesLife:true});
+    assertUniversalMatch(packs,match);
+    room.match=match;room.seed=seed;room.first=first;room.winner=null;room.status='playing';
+    room.seats[0].round=round+1;
+    for(const player of room.seats)delete player.rematchReady;
+    room.log=[{text:'第 '+(round+1)+' 局開始。'+room.seats[first].username+' 先手。'}];
+   }
+   room.revision+=1;room.updatedAt=now;
+   commitRoom(repos,room);
+   return outcome(room,message.userId);
+  }
   case 'act':{
    const room=repos.loadRoom(message.code);
    if(!room||seatOf(room,message.userId)<0)throw new ApiError(404,'找不到這個房間。');
    const seat=seatOf(room,message.userId);
+   if((room.seats[0].round||1)>1&&message.round!==(room.seats[0].round||1))throw new ApiError(409,'對局已更新，請重新整理。');
    if(room.status!=='playing'||!room.match)throw new ApiError(409,'這場對局目前不能操作。');
    if(!Number.isInteger(message.index)||message.index<0)throw new ApiError(400,'請選擇列出的操作。');
    const live=revive(room);
@@ -819,6 +849,7 @@ export function dispatchRoom(repos,message,now){
   case 'resign':{
    const room=repos.loadRoom(message.code);
    if(!room||seatOf(room,message.userId)<0)throw new ApiError(404,'找不到這個房間。');
+   if(message.round!=null&&message.round!==(room.seats[0].round||1))throw new ApiError(409,'對局已更新，請重新整理。');
    if(room.status!=='playing')throw new ApiError(409,'這場對局已經結束。');
    const seat=seatOf(room,message.userId);
    room.status='finished';room.winner=1-seat;room.revision+=1;room.updatedAt=now;
@@ -900,16 +931,24 @@ export function createService({sql,now=()=>Date.now()}){
     return dispatchRoom(repos,{op:'view',code,userId:session.id},now()).public;
    });
   },
+  rematch(token,code,input){
+   return enqueue(()=>{
+    const session=dispatchAccount(repos,{op:'session',token},now());
+    const room=repos.loadRoom(code);
+    if(room&&seatOf(room,session.id)>=0&&input?.ready===true&&room.status==='finished'&&room.seats.filter(Boolean).some(player=>repos.countOpenRooms(player.userId)>=3))throw new ApiError(429,'其中一位玩家已有 3 個未結束的房間，請先結束其他對局。');
+    return dispatchRoom(repos,{op:'rematch',code,userId:session.id,round:input?.round,ready:input?.ready},now()).public;
+   });
+  },
   act(token,code,input){
    return enqueue(()=>{
     const session=dispatchAccount(repos,{op:'session',token},now());
-    return dispatchRoom(repos,{op:'act',code,userId:session.id,index:input?.index},now()).public;
+    return dispatchRoom(repos,{op:'act',code,userId:session.id,index:input?.index,round:input?.round},now()).public;
    });
   },
-  resign(token,code){
+  resign(token,code,input){
    return enqueue(()=>{
     const session=dispatchAccount(repos,{op:'session',token},now());
-    return dispatchRoom(repos,{op:'resign',code,userId:session.id},now()).public;
+    return dispatchRoom(repos,{op:'resign',code,userId:session.id,round:input?.round},now()).public;
    });
   },
   cancel(token,code){

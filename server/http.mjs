@@ -152,13 +152,14 @@ export async function createHandler({dataFile,staticRoot=null,uiRelease=SOURCE_O
     if(deckDelete)return send(res,200,await service.deleteDeck(token,deckDelete[1]));
     if(method==='GET'&&path==='/api/rooms')return send(res,200,await service.listRooms(token));
     if(method==='POST'&&path==='/api/rooms')return send(res,201,await service.createRoom(token,await readBody(req)));
-    const room=path.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|actions|resign|cancel))?$/);
+    const room=path.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|actions|resign|cancel|rematch))?$/);
     if(room){
      const [,code,action]=room;
      if(!action&&method==='GET')return send(res,200,await service.roomView(token,code));
      if(action==='join'&&method==='POST')return send(res,200,await service.joinRoom(token,code,await readBody(req)));
      if(action==='actions'&&method==='POST')return send(res,200,await service.act(token,code,await readBody(req)));
-     if(action==='resign'&&method==='POST')return send(res,200,await service.resign(token,code));
+     if(action==='rematch'&&method==='POST')return send(res,200,await service.rematch(token,code,await readBody(req)));
+     if(action==='resign'&&method==='POST')return send(res,200,await service.resign(token,code,await readBody(req)));
      if(action==='cancel'&&method==='POST')return send(res,200,await service.cancel(token,code));
     }
     const coach=coachHttp(method,path);

@@ -107,10 +107,11 @@ function startPoll(){
  stopPoll();
  const token=app.pollToken;
  app.timer=setInterval(async()=>{
-  if(!app.room||token!==app.pollToken)return;
-  try{applyRoom(await api('/api/rooms/'+app.room.code));}
+  if(!app.room||app.busy||token!==app.pollToken)return;
+  const code=app.room.code;
+  try{const next=await api('/api/rooms/'+code);if(token===app.pollToken&&app.room?.code===code&&!app.busy)applyRoom(next);}
   catch(error){
-   if(error.status===404){app.room=null;app.error=error.message;stopPoll();history.replaceState(null,'','online.html');render();}
+   if(error.status===404&&token===app.pollToken&&app.room?.code===code&&!app.busy){app.room=null;app.error=error.message;stopPoll();history.replaceState(null,'','online.html');render();}
   }
  },1200);
 }
@@ -181,9 +182,13 @@ function consentControl(){
   input,'提供對戰紀錄改善 AI',
   el('span',{class:'coach-status','data-coach-status':'1',text:decisionStatus()}));
 }
+const roundKey=room=>room.code+':'+(room.round||1);
 function applyRoom(next,{label=true}={}){
  const previous=app.room;
- const finished=next?.status==='finished'&&previous?.status!=='finished'&&app.recordedCode!==next.code;
+ if(previous?.code===next.code&&next.revision<previous.revision)return;
+ const newRound=previous?.code===next.code&&(previous.round||1)!==(next.round||1);
+ const finished=next?.status==='finished'&&(previous?.status!=='finished'||newRound)&&app.recordedCode!==roundKey(next);
+ if(newRound){app.zone=null;app.pick=null;app.inspectPick=null;app.inspectionPaused=false;facedownUid='';facedownSignature='';battleUi?.closeOnlineCard?.();}
  const same=previous&&next.revision===previous.revision&&next.status===previous.status&&!app.busy;
  if(app.room&&next?.revision!==app.room.revision){app.pick=null;app.inspectPick=null;app.inspectionPaused=false;
   app.lifeRaidActivated=false;app.lifeRaidBoard=false;}
@@ -207,7 +212,7 @@ function noteOnlineResult(room){
  const deckId=room?.you?.deckId;
  if(typeof deckId!=='string'||!deckId)return;
  if(room.winner?.seat!==0&&room.winner?.seat!==1)return;
- app.recordedCode=room.code;
+ app.recordedCode=roundKey(room);
  const win=room.winner.seat===room.seat;
  import('./deck-records.mjs').then(mod=>{
   mod.recordDeckResult(localStorage,{deckId,channel:'online',win,opponent:room.opponent?.username||'對手',at:new Date().toISOString()});
@@ -1493,7 +1498,7 @@ function matchView(){
    publicCards:(view.openTriggers||[]).length?view.openTriggers:(lastPublic?.cards||[]).filter(card=>card?.cardId&&[0,1].includes(card.owner)),
    blocking:inlineBlock(room,legalChoices()),onAction:sendAction,
    onPause:()=>{app.inspectionPaused=true;render();},onResume:()=>{app.inspectionPaused=false;render();},
-   onResign:resign,onLeave:leaveFinished,onCopy:()=>copyCode(room.code),
+   onResign:resign,onLeave:leaveFinished,onRematch:requestRematch,rematchBusy:app.busy,onCopy:()=>copyCode(room.code),
    definition:(_side,id)=>onlineCardDefinition(id),imageSource:(_side,id)=>cardSrc({cardId:id}),
    openCard:(_side,_line,card)=>openOnlineCard(card),onSelectZone:clickZoneCard});
  }
@@ -1750,7 +1755,7 @@ async function sendAction(index){
  }
  decisions().arm(app.room,choice);
  app.busy=true;app.error='';render();
- try{applyRoom(await api('/api/rooms/'+app.room.code+'/actions',{method:'POST',body:{index}}));}
+ try{applyRoom(await api('/api/rooms/'+app.room.code+'/actions',{method:'POST',body:{index,round:snapshot.round||1}}));}
  catch(error){
   if(error.status)decisions().cancel();
   app.error=error.message;app.busy=false;render();
@@ -1761,14 +1766,27 @@ async function resign(){
  app.busy=true;
  const room=app.room;
  try{
-  const next=await api('/api/rooms/'+room.code+'/resign',{method:'POST'});
+  const next=await api('/api/rooms/'+room.code+'/resign',{method:'POST',body:{round:room.round||1}});
   applyRoom(next,{label:false});
   const winner=next.winner?.seat;
   if(winner===0||winner===1)
    void decisions().result(room,'conceded',{completed:false,winner});
  }catch(error){app.error=error.message;app.busy=false;render();}
 }
-function leaveFinished(){
+async function requestRematch(){
+ const room=app.room;
+ if(!room||room.status!=='finished'||app.busy)return;
+ app.busy=true;app.error='';render();
+ try{const next=await api('/api/rooms/'+room.code+'/rematch',{method:'POST',body:{round:room.round||1,ready:!room.rematch?.you}});
+  if(app.room?.code===room.code)applyRoom(next);else app.busy=false;
+ }catch(error){app.error=error.message;app.busy=false;render();}
+}
+async function leaveFinished(){
+ if(app.busy)return;
+ if(app.room?.status==='finished'&&app.room.rematch?.you){
+  await requestRematch();
+  if(app.room?.status==='finished'&&app.room.rematch?.you)return;
+ }
  const ongoing=app.room?.status==='playing';
  stopPoll();app.room=null;app.pick=null;app.inspectionPaused=false;
  app.notice=ongoing?'已返回大廳；對局仍保留，可從未結束房間重新進入。':'已離開對局。';

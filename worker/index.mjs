@@ -6,7 +6,7 @@ import {DurableObject} from 'cloudflare:workers';
 import {ApiError,dispatchAccount,dispatchRoom} from '../server/domain.mjs';
 import {coachHttp} from '../server/coach.mjs';
 import {SCHEMA,createRepositories,ensureDeckColumns,roomTtl} from '../server/repos.mjs';
-import {durableAct,durableCancel,durableCreate,durableJoin,durableList,durableResign,durableView} from './orchestrate.mjs';
+import {durableAct,durableCancel,durableCreate,durableJoin,durableList,durableRematch,durableResign,durableView} from './orchestrate.mjs';
 import {currentPage,legacyClientRedirect} from './static-pages.mjs';
 import {ONLINE_UI_RELEASE} from 'virtual:online-release';
 
@@ -192,7 +192,7 @@ export default {
      const result=await durableCreate(callAccount,callRoom,{token,first:body.first,deckId:body.deckId,replaceOldest:body.replaceOldest===true});
      return send(201,result);
     }
-    const room=path.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|actions|resign|cancel))?$/);
+    const room=path.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{8})(?:\/(join|actions|resign|cancel|rematch))?$/);
     if(room){
      const [,code,action]=room;
      if(!action&&method==='GET')return send(200,await durableView(callAccount,callRoom,{token,code}));
@@ -202,9 +202,16 @@ export default {
      }
      if(action==='actions'&&method==='POST'){
       const body=await readBody(request);
-      return send(200,await durableAct(callAccount,callRoom,{token,code,index:body.index}));
+      return send(200,await durableAct(callAccount,callRoom,{token,code,index:body.index,round:body.round}));
      }
-     if(action==='resign'&&method==='POST')return send(200,await durableResign(callAccount,callRoom,{token,code}));
+     if(action==='rematch'&&method==='POST'){
+      const body=await readBody(request);
+      return send(200,await durableRematch(callAccount,callRoom,{token,code,round:body.round,ready:body.ready}));
+     }
+     if(action==='resign'&&method==='POST'){
+      const body=await readBody(request);
+      return send(200,await durableResign(callAccount,callRoom,{token,code,round:body.round}));
+     }
      if(action==='cancel'&&method==='POST')return send(200,await durableCancel(callAccount,callRoom,{token,code}));
     }
     const coach=coachHttp(method,path);
