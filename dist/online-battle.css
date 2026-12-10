@@ -356,3 +356,6 @@ body.v2-online-battle .online-trigger-preview-copy strong{
 body.v2-online-battle .online-trigger-preview-copy small{
  display:block;font-size:11px;color:#bbd8f0;line-height:1.4;
 }
+
+/* Online match result must remain legible on the cream panel. */
+body.v2-online-battle #match-view .resultBanner h2{color:#242b36!important}

@@ -262,8 +262,8 @@ describe('account server',{concurrency:1,timeout:180000},()=>{
   assert.equal(resigned.data.status,'finished');
   assert.equal(resigned.data.winner.username,'guest_red');
   assert.equal(resigned.data.yourTurn,false);
-  const rematchPath='/api/rooms/'+created.data.code+'/rematch';
-  const vote=(token,ready=true,round=1)=>api(rematchPath,{method:'POST',token,body:{ready,round}});
+  const rematchPath='/api/rooms/'+created.data.code+'/actions';
+  const vote=(token,ready=true,round=1)=>api(rematchPath,{method:'POST',token,body:{kind:'rematch',ready,round}});
   const requested=await vote(host.data.token);
   assert.equal(requested.status,200);assert.equal(requested.data.status,'finished');
   assert.deepEqual(requested.data.rematch,{you:true,opponent:false});

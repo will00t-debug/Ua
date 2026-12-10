@@ -1777,7 +1777,7 @@ async function requestRematch(){
  const room=app.room;
  if(!room||room.status!=='finished'||app.busy)return;
  app.busy=true;app.error='';render();
- try{const next=await api('/api/rooms/'+room.code+'/rematch',{method:'POST',body:{round:room.round||1,ready:!room.rematch?.you}});
+ try{const next=await api('/api/rooms/'+room.code+'/actions',{method:'POST',body:{kind:'rematch',round:room.round||1,ready:!room.rematch?.you}});
   if(app.room?.code===room.code)applyRoom(next);else app.busy=false;
  }catch(error){app.error=error.message;app.busy=false;render();}
 }

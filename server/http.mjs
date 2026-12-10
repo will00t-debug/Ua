@@ -118,7 +118,7 @@ export async function createHandler({dataFile,staticRoot=null,uiRelease=SOURCE_O
    const method=req.method||'GET';
    const secure=req.headers['x-forwarded-proto']==='https';
    const meta={ip:clientIp(req)};
-   if(method==='GET'&&path==='/api/health')return send(res,200,{ok:true,service:'ua-accounts',storage:'sqlite',uiVersion:uiRelease.version,uiScript:uiRelease.script});
+   if(method==='GET'&&path==='/api/health')return send(res,200,{ok:true,service:'ua-accounts',storage:'sqlite',onlineRematch:2,uiVersion:uiRelease.version,uiScript:uiRelease.script});
    const oldClient=legacyClientRedirect(path,method,uiRelease);
    if(oldClient){res.writeHead(oldClient.status,Object.fromEntries(oldClient.headers));res.end();return;}
    if(path.startsWith('/api/')){
@@ -157,7 +157,10 @@ export async function createHandler({dataFile,staticRoot=null,uiRelease=SOURCE_O
      const [,code,action]=room;
      if(!action&&method==='GET')return send(res,200,await service.roomView(token,code));
      if(action==='join'&&method==='POST')return send(res,200,await service.joinRoom(token,code,await readBody(req)));
-     if(action==='actions'&&method==='POST')return send(res,200,await service.act(token,code,await readBody(req)));
+     if(action==='actions'&&method==='POST'){
+      const body=await readBody(req);
+      return send(res,200,await (body?.kind==='rematch'?service.rematch(token,code,body):service.act(token,code,body)));
+     }
      if(action==='rematch'&&method==='POST')return send(res,200,await service.rematch(token,code,await readBody(req)));
      if(action==='resign'&&method==='POST')return send(res,200,await service.resign(token,code,await readBody(req)));
      if(action==='cancel'&&method==='POST')return send(res,200,await service.cancel(token,code));
