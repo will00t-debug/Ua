@@ -9,7 +9,7 @@ import {dispatchAccount,dispatchRoom,roomsToDrop} from '../server/domain.mjs';
 import {createRepositories} from '../server/repos.mjs';
 import {openDatabase} from '../server/sqlite.mjs';
 import {createHandler} from '../server/http.mjs';
-import {durableCancel,durableCreate,durableJoin,durableList,durableView} from '../worker/orchestrate.mjs';
+import {durableCancel,durableCreate,durableJoin,durableList,durableRematch,durableResign,durableView} from '../worker/orchestrate.mjs';
 
 const password='correct-horse-1';
 
@@ -188,4 +188,38 @@ test('creating a room closes abandoned lobbies and can leave the oldest live mat
   if(server?.listening)await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));
   await rm(dir,{recursive:true,force:true});
  }
+});
+
+
+test('split account and match room services accept rematch and keep the same private seats',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'ua-rematch-durable-'));
+ const accounts=bind(join(dir,'accounts.sqlite'),'account'),rooms=bind(join(dir,'rooms.sqlite'),'room');
+ const callAccount=message=>accounts.call(message);
+ const callRoom=(code,message)=>{assert.equal(code,message.code);return rooms.call(message);};
+ try{
+  const host=callAccount({op:'register',username:'rematch_host',password,ip:'10.2.0.1'});
+  const guest=callAccount({op:'register',username:'rematch_guest',password,ip:'10.2.0.2'});
+  const stranger=callAccount({op:'register',username:'rematch_other',password,ip:'10.2.0.3'});
+  const deck=token=>callAccount({op:'saveDeck',token,input:{name:'rematch',title:'bleach',counts:{...BLEACH_PURPLE_V2_PILOT_COUNTS}}}).deck;
+  const h=deck(host.token),g=deck(guest.token);
+  const created=await durableCreate(callAccount,callRoom,{token:host.token,deckId:h.id,first:'me'});
+  const code=created.code;
+  await durableJoin(callAccount,callRoom,{token:guest.token,code,deckId:g.id});
+  await durableResign(callAccount,callRoom,{token:host.token,code,round:1});
+  const vote=(token,ready=true,round=1)=>durableRematch(callAccount,callRoom,{token,code,round,ready});
+  await assert.rejects(()=>vote(stranger.token),e=>e.status===404);
+  const requested=await vote(host.token);
+  assert.equal(requested.status,'finished');
+  assert.deepEqual(requested.rematch,{you:true,opponent:false});
+  const other=await durableView(callAccount,callRoom,{token:guest.token,code});
+  assert.deepEqual(other.rematch,{you:false,opponent:true});
+  const restarted=await vote(guest.token);
+  assert.equal(restarted.round,2);assert.equal(restarted.status,'playing');
+  assert.equal(restarted.code,code);assert.equal(restarted.winner,null);
+  assert.equal(restarted.view.phase,'setup');
+  assert.equal(restarted.view.players[0].hand,null);
+  assert.equal(restarted.view.players[1].hand.length,7);
+  assert.ok((await durableList(callAccount,{token:host.token})).rooms.some(r=>r.code===code&&r.status==='playing'));
+  await assert.rejects(()=>vote(host.token),e=>e.status===409);
+ }finally{accounts.close();rooms.close();await rm(dir,{recursive:true,force:true});}
 });

@@ -78,9 +78,15 @@ export async function durableRematch(callAccount,callRoom,{token,code,round,read
  const session=await callAccount({op:'session',token});
  if(ready===true){
   const current=await callRoom(code,{op:'view',code,userId:session.id});
-  if(current.status==='finished')await callAccount({op:'rematchCapacity',participantIds:current.participantIds});
+  if(current.status==='finished'){
+   if(!Array.isArray(current.participantIds)||current.participantIds.length!==2)throw new ApiError(503,'房間服務版本尚未同步，請稍後重新整理再戰。');
+   try{await callAccount({op:'rematchCapacity',participantIds:current.participantIds});}
+   catch(error){if(error instanceof ApiError&&error.status===404&&error.message==='找不到這個功能。')throw new ApiError(503,'帳號服務版本尚未同步，請稍後重新整理再戰。');throw error;}
+  }
  }
- const result=await callRoom(code,{op:'rematch',code,userId:session.id,round,ready});
+ let result;
+ try{result=await callRoom(code,{op:'rematch',code,userId:session.id,round,ready});}
+ catch(error){if(error instanceof ApiError&&error.status===404&&error.message==='找不到這個功能。')throw new ApiError(503,'房間服務版本尚未同步，請稍後重新整理再戰。');throw error;}
  try{await callAccount({op:'mark',code,status:result.status,updatedAt:result.updatedAt});}catch{/* The room itself is saved. */}
  return result.public;
 }

@@ -151,7 +151,7 @@ export default {
    const path=url.pathname;
    const method=request.method||'GET';
    if(method==='GET'&&path==='/api/health')
-    return send(200,{ok:true,service:'ua-accounts',storage:'durable-object',uiVersion:ONLINE_UI_RELEASE.version,uiScript:ONLINE_UI_RELEASE.script});
+    return send(200,{ok:true,service:'ua-accounts',storage:'durable-object',onlineRematch:2,uiVersion:ONLINE_UI_RELEASE.version,uiScript:ONLINE_UI_RELEASE.script});
    if(path.startsWith('/api/')){
     const token=sessionToken(request);
     const secure=url.protocol==='https:';
@@ -202,6 +202,7 @@ export default {
      }
      if(action==='actions'&&method==='POST'){
       const body=await readBody(request);
+      if(body?.kind==='rematch')return send(200,await durableRematch(callAccount,callRoom,{token,code,round:body.round,ready:body.ready}));
       return send(200,await durableAct(callAccount,callRoom,{token,code,index:body.index,round:body.round}));
      }
      if(action==='rematch'&&method==='POST'){

@@ -77,3 +77,18 @@ jobs:
           set -euo pipefail
           # Do not echo env; Wrangler reads CLOUDFLARE_* from the environment.
           npx --yes wrangler deploy
+
+      - name: Verify production online rematch routing
+        run: |
+          set -euo pipefail
+          base=https://ua-arena.will00t.workers.dev
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 15 "$base/api/health" | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{try{if(JSON.parse(s).onlineRematch!==2)process.exit(1)}catch{process.exit(1)}})'; then
+              status=$(curl -sS --max-time 15 -o /tmp/ua-rematch-probe.json -w '%{http_code}' -H 'Content-Type: application/json' -d '{"kind":"rematch","round":1,"ready":true}' "$base/api/rooms/AAAAAAAA/actions")
+              legacy=$(curl -sS --max-time 15 -o /tmp/ua-rematch-legacy-probe.json -w '%{http_code}' -H 'Content-Type: application/json' -d '{"round":1,"ready":true}' "$base/api/rooms/AAAAAAAA/rematch")
+              if [ "$status" = 401 ] && [ "$legacy" = 401 ]; then echo 'Production rematch routes reached authentication successfully'; exit 0; fi
+            fi
+            sleep 10
+          done
+          echo 'Production rematch API verification failed' >&2
+          exit 1
