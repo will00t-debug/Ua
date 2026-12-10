@@ -9,6 +9,7 @@ import {DECISION_FORMAT,LABEL_FORMAT,DECISION_ENGINE_VERSION,ENGINE_NAME,newCoac
 
 const MATCH_KEY='ua-v2-decision-online-v1';
 const same=value=>JSON.stringify(value);
+const roomKey=room=>(room.round||1)>1?room.code+':'+room.round:room.code;
 
 function readSessions(storage){
  try{
@@ -62,24 +63,25 @@ export function createOnlineCollector({storage,fetchImpl=globalThis.fetch,deckBy
  }
  function ensure(room){
   if(!room?.code)return Promise.resolve(null);
-  if(session?.code===room.code)return Promise.resolve(session);
-  const existing=opening.get(room.code);
+  const key=roomKey(room);
+  if(session?.code===key)return Promise.resolve(session);
+  const existing=opening.get(key);
   if(existing)return existing;
   const job=(async()=>{
-   const prior=sessions[room.code]||{};
+   const prior=sessions[key]||{};
    const matchId=prior.matchId||newCoachMatchId();
-   const matchLink=prior.matchLink||await onlineMatchLink(room.code);
-   session={code:room.code,matchId,matchLink,step:prior.step||0,previous:prior.previous||null,seat:room.seat};
-   sessions[room.code]={matchId,matchLink,step:session.step,previous:session.previous};
+   const matchLink=prior.matchLink||await onlineMatchLink(key);
+   session={code:key,matchId,matchLink,step:prior.step||0,previous:prior.previous||null,seat:room.seat};
+   sessions[key]={matchId,matchLink,step:session.step,previous:session.previous};
    saveSessions();
    return session;
   })();
-  opening.set(room.code,job);
-  return job.finally(()=>{if(opening.get(room.code)===job)opening.delete(room.code);});
+  opening.set(key,job);
+  return job.finally(()=>{if(opening.get(key)===job)opening.delete(key);});
  }
- function persist(){
-  if(!session)return;
-  sessions[session.code]={matchId:session.matchId,matchLink:session.matchLink,step:session.step,previous:session.previous};
+ function persist(current=session){
+  if(!current)return;
+  sessions[current.code]={matchId:current.matchId,matchLink:current.matchLink,step:current.step,previous:current.previous};
   saveSessions();
  }
  function headerFrom(current,snap){
@@ -123,7 +125,7 @@ export function createOnlineCollector({storage,fetchImpl=globalThis.fetch,deckBy
     const selected=tableChoices([choice])[0];
     if(!legal.some(item=>same(item)===same(selected)))return false;
     pending={
-     code:room.code,revision:room.revision,seat:room.seat,choice:selected,legal,
+     code:roomKey(room),revision:room.revision,seat:room.seat,choice:selected,legal,
      visible:visibleForTraining(room.view,room.seat),
      privateView:privateForTraining(room.inspection),
      turn:room.view.turn,phase:room.view.phase,titles,
@@ -135,7 +137,8 @@ export function createOnlineCollector({storage,fetchImpl=globalThis.fetch,deckBy
   cancel(){pending=null;},
   async settle(room){
    const snap=pending;
-   if(!snap||!room||room.code!==snap.code)return;
+   if(!snap||!room)return;
+   if(roomKey(room)!==snap.code){pending=null;return;}
    if(room.revision===snap.revision)return;
    pending=null;
    if(room.revision!==snap.revision+1||!this.consent())return;
@@ -158,7 +161,7 @@ export function createOnlineCollector({storage,fetchImpl=globalThis.fetch,deckBy
     if(queued.queued){
      current.previous={step:body.step,type:body.choice.type,clientKey};
      current.step+=1;
-     persist();
+     persist(current);
     }
     lastError='';
    }

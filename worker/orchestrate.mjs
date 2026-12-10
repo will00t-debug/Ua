@@ -68,15 +68,25 @@ export async function durableView(callAccount,callRoom,{token,code}){
  try{await callAccount({op:'mark',code,status:viewed.status,updatedAt:viewed.updatedAt});}catch{/* The match itself is already saved. */}
  return viewed.public;
 }
-export async function durableAct(callAccount,callRoom,{token,code,index}){
+export async function durableAct(callAccount,callRoom,{token,code,index,round}){
  const session=await callAccount({op:'session',token});
- const acted=await callRoom(code,{op:'act',code,userId:session.id,index});
+ const acted=await callRoom(code,{op:'act',code,userId:session.id,index,round});
  try{await callAccount({op:'mark',code,status:acted.status,updatedAt:acted.updatedAt});}catch{/* The match itself is already saved. */}
  return acted.public;
 }
-export async function durableResign(callAccount,callRoom,{token,code}){
+export async function durableRematch(callAccount,callRoom,{token,code,round,ready}){
  const session=await callAccount({op:'session',token});
- const ended=await callRoom(code,{op:'resign',code,userId:session.id});
+ if(ready===true){
+  const current=await callRoom(code,{op:'view',code,userId:session.id});
+  if(current.status==='finished')await callAccount({op:'rematchCapacity',participantIds:current.participantIds});
+ }
+ const result=await callRoom(code,{op:'rematch',code,userId:session.id,round,ready});
+ try{await callAccount({op:'mark',code,status:result.status,updatedAt:result.updatedAt});}catch{/* The room itself is saved. */}
+ return result.public;
+}
+export async function durableResign(callAccount,callRoom,{token,code,round}){
+ const session=await callAccount({op:'session',token});
+ const ended=await callRoom(code,{op:'resign',code,userId:session.id,round});
  try{await callAccount({op:'mark',code,status:ended.status,updatedAt:ended.updatedAt});}catch{/* The match itself is already saved. */}
  return ended.public;
 }

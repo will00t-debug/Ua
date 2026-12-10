@@ -210,7 +210,7 @@ function pendingCardSheet({el,card,label,definition,imageSource,openCard}){
 
 export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,actions,
  choices=[],log,consent,selectedUid,paused,placing,blocking,publicCards=[],onAction,onPause,onResume,
- onResign,onLeave,onCopy,definition,imageSource,openCard,onSelectZone}){
+ onResign,onLeave,onRematch,rematchBusy=false,onCopy,definition,imageSource,openCard,onSelectZone}){
  const view=onlineBattleView(room);
  const desktop=isDesktopBattlefield();
  const attackLife=room.view?.attackLifeReveals||[];
@@ -340,7 +340,9 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
  }
  arena.append(hint);
  if(room.status==='finished')arena.append(el('div',{class:'resultBanner'},el('h2',{text:(room.winner?.username||'玩家')+' 獲勝'}),
-  el('button',{type:'button',text:'返回大廳',onClick:onLeave})));
+  el('p',{text:room.rematch?.you?'已提出再戰，等待對手確認。':room.rematch?.opponent?'對手想再來一局！':'沿用雙方牌組，重新洗牌並隨機決定先手。'}),
+  onRematch?el('button',{type:'button',class:'primary',disabled:rematchBusy,text:room.rematch?.you?'取消再戰':room.rematch?.opponent?'接受再戰':'再來一局',onClick:onRematch}):null,
+  el('button',{type:'button',text:'返回大廳',disabled:rematchBusy,onClick:onLeave})));
  const details=el('details',{class:'v2-log panel'},el('summary',{text:'對局紀錄'}),log);
  target.append(arena,details);shell.append(target);
  if(desktop)mountDesktopBattlefield({arena,header,log:details,view,selectedUid,el,
