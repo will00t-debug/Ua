@@ -1,0 +1,21 @@
+{
+  "includes_rewards": false,
+  "opponents": {
+    "rule": {
+      "steps": 256,
+      "wall_s": 1.07,
+      "steps_per_s": 239.302,
+      "rss_mb": 2449.9,
+      "opponent_decisions": 0,
+      "opponent_unchanged": null
+    },
+    "frozen-self": {
+      "steps": 256,
+      "wall_s": 10.582,
+      "steps_per_s": 24.192,
+      "rss_mb": 3368.9,
+      "opponent_decisions": 393,
+      "opponent_unchanged": true
+    }
+  }
+}
