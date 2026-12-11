@@ -1,0 +1,90 @@
+{
+  "accepted": true,
+  "round": "phase2-round5",
+  "schema_version": 3,
+  "action_dim": 4257,
+  "obs_dim": 107778,
+  "outside_cap": 50,
+  "steps": 32768,
+  "hyper": {
+    "learning_rate": 0.0001,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "n_epochs": 4,
+    "ent_coef": 0.01,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "target_kl": 0.02,
+    "n_envs": 4,
+    "n_steps": 128,
+    "batch_size": 128
+  },
+  "hyper_source": "training/gym-maskable/runs/phase2-round4/train-lock.json",
+  "projected_line_s": 1482.7,
+  "projected_six_s": 8896.2,
+  "line_wall_cap_s": 2878.2,
+  "rss_mb": 3037.7,
+  "rss_cap_mb": 8192,
+  "feasible_s": 14400,
+  "ppo_seeds": {
+    "1": 194491,
+    "2": 194492,
+    "3": 194493
+  },
+  "match_bases": {
+    "B-line-1": [
+      782000,
+      790000,
+      798000,
+      806000
+    ],
+    "B-line-2": [
+      814000,
+      822000,
+      830000,
+      838000
+    ],
+    "B-line-3": [
+      846000,
+      854000,
+      862000,
+      870000
+    ],
+    "C-line-1": [
+      878000,
+      886000,
+      894000,
+      902000
+    ],
+    "C-line-2": [
+      910000,
+      918000,
+      926000,
+      934000
+    ],
+    "C-line-3": [
+      942000,
+      950000,
+      958000,
+      966000
+    ]
+  },
+  "official_seeds": [
+    580016,
+    580031
+  ],
+  "opponent": "official-v2",
+  "reward": "learner-seat normal terminal +1/-1; step_cap and repeated_position bootstrap; representation faults stop the line",
+  "bc_sha256": {
+    "B-line-1": "567332bebf5f58dc37ec81366ae1754e3c1359c0dacacdb127cc5e073006e9d5",
+    "B-line-2": "f812ac6ed206af09e785774e516f396cea01f300a17dd26d166b8478576c5fba",
+    "B-line-3": "c29764e5a23de7855f44e6868f911259f3014b99f8eb18246d7b77d743bfa2ed",
+    "C-line-1": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+    "C-line-2": "c37d43472fcbe5755600513d0529a187aeb9a87a425f347df6a5a607db14bed5",
+    "C-line-3": "e7af9fe5449658a1956e7beebf8741030687ecbd40055dfe02c6b431380c84af"
+  },
+  "started_from": "phase2-round2 BC snapshots",
+  "continuation": "none; round 4 PPO weights and optimizer are not loaded",
+  "stop": "Stop at 32768. A representation fault stops that line and keeps the fault position. Do not change truncation, capacity, or reward to fill the remaining steps."
+}
