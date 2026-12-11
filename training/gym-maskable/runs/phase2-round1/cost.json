@@ -1,0 +1,154 @@
+{
+  "audit": {
+    "reusable_for_entity_training": false,
+    "reason": "The stored rows do not contain every entity and every legal candidate. Missing fields were not filled from hidden state.",
+    "rows": 25491,
+    "columns": [
+      "obs",
+      "mask",
+      "action",
+      "seed",
+      "actor",
+      "first",
+      "early",
+      "legal",
+      "green",
+      "ap",
+      "card_gen",
+      "move_legal",
+      "raid_legal",
+      "event_legal",
+      "type",
+      "mode",
+      "line",
+      "card_id"
+    ],
+    "max_legal_in_train": 122,
+    "present": [
+      "flat 4982 observation, including own hand order, board slots, and up to three raid and under layers",
+      "legal mask and the chosen stable action index",
+      "chosen action type, mode, line, and one card id",
+      "game seed, actor, and first-player bit"
+    ],
+    "missing": [
+      "ordered removed-zone cards (the flat observation stores id counts only)",
+      "ordered face-up life and public life (counts only, not slots)",
+      "history target, raid base, replaced card, and multi-select payload",
+      "legal action objects other than the chosen index and the 3815-wide mask",
+      "discard-pair order (the stable index sorts the two hand slots)",
+      "per-candidate source, base, target, destination, and replaced pointers"
+    ],
+    "regeneration": "Manifest seeds 500000-500239 with first = seed % 2 can be replayed later. This round does not replay them."
+  },
+  "parameters": {
+    "A_mlp_fixed_head": 894184,
+    "B_mlp_shared_head": 60034,
+    "C_transformer_shared_head": 122818
+  },
+  "cost": {
+    "decisions": 40,
+    "encode_ms": {
+      "n": 40,
+      "p50": 1.1124,
+      "p95": 2.2974
+    },
+    "communication_ms": {
+      "n": 40,
+      "p50": 4.5902,
+      "p95": 5.9724
+    },
+    "inference_ms": {
+      "n": 40,
+      "p50": 6.7816,
+      "p95": 10.4706
+    },
+    "end_to_end_ms": {
+      "n": 40,
+      "p50": 17.0545,
+      "p95": 34.3392
+    },
+    "wire_bytes_p50": 580566.0,
+    "rss_mb": 679.2
+  },
+  "smoke": {
+    "lock": {
+      "envs": 2,
+      "n_steps": 16,
+      "epochs": 2,
+      "batch_size": 32,
+      "timesteps": 32,
+      "wall_cap_s": 180,
+      "extend_if_unhappy": false,
+      "seeds": [
+        195800,
+        195820
+      ]
+    },
+    "wall_s": 0.833,
+    "over_cap": false,
+    "extended": false,
+    "timesteps": 32,
+    "steps_per_s": 38.405,
+    "parameters_changed": 37,
+    "weights_finite": true,
+    "losses_finite": true,
+    "losses": {
+      "train/policy_gradient_loss": -0.002689,
+      "train/value_loss": 0.000522,
+      "train/entropy_loss": -0.702516,
+      "train/approx_kl": 0.000156,
+      "train/clip_fraction": 0.0
+    },
+    "logger_keys": [
+      "train/approx_kl",
+      "train/clip_fraction",
+      "train/clip_range",
+      "train/entropy_loss",
+      "train/explained_variance",
+      "train/learning_rate",
+      "train/loss",
+      "train/n_updates",
+      "train/policy_gradient_loss",
+      "train/value_loss"
+    ],
+    "save_load_match": true,
+    "rss_mb": 990.9,
+    "checkpoint": "training/gym-maskable/runs/phase2-round1/smoke-step-32.zip"
+  },
+  "search": {
+    "connected": false,
+    "takesOfficialDecisions": false,
+    "stateCopy": {
+      "tool": "structuredClone, the same clone dispatchUniversalAction already takes before it resolves",
+      "note": "dispatchUniversalAction clones its input before resolving, then returns the clone. legalUniversalActions runs on the object you pass. ai-v3 stores legality notes on a WeakMap keyed by the state object. A branch must not share the live state with that cache. structuredClone does not copy WeakMap entries."
+    },
+    "rngIsolation": {
+      "engine": "The match stores an xorshift seed on state.rng. random() writes the next seed back onto that object.",
+      "session": "GymSession.rng is a separate mulberry32 stream for the random research policy. It is not the match seed.",
+      "officialV2": "chooseWhiteSwordAction builds its own stream from seed, step, and seat. A reference call must not advance the live match.",
+      "rule": "A search rollout has to clone before any shuffle or reveal, and it must not read or write the session policy stream."
+    },
+    "pending": {
+      "actor": "The decision actor is pending.player when a pending exists, otherwise the active player. Block, life, and trigger windows are often the other seat.",
+      "oneDispatch": "One dispatch can open another pending, including a leave replacement. A ply is not one dispatch.",
+      "order": "Order windows, top windows, and life-index sets are ordered payloads. A search must not keep only the first entry or skip the window."
+    },
+    "hiddenInformation": {
+      "rule": "Do not fill the opponent hand, hidden life, or deck order. Hard search's hypothetical filler is a belief, and this interface does not call it."
+    },
+    "moduleGlobal": {
+      "hazard": "dispatchUniversalAction assigns the module-level aotMatch to the clone it is resolving. A search that calls dispatch can change that global. This round does not call it."
+    },
+    "cost": {
+      "measured": false,
+      "reason": "No lookahead was run. Do not reuse the flat MLP's steps per second as a search cost."
+    },
+    "outputsAreNotWinRates": [
+      "candidate logits",
+      "softmax of those logits",
+      "official v2 blend or Hard search scores",
+      "the round-6 value head, which is still at initialization"
+    ]
+  },
+  "not_compared_to_old_mlp_speed": true
+}
