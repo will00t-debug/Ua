@@ -27,6 +27,22 @@ SESSION = ROOT / "training" / "gym-maskable" / "session.mjs"
 DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
 FAULTS = ("engine_error", "timeout", "illegal")
+BOOTSTRAP = ("step_cap", "repeated_position", "representation_cap")
+
+
+def sample_disposition(end_reason, fault=False) -> str:
+    """How a finished episode may enter a rollout.
+
+    A fault is excluded. A normal ending is a terminal +1/-1.
+    A step cap or repeated position bootstraps the value and is not a loss.
+    """
+    if fault or end_reason in FAULTS or end_reason == "communication":
+        return "exclude"
+    if end_reason == "normal":
+        return "terminal"
+    if end_reason in BOOTSTRAP:
+        return "bootstrap"
+    return "unknown"
 
 
 class TrainingAbort(RuntimeError):
@@ -71,6 +87,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         opponent_model=None,
         seat=0,
         randomize_first=True,
+        randomize_seat=False,
         max_steps=600,
         timeout_s=10.0,
         debug=False,
@@ -97,6 +114,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.opponent = opponent
         self.seat = seat
         self.randomize_first = randomize_first
+        self.randomize_seat = bool(randomize_seat)
         self.max_steps = max_steps
         self.timeout_s = timeout_s
         self.debug = debug
@@ -207,6 +225,19 @@ class UnionArenaSingleDeckEnv(gym.Env):
         raise TrainingAbort(reason, path)
 
     def _require_clean(self, view: dict) -> dict:
+        error = str(view.get("error") or "")
+        # The outside pile can exceed the fixed observation slots. That is a
+        # representation limit, so the episode is cut and the value bootstraps.
+        # It is not stored as a win, a loss, or an engine-fault sample.
+        if "outside-cap" in error:
+            view = dict(view)
+            view["endReason"] = "representation_cap"
+            view["fault"] = False
+            view["winner"] = None
+            if getattr(self, "_obs", None) is not None:
+                view["obs"] = base64.b64encode(np.ascontiguousarray(self._obs, dtype=np.float32).tobytes()).decode("ascii")
+            self._remember(view)
+            return view
         reason = view.get("endReason")
         if view.get("fault") or reason in FAULTS:
             self._remember(view)
@@ -323,7 +354,14 @@ class UnionArenaSingleDeckEnv(gym.Env):
             first = int(self.np_random.integers(0, 2))
         else:
             first = 0
-        seat = int(options.get("seat", self.seat))
+        if "seat" in options:
+            seat = int(options["seat"])
+        elif self.randomize_seat:
+            seat = int(self.np_random.integers(0, 2))
+        else:
+            seat = int(self.seat)
+        if seat not in (0, 1):
+            raise ValueError("seat must be 0 or 1")
         self.seat = seat
         policy_seed = int(options.get("policy_seed", (match_seed ^ 0xA5A5A5A5) & 0xFFFFFFFF))
         self.policy_seed = policy_seed
@@ -409,7 +447,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
 
     def _truncated(self) -> bool:
         reason = (self._view or {}).get("endReason")
-        return reason in ("step_cap", "repeated_position", "engine_error", "timeout", "illegal")
+        return reason in ("step_cap", "repeated_position", "representation_cap", "engine_error", "timeout", "illegal")
 
     def _info(self) -> dict:
         view = self._view or {}
@@ -426,6 +464,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "engine_total": view.get("engineTotal"),
             "opportunity": view.get("opportunity"),
             "learner_choice": view.get("learnerChoice") or "",
+            "learner_block": view.get("learnerBlock") or "",
             "learner_line": view.get("learnerLine") or "",
             "learner_decision": view.get("learnerDecision") or "",
             "coverage": view.get("coverage"),

@@ -45,3 +45,4 @@ jobs:
           python training/gym-maskable/python/test_train.py
           python training/gym-maskable/python/test_entity_policy.py
           python training/gym-maskable/python/test_phase2_strength.py
+          python training/gym-maskable/python/test_phase2_ppo.py
