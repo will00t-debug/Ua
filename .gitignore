@@ -13,3 +13,4 @@ data/
 worker/dist/
 .wrangler/
 dist/online-client-*.mjs
+training/gym-maskable/diagnostics/
