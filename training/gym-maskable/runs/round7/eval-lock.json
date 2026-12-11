@@ -1,0 +1,30 @@
+{
+  "n_seeds": 16,
+  "seed_start": 540000,
+  "budget_minutes": 70.0,
+  "projected_minutes": {
+    "16": 58.18,
+    "32": 116.36
+  },
+  "projection_exceeds_budget": false,
+  "probe_seeds": [
+    539900,
+    539901,
+    539902,
+    539903
+  ],
+  "probe_wall_s": {
+    "bc-1-baseline": 65.96,
+    "bc-1-opening": 78.609,
+    "bc-1-midlate": 106.037,
+    "v2-mirror": 120.896
+  },
+  "includes_rewards": false,
+  "locked_before_results": true,
+  "hashes": {
+    "bc-1": "6a5747c7d1a4f98a531aebfd4e7e3e9815e4c6d4ee510dc221a90cddeb377146",
+    "bc-2": "29dfdc2a540c2e779d7011dabd2b32a3ba96b65dc58f78582c2b4ba4125bb139",
+    "bc-3": "e6ee0d2f0f4336414018d1bb8f4470e666f981effe73418b409180f4f11c54ac",
+    "official-v2": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+  }
+}
