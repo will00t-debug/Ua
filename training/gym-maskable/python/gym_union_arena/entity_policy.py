@@ -20,13 +20,67 @@ from stable_baselines3.common.type_aliases import PyTorchObs, Schedule
 HUGE_NEG = -1e8
 
 
+class GlobalPool(nn.Module):
+    """Role pools shared by the MLP and the transformer.
+
+    Context carries resources, phase, and pending. Hand is one pool. Each
+    side's front, energy, raid, and under cards are their own pool. Both
+    backbones pass this vector into the candidate scorer.
+    """
+
+    def __init__(self, d_model: int, schema: dict):
+        super().__init__()
+        names = list(schema["entityNames"])
+        roles = list(schema["roles"])
+        self.role_at = names.index("role.0")
+        self.role_count = len(roles)
+        self.owner_me = names.index("ownerMe")
+        self.owner_opp = names.index("ownerOpp")
+        self.context = roles.index("context")
+        self.hand = roles.index("hand")
+        self.board = [roles.index(name) for name in ("board", "raid", "under")]
+        self.missing = nn.Parameter(th.zeros(d_model))
+        self.mix = nn.Sequential(
+            nn.Linear(d_model * 4, d_model),
+            nn.Tanh(),
+            nn.Linear(d_model, d_model),
+        )
+
+    def _mean(self, hidden: th.Tensor, gate: th.Tensor) -> th.Tensor:
+        weight = gate.unsqueeze(-1).to(hidden.dtype)
+        pooled = (hidden * weight).sum(dim=1) / weight.sum(dim=1).clamp(min=1)
+        empty = ~gate.any(dim=1)
+        return th.where(empty.unsqueeze(-1), self.missing.unsqueeze(0), pooled)
+
+    def forward(self, hidden: th.Tensor, raw: th.Tensor, entity_mask: th.Tensor) -> th.Tensor:
+        role = raw[..., self.role_at:self.role_at + self.role_count]
+        context = entity_mask & (role[..., self.context] > 0.5)
+        hand = entity_mask & (role[..., self.hand] > 0.5)
+        board = entity_mask & (sum(role[..., index] for index in self.board) > 0.5)
+        mine = board & (raw[..., self.owner_me] > 0.5)
+        theirs = board & (raw[..., self.owner_opp] > 0.5)
+        pooled = th.cat([
+            self._mean(hidden, context),
+            self._mean(hidden, hand),
+            self._mean(hidden, mine),
+            self._mean(hidden, theirs),
+        ], dim=-1)
+        return self.mix(pooled)
+
+
 class SharedCandidateHead(nn.Module):
-    """One function of the entity states and one candidate. Order in a multi-select is kept."""
+    """One function of the global position, the entity states, and one candidate.
+
+    The global vector is concatenated inside the tanh, so it changes relative
+    scores. An unordered select is a mean. A group keeps pointer order.
+    """
 
     def __init__(self, d_model: int, candidate_dim: int):
         super().__init__()
         self.missing = nn.Parameter(th.zeros(d_model))
         self.cand_proj = nn.Linear(candidate_dim, d_model)
+        self.film_gamma = nn.Linear(d_model, d_model)
+        self.film_beta = nn.Linear(d_model, d_model)
         self.net = nn.Sequential(
             nn.Linear(d_model * 8, d_model),
             nn.Tanh(),
@@ -39,17 +93,25 @@ class SharedCandidateHead(nn.Module):
         picked = entity_h[batch, safe]
         return th.where((index >= 0).unsqueeze(-1), picked, self.missing)
 
-    def _pool(self, entity_h: th.Tensor, index: th.Tensor) -> th.Tensor:
+    def _pool(self, entity_h: th.Tensor, index: th.Tensor, ordered: bool) -> th.Tensor:
         safe = index.clamp(min=0).long()
         batch = th.arange(entity_h.shape[0], device=entity_h.device)[:, None, None].expand_as(safe)
         picked = entity_h[batch, safe]
         valid = index >= 0
-        weights = th.arange(1, index.shape[-1] + 1, device=index.device, dtype=entity_h.dtype)
-        weights = weights.view(1, 1, -1) * valid.to(entity_h.dtype)
+        width = index.shape[-1]
+        if ordered:
+            slot_weight = th.arange(1, width + 1, device=index.device, dtype=entity_h.dtype)
+        else:
+            slot_weight = th.ones(width, device=index.device, dtype=entity_h.dtype)
+        weights = slot_weight.view(1, 1, -1) * valid.to(entity_h.dtype)
         pooled = (picked * weights.unsqueeze(-1)).sum(dim=-2) / weights.sum(dim=-1, keepdim=True).clamp(min=1)
-        return th.where((~valid.any(dim=-1)).unsqueeze(-1), self.missing.view(1, 1, -1), pooled)
+        empty = ~valid.any(dim=-1)
+        return th.where(empty.unsqueeze(-1), self.missing.view(1, 1, -1), pooled)
 
-    def forward(self, entity_h: th.Tensor, features: th.Tensor, pointers: th.Tensor, schema: dict) -> th.Tensor:
+    def forward(
+        self, entity_h: th.Tensor, features: th.Tensor, pointers: th.Tensor,
+        schema: dict, global_h: th.Tensor,
+    ) -> th.Tensor:
         cap = int(schema["selectCap"])
         select_at = int(schema["pointerSelect"])
         group_at = int(schema["pointerGroup"])
@@ -58,9 +120,15 @@ class SharedCandidateHead(nn.Module):
         target = self._take(entity_h, pointers[..., int(schema["pointerTarget"])])
         dest = self._take(entity_h, pointers[..., int(schema["pointerDest"])])
         replaced = self._take(entity_h, pointers[..., int(schema["pointerReplaced"])])
-        selected = self._pool(entity_h, pointers[..., select_at:select_at + cap])
-        group = self._pool(entity_h, pointers[..., group_at:group_at + cap])
-        parts = th.cat([source, base, target, dest, replaced, selected, group, self.cand_proj(features)], dim=-1)
+        selected = self._pool(entity_h, pointers[..., select_at:select_at + cap], ordered=False)
+        group = self._pool(entity_h, pointers[..., group_at:group_at + cap], ordered=True)
+        # gamma(position) * candidate is first-order: a shared additive shift cannot do this.
+        scale = self.film_gamma(global_h).unsqueeze(1)
+        shift = self.film_beta(global_h).unsqueeze(1)
+        modulated = self.cand_proj(features) * scale + shift
+        parts = th.cat([
+            source, base, target, dest, replaced, selected, group, modulated,
+        ], dim=-1)
         return self.net(parts).squeeze(-1)
 
 
@@ -105,8 +173,16 @@ class EntityCandidatePolicy(MaskableActorCriticPolicy):
         d_model = self.d_model
         entity_dim = int(schema["entityDim"])
         candidate_dim = int(schema["candidateDim"])
+        # Both backbones encode each entity on its own before any attention.
+        # The global pool reads that local encoding, so B is not limited to a
+        # single entity and C does not have to recover the position from attention.
+        self.local_encoder = nn.Sequential(
+            nn.Linear(entity_dim, d_model),
+            nn.Tanh(),
+            nn.Linear(d_model, d_model),
+            nn.Tanh(),
+        )
         if self.backbone_name == "transformer":
-            self.input_proj = nn.Linear(entity_dim, d_model)
             layer = nn.TransformerEncoderLayer(
                 d_model=d_model,
                 nhead=self.n_heads,
@@ -118,29 +194,38 @@ class EntityCandidatePolicy(MaskableActorCriticPolicy):
             )
             self.entity_encoder = nn.TransformerEncoder(layer, num_layers=self.n_layers, enable_nested_tensor=False)
         else:
-            self.input_proj = nn.Identity()
-            self.entity_encoder = nn.Sequential(
-                nn.Linear(entity_dim, d_model),
-                nn.Tanh(),
-                nn.Linear(d_model, d_model),
-                nn.Tanh(),
-            )
+            self.entity_encoder = nn.Identity()
+        self.global_pool = GlobalPool(d_model, schema)
         self.candidate_head = SharedCandidateHead(d_model, candidate_dim)
         self.value_head = nn.Sequential(nn.Linear(d_model, d_model), nn.Tanh(), nn.Linear(d_model, 1))
         self.optimizer = self.optimizer_class(self.parameters(), lr=lr_schedule(1), **self.optimizer_kwargs)
 
-    def _encode_entities(self, entities: th.Tensor, mask: th.Tensor) -> th.Tensor:
+    def _encode_entities(self, entities: th.Tensor, mask: th.Tensor) -> tuple[th.Tensor, th.Tensor]:
+        local = self.local_encoder(entities) * mask.unsqueeze(-1).to(dtype=th.float32)
         if self.backbone_name == "transformer":
-            hidden = self.entity_encoder(self.input_proj(entities), src_key_padding_mask=~mask)
+            hidden = self.entity_encoder(local, src_key_padding_mask=~mask)
         else:
-            hidden = self.entity_encoder(entities)
-        return hidden * mask.unsqueeze(-1).to(hidden.dtype)
+            hidden = self.entity_encoder(local)
+        return hidden * mask.unsqueeze(-1).to(hidden.dtype), local
 
-    def value_from_entities(self, entity_h: th.Tensor, mask: th.Tensor) -> th.Tensor:
+    def value_from_global(self, global_h: th.Tensor) -> th.Tensor:
         """Acting learner's scalar return estimate. Not a probability."""
-        weight = mask.unsqueeze(-1).to(entity_h.dtype)
-        pooled = (entity_h * weight).sum(dim=1) / weight.sum(dim=1).clamp(min=1)
-        return self.value_head(pooled)
+        return self.value_head(global_h)
+
+    def parameter_report(self) -> dict:
+        actor = value = 0
+        for name, param in self.named_parameters():
+            count = int(param.numel())
+            if "value" in name:
+                value += count
+            else:
+                actor += count
+        return {
+            "actor": actor,
+            "value": value,
+            "total": actor + value,
+            "bc_updated": actor,
+        }
 
     def value_contract(self) -> dict:
         return dict(VALUE_CONTRACT)
@@ -201,8 +286,19 @@ class EntityCandidatePolicy(MaskableActorCriticPolicy):
         else:
             obs = obs.to(self.device)
         entities, entity_mask, features, pointers, action_index, valid = self._parse(obs)
-        entity_h = self._encode_entities(entities, entity_mask)
-        cand_logits = self.candidate_head(entity_h, features, pointers, self.schema)
+        entity_count = entity_mask.sum(dim=1)
+        candidate_count = valid.sum(dim=1)
+        limit_e = max(1, int(entity_count.max().item()))
+        limit_c = max(1, int(candidate_count.max().item()))
+        entities = entities[:, :limit_e]
+        entity_mask = entity_mask[:, :limit_e]
+        features = features[:, :limit_c]
+        pointers = pointers[:, :limit_c]
+        action_index = action_index[:, :limit_c]
+        valid = valid[:, :limit_c]
+        entity_h, local_h = self._encode_entities(entities, entity_mask)
+        global_h = self.global_pool(local_h, entities, entity_mask)
+        cand_logits = self.candidate_head(entity_h, features, pointers, self.schema, global_h)
         batch, action_dim = cand_logits.shape[0], int(self.schema["actionDim"])
         safe_index = action_index.clamp(min=0).long()
         written = th.zeros(batch, action_dim, device=obs.device)
@@ -216,7 +312,7 @@ class EntityCandidatePolicy(MaskableActorCriticPolicy):
         masks = self._mask_tensor(action_masks, batch, action_dim)
         if masks is not None and not th.equal(written > 0, masks):
             raise RuntimeError("stored candidates do not match the stored action mask")
-        value = self.value_from_entities(entity_h, entity_mask)
+        value = self.value_from_global(global_h)
         return logits, value
 
     def _mask_tensor(self, action_masks, batch: int, action_dim: int) -> th.Tensor | None:

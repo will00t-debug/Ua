@@ -1,0 +1,53 @@
+{
+  "collection_budget_min": 70.0,
+  "budget_declared_before_probe": true,
+  "probe_seeds": [
+    499900,
+    499901,
+    499902,
+    499903
+  ],
+  "probe_wall_s": 16.45,
+  "probe_decisions": 784,
+  "probe_pair_bytes": 61778038,
+  "probe_meta_bytes": 567964,
+  "probe_peak_rss_mb": 1856.6,
+  "batch_256": {
+    "rows": 256,
+    "wall_s": 0.2489,
+    "loss": 1.24617,
+    "rss_mb": 774.8
+  },
+  "projected_240_minutes": 16.45,
+  "projected_240_bytes": 3740760120,
+  "projected_train_rows": 31360,
+  "projected_C_epoch_s": 30.61,
+  "free_bytes": 261574672384,
+  "run_240": true,
+  "parameters": {
+    "A": {
+      "actor": 571047,
+      "value": 323137,
+      "total": 894184,
+      "bc_updated": 571047
+    },
+    "B": {
+      "actor": 84801,
+      "value": 4225,
+      "total": 89026,
+      "bc_updated": 84801
+    },
+    "C": {
+      "actor": 151745,
+      "value": 4225,
+      "total": 155970,
+      "bc_updated": 151745
+    }
+  },
+  "parameters_before_global_pool": {
+    "A": 894184,
+    "B": 60034,
+    "C": 122818
+  },
+  "status": "packed"
+}
