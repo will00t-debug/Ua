@@ -1,0 +1,37 @@
+{
+  "round": 5,
+  "learns": false,
+  "opponent": "official-v2",
+  "ppo_hard_cap": false,
+  "budget_minutes": 70,
+  "seed_rule": "32 seeds when the projected minutes are within budget, otherwise 16, otherwise 8. The choice uses wall clock only.",
+  "eval": {
+    "seed_start": 480000,
+    "planned_seeds": 32,
+    "fallbacks": [16, 8],
+    "probe_seeds": [479900, 479901, 479902, 479903]
+  },
+  "excluded_match_seeds": [
+    [196000, 196031],
+    [210000, 239999],
+    [240000, 280031],
+    [300000, 307999],
+    [320000, 435126],
+    [459900, 460031],
+    [479900, 480031]
+  ],
+  "hashes": {
+    "1-start": ["training/gym-maskable/runs/round2/step-32768.zip", "bab947bdeec16e52b2172bee195614b9334495b9120fe75dd72e2f7e3e0a3c2f"],
+    "2-start": ["training/gym-maskable/runs/round3/line-2/step-32768.zip", "664bd566dc192de869f81181ed9b39e6d916cab4b31a0a4af0a50515ff4a5d68"],
+    "3-start": ["training/gym-maskable/runs/round3/line-3/step-32768.zip", "b17eaddf9e1836c1c18c7042697428f2a034d23bfdee3e6f20a5fcbb42e31321"],
+    "1-A": ["training/gym-maskable/runs/round4/line-1-a/step-32768.zip", "b0d47a31f1ed9ccdcb0b009895baa20a3084e025b3c591f9d59aab387d1d4494"],
+    "1-B": ["training/gym-maskable/runs/round4/line-1-b/step-32768.zip", "3da8a61046ee73b8102271f511d4e7cde55c43c81746d2a49631af49c5de953f"],
+    "2-A": ["training/gym-maskable/runs/round4/line-2-a/step-32768.zip", "f6682c5680a82b8cafa10b2acdf7cf229ad97dde33190bd6ec3f678f9f79fff7"],
+    "2-B": ["training/gym-maskable/runs/round4/line-2-b/step-32768.zip", "1dbbff6a3fcb5c86667ebb476a46fc98b75d39dfe3ff664528ae76da8cae1fe6"],
+    "3-A": ["training/gym-maskable/runs/round4/line-3-a/step-32768.zip", "d99cfccc80bfa00b468ef5426bff160666143b5d61de2367c3bc03403d511118"],
+    "3-B": ["training/gym-maskable/runs/round4/line-3-b/step-32768.zip", "302ba2d572a7e3c5f203a42613cc0e150035d4d2e5ad2a19827e6b00dd0d2348"],
+    "frozen-a": ["training/white-sword-nn/weights/round2/a-frozen.json", "542a774f6c42775e20ce1aa1a59235eb9cfe1909b6c8f92dde16a5b5fe90718e"],
+    "ppo-b": ["training/white-sword-nn/weights/round6/line-2/actor-after-96.json", "a81631278ebd030fd4755369efe7da91add338459cfd0bd8b8e0c7b1e67da236"],
+    "official-v2": ["training/white-sword-ai/weights/v2-capped.json", "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"]
+  }
+}
