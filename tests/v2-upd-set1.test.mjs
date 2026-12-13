@@ -2259,3 +2259,79 @@ test('UPD-1-056: select one physical hand card, then its legal outside or deck-b
   assert.equal(assertUniversalMatch(pack,result),true);
  }
 });
+
+test('UPD-1-043 puts one current-energy character under the deck, then adds up to two characters',()=>{
+ const counts=deckOf({'UPD-1-043':2,'UPD-1-010':2,'UPD-1-005':2,'UPD-1-001':2,'UPD-1-003':2,
+  'UPD-1-029':2,'UPD-1-031':2,'UPD-1-004':4,'UPD-1-016':2});
+ let s=reach(counts,1043);
+ const groove=seat(s,0,'UPD-1-043','front',0);
+ const creek=seat(s,0,'UPD-1-010','front',1);
+ const printedFour=seat(s,0,'UPD-1-005','front',2);
+ const taxed=seat(s,0,'UPD-1-001','energy',0);
+ const border=seat(s,0,'UPD-1-003','energy',1);
+ taxed.buffs=[{requiredEnergy:2,untilTurn:s.turn}];
+ border.buffs=[{requiredEnergy:2,untilTurn:s.turn}];
+ const stack=[];
+ for(const id of ['UPD-1-029','UPD-1-004','UPD-1-016','UPD-1-031','UPD-1-004'])
+  stack.push(take(s,0,id));
+ for(const card of [...stack].reverse())s.players[0].deck.unshift(card);
+ const [eventA,oguri,haru,eventB,keeper]=stack;
+ assert.equal(effectiveRequiredEnergy(pack,s,taxed),4);
+ assert.equal(effectiveRequiredEnergy(pack,s,border),3);
+ assert.equal(effectiveRequiredEnergy(pack,s,creek),3);
+ const closed=structuredClone(s);
+ closed.players[0].front[0].entryTurn=closed.turn-1;
+ assert.equal(legalUniversalActions(pack,closed).some(a=>a.type==='activate'&&a.uid===groove.uid),false);
+ s=act(s,a=>a.type==='activate'&&a.uid===groove.uid&&a.mode==='main');
+ assert.equal(s.pending.op,'entryTurnBottomLook');
+ assert.equal(s.pending.mode,'bottomOne');
+ assert.deepEqual([...s.pending.choices].sort(),[creek.uid,border.uid].sort());
+ assert.equal(s.pending.choices.includes(groove.uid),false);
+ assert.equal(s.pending.choices.includes(printedFour.uid),false);
+ assert.equal(s.pending.choices.includes(taxed.uid),false);
+ assert.equal(uiActionLabel({type:'uma',mode:'bottom',uid:creek.uid},{pack,state:s}),
+  '將 '+pack.cards['UPD-1-010'].name+' 放到牌庫下面');
+ s=act(s,a=>a.type==='uma'&&a.mode==='bottom'&&a.uid===creek.uid);
+ assert.equal(s.pending.op,'lookFiltered');
+ assert.equal(s.pending.take,undefined);
+ assert.equal(s.players[0].deck.at(-1).uid,creek.uid);
+ assert.deepEqual(s.pending.uids,[eventA.uid,oguri.uid,haru.uid,eventB.uid]);
+ const looked=universalPrivateChoices(pack,s,0);
+ assert.deepEqual(looked.inspected.map(card=>card.uid),s.pending.uids);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='pick'&&a.uid===eventA.uid),false);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.mode==='pick'&&a.uid===oguri.uid),true);
+ const forged=structuredClone(s);
+ forged.pending.uids=[keeper.uid,oguri.uid,haru.uid,eventB.uid];
+ assert.throws(()=>assertUniversalMatch(pack,forged),/Forged Uma choice/);
+ const stale=structuredClone(s);
+ stale.pending.take=2;
+ assert.throws(()=>assertUniversalMatch(pack,stale),/Forged Uma choice/);
+ const skip=structuredClone(s);
+ let skipped=act(skip,a=>a.mode==='skipTake');
+ skipped=act(skipped,a=>a.mode==='skipTake');
+ assert.equal(skipped.pending,null);
+ for(const card of [eventA,oguri,haru,eventB])
+  assert.equal(skipped.players[0].outside.some(c=>c.uid===card.uid),true);
+ assert.equal(skipped.players[0].deck[0].uid,keeper.uid);
+ assert.equal(skipped.players[0].hand.some(c=>c.uid===oguri.uid),false);
+ let one=act(structuredClone(s),a=>a.mode==='pick'&&a.uid===oguri.uid);
+ one=act(one,a=>a.mode==='skipTake');
+ assert.equal(one.pending,null);
+ assert.equal(one.players[0].hand.some(c=>c.uid===oguri.uid),true);
+ assert.equal(one.publicReveals.some(r=>r.uid===oguri.uid&&r.kind==='searched-to-hand'),true);
+ for(const card of [eventA,haru,eventB])
+  assert.equal(one.players[0].outside.some(c=>c.uid===card.uid),true);
+ let both=act(s,a=>a.mode==='pick'&&a.uid===haru.uid);
+ both=act(both,a=>a.mode==='pick'&&a.uid===oguri.uid);
+ assert.equal(both.pending,null);
+ assert.equal(both.players[0].deck[0].uid,keeper.uid);
+ assert.equal(both.players[0].deck.at(-1).uid,creek.uid);
+ for(const card of [oguri,haru]){
+  assert.equal(both.players[0].hand.some(c=>c.uid===card.uid),true);
+  assert.equal(both.publicReveals.some(r=>r.uid===card.uid&&r.kind==='searched-to-hand'),true);
+ }
+ for(const card of [eventA,eventB])
+  assert.equal(both.players[0].outside.some(c=>c.uid===card.uid),true);
+ assert.equal(legalUniversalActions(pack,both).some(a=>a.type==='activate'&&a.uid===groove.uid),false);
+ assert.equal(assertUniversalMatch(pack,both),true);
+});

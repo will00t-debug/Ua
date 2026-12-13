@@ -282,6 +282,10 @@ function handGap(s,owner){
 function fieldCharacters(api,pack,pl){
  return api.field(pl).filter(c=>c.faceDown!==true&&api.card(pack,c).type==='character');
 }
+function currentEnergyAtMost(api,pack,s,c,max){
+ return !!c&&c.faceDown!==true&&api.card(pack,c).type==='character'&&
+  api.effectiveRequiredEnergy(pack,s,c)<=max;
+}
 function emptySlots(pl){
  const acts=[];
  for(const line of ['front','energy'])pl[line].forEach((c,slot)=>{
@@ -882,12 +886,16 @@ export function resolveUmaPending(api,pack,s,action){
   return true;
  }
  if(q.mode==='bottomOne'){
-  const loc=api.location(s,q.player,action.uid);
-  if(action.mode!=='bottom'||!loc)throw Error('Illegal deck-bottom character');
+  const target=api.field(pl).find(c=>c.uid===action.uid);
+  if(action.mode!=='bottom'||!q.choices.includes(action.uid)||
+   !currentEnergyAtMost(api,pack,s,target,3))
+   throw Error('Illegal deck-bottom character');
   api.fieldToDeckBottom(pack,s,q.player,action.uid,q.sourceUid);
+  const placed=pl.deck[pl.deck.length-1];
+  if(placed?.uid!==action.uid){clear(api,pack,s);return true;}
   openLook(api,pack,s,{owner:q.player,sourceUid:q.sourceUid,count:q.look,from:'top',
    rest:'outside',takes:[{max:1,publish:true,type:'character'},{max:1,publish:true,type:'character'}]});
-  if(s.pending)s.pending.take=q.take;
+  if(s.pending?.op!=='lookFiltered')clear(api,pack,s);
   return true;
  }
  if(q.mode==='placeOne'){
@@ -1464,8 +1472,7 @@ export function legalUmaActivations(api,pack,s,player){
   if(ability.op==='perHandBuffMove'&&pl.hand.length>=1)
    out.push({type:'activate',uid:c.uid,mode:'main'});
   if(ability.op==='entryTurnBottomLook'&&c.entryTurn===s.turn&&
-   api.field(pl).some(x=>x.faceDown!==true&&api.card(pack,x).type==='character'&&
-    api.card(pack,x).energy<=ability.maxEnergy))
+   api.field(pl).some(x=>currentEnergyAtMost(api,pack,s,x,ability.maxEnergy)))
    out.push({type:'activate',uid:c.uid,mode:'main'});
   if(ability.op==='restRetirePrintedGrant'&&c.ready&&
    api.field(pl).some(x=>api.card(pack,x).energy===ability.energy&&api.card(pack,x).type==='character'))
@@ -1542,8 +1549,8 @@ export function activateUma(api,pack,s,action){
   return true;
  }
  if(ability.op==='entryTurnBottomLook'){
-  const choices=api.field(pl).filter(c=>c.faceDown!==true&&api.card(pack,c).type==='character'&&
-   api.card(pack,c).energy<=ability.maxEnergy).map(c=>c.uid);
+  const choices=api.field(pl).filter(c=>currentEnergyAtMost(api,pack,s,c,ability.maxEnergy))
+   .map(c=>c.uid);
   if(selected.entryTurn!==s.turn||!choices.length)throw Error('Entry look is not legal');
   ask(s,{player:p,sourceUid:selected.uid,op:ability.op,mode:'bottomOne',choices,
    look:ability.look,take:ability.take});
@@ -1621,6 +1628,53 @@ export function umaLook(q){
  if(q?.kind==='effect-uma'&&q.op==='bottomRevealEntry')return [q.uid];
  return null;
 }
+function uniqueUids(list){
+ return Array.isArray(list)&&list.every(uid=>typeof uid==='string'&&uid)&&
+  new Set(list).size===list.length;
+}
+function characterTake(take){
+ return !!take&&keys(take,'max','publish','type')&&take.max===1&&take.publish===true&&
+  take.type==='character';
+}
+function entryBottomSource(api,pack,s,q,source){
+ const printed=source&&api.card(pack,source);
+ return !!printed&&printed.mainAbility?.op==='entryTurnBottomLook'&&
+  q.sourceUid.startsWith(q.player+'-')&&source.entryTurn===s.turn&&
+  source.faceDown!==true&&(s.mainAbilityUsedUids||[]).includes(q.sourceUid);
+}
+// UPD-1-043 puts one current-energy character on the deck bottom, then looks.
+// The look uses the shared window, so a saved choice must still name this main.
+function assertEntryBottom(api,pack,s,q,source){
+ const pl=s.players[q.player];
+ const legal=api.field(pl).filter(c=>currentEnergyAtMost(api,pack,s,c,3)).map(c=>c.uid);
+ if(!entryBottomSource(api,pack,s,q,source)||!api.field(pl).some(c=>c.uid===q.sourceUid)||
+  !keys(q,'kind','player','sourceUid','op','mode','choices','look','take')||
+  q.mode!=='bottomOne'||q.look!==4||q.take!==2||!uniqueUids(q.choices)||!q.choices.length||
+  q.choices.some(uid=>!legal.includes(uid)))
+  throw Error('Forged Uma choice');
+}
+function assertEntryLook(api,pack,s,q,source){
+ const printed=api.card(pack,source);
+ const pl=s.players[q.player];
+ const taken=q.taken;
+ const left=Array.isArray(q.uids)&&Array.isArray(taken)?q.uids.filter(uid=>!taken.includes(uid)):[];
+ const paid=(s.zoneMoveEvents||[]).some(e=>e.turn===s.turn&&e.owner===q.player&&
+  e.sourceUid===q.sourceUid&&e.reason==='own-effect'&&e.to==='deck'&&
+  e.deckPosition==='bottom'&&(e.from==='front'||e.from==='energy'));
+ const top=pl.deck.slice(0,left.length);
+ if(!entryBottomSource(api,pack,s,q,source)||!paid||
+  !keys(q,'kind','player','sourceUid','op','mode','from','uids','takes','takeIndex','taken','ordered','rest','after')||
+  q.mode!=='take'||q.from!=='top'||q.rest!=='outside'||q.after!==null||
+  !uniqueUids(q.uids)||!q.uids.length||q.uids.length>printed.mainAbility.look||
+  q.uids.length!==Math.min(printed.mainAbility.look,pl.deck.length+(taken?.length||0))||
+  !Array.isArray(q.takes)||q.takes.length!==2||q.takes.some(take=>!characterTake(take))||
+  !Number.isInteger(q.takeIndex)||q.takeIndex<0||q.takeIndex>=q.takes.length||
+  !uniqueUids(taken)||taken.length>q.takeIndex||taken.some(uid=>!q.uids.includes(uid))||
+  !Array.isArray(q.ordered)||q.ordered.length||
+  taken.some(uid=>!pl.hand.some(c=>c.uid===uid)||pl.deck.some(c=>c.uid===uid))||
+  top.length!==left.length||top.some((c,i)=>c?.uid!==left[i]))
+  throw Error('Forged Uma choice');
+}
 
 export function assertUmaPending(api,pack,s){
  const q=s.pending;
@@ -1666,6 +1720,10 @@ export function assertUmaPending(api,pack,s){
   ...(pl.resolvingEvents||[])];
  const source=piles.find(c=>c?.uid===q.sourceUid);
  const printed=source&&api.card(pack,source);
+ if(q.op==='entryTurnBottomLook'){assertEntryBottom(api,pack,s,q,source);return;}
+ if(q.op==='lookFiltered'&&printed?.mainAbility?.op==='entryTurnBottomLook'){
+  assertEntryLook(api,pack,s,q,source);return;
+ }
  const known=printed&&(OPS.has(q.op)||MAINS.has(q.op))&&(
   (printed.effects?.onPlay||[]).some(e=>e.op===q.op)||
   (printed.effects?.onAttack||[]).some(e=>e.op===q.op)||
