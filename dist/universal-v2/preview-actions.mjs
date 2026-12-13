@@ -1156,7 +1156,10 @@ function umaChoiceLabel(action,{pack,state}={}){
   return pending?.mode==='placeBottom'?'將這張手牌放到牌庫下面：'+named():'將這張手牌放到場外：'+named();
  if(action.mode==='bottomHand')return '將這張手牌放到牌庫下面：'+named();
  if(action.mode==='pay')return pending?.mode==='payActive'?'支付 1 點 AP，活動自身並抽牌':'支付 1 點 AP 並抽牌';
- if(action.mode==='bottom')return '將這張卡放到牌庫下面：'+named();
+ if(action.mode==='bottom'){
+  const who=state?uiCardLabel(pack,state,action.uid):'';
+  return who&&who!=='指定卡片'&&who!=='卡片'?'將 '+who+' 放到牌庫下面':'將這張卡放到牌庫下面：'+named();
+ }
  if(action.mode==='grant')return '本回合給予這張卡阻擋上限：'+named();
  if(action.mode==='moveFront')return '將此角色移到前線';
  if(action.mode==='swap')return '與此角色交換位置：'+named();
