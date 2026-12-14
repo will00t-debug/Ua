@@ -1,0 +1,11 @@
+{
+  "workers": 9,
+  "python": "3.12.16",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.3.5",
+  "node": "v22.24.0",
+  "plan_sha256": "5f74d6f9375aaaef00b7a7309eac47e655dd2cc1e6278d3c1f551b5aff313299",
+  "runner_sha256": "55685a5d30fe8a8ffe1f39605813313efdbb31231a2d51759eb5e2ed3ba78507",
+  "probe_s": 54.24674007099998,
+  "projection_s": 3471.7913645439985
+}

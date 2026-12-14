@@ -1,0 +1,17 @@
+{
+  "verified": true,
+  "pairs": 256,
+  "both_won": 114,
+  "both_lost": 49,
+  "continue_only_won": 51,
+  "start_only_won": 42,
+  "seeds_continue_ahead": 27,
+  "seeds_equal": 16,
+  "seeds_start_ahead": 21,
+  "difference": 0.03515625,
+  "ci95": [
+    -0.03937332892534075,
+    0.10968582892534075
+  ],
+  "p_two_sided": 0.34946867847735
+}

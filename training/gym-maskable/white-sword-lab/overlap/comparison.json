@@ -1,0 +1,55 @@
+{
+  "compared": 737,
+  "used_in_main": 0,
+  "matches": {
+    "winner": 736,
+    "steps": 734,
+    "decisions": 734,
+    "actions": 642,
+    "final": 642
+  },
+  "changed_steps_or_winner": [
+    {
+      "seed": 1410020,
+      "seat": 1,
+      "first": 0,
+      "model": "start",
+      "first_run": [
+        197,
+        1
+      ],
+      "complete_run": [
+        164,
+        1
+      ]
+    },
+    {
+      "seed": 1410039,
+      "seat": 0,
+      "first": 0,
+      "model": "start",
+      "first_run": [
+        168,
+        0
+      ],
+      "complete_run": [
+        145,
+        0
+      ]
+    },
+    {
+      "seed": 1410039,
+      "seat": 1,
+      "first": 1,
+      "model": "continue-2",
+      "first_run": [
+        190,
+        0
+      ],
+      "complete_run": [
+        180,
+        1
+      ]
+    }
+  ]
+}
