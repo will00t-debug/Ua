@@ -64,11 +64,12 @@
   <h3>先試一手</h3><p>你在下方。雙方都使用 50 張白劍牌組。起手可重抽一次，出牌時點手牌查看簡介，或直接選擇操作與場上位置。綠色數字是能源需求，每次操作的實際可用狀態由你的 V2 引擎判斷。</p>
   <h3>比較判斷</h3><p>「看 AI 建議」會顯示兩版模型在目前局面的首選。選白劍 v2 當對手時，還會列出它的建議。按「AI 代打一步」會執行上方對手同一設定的建議。牌庫順序、對手手牌及未公開的生命牌不會輸入模型。</p>
   <h3>重現局面</h3><p>「退一步」會回到上次你做選擇之前，連帶復原 AI 隨後的動作，最多保留 20 次。使用同牌序再戰可換打法，重新整理會清除當局進度。</p>
-  <h3>觀察模型</h3><p>從「新對局」切到觀看模式。你可指定兩邊的模型與先手座位、暫停或逐手前進。點「復盤」可試試 3 個最後一張生命的防守案例。攻防推演只估算現有角色，沒有納入之後的所有特效。模型建議也不代表保證獲勝。</p>
+  <h3>觀察模型</h3><p>從「新對局」切到觀看模式。你可指定兩邊的模型與先手座位、暫停或逐手前進。點「復盤」可試試 7 個防守案例，分別來自同版對戰和對白劍 v2 的測試。攻防推演只估算現有角色，沒有納入之後的所有特效。模型建議也不代表保證獲勝。</p>
   <button class="primary wide" data-close="help">回到牌桌</button>
 </dialog>
 <dialog id="replays" aria-labelledby="reviewTitle">
   <div class="subhead"><h2 id="reviewTitle">最後一張生命，擋不擋？</h2><button class="close" data-close="replays" aria-label="關閉">×</button></div>
+  <div id="pools" aria-label="案例來源"><button id="mirrors">同版對戰 · 3 局</button><button id="againstV2">對白劍 v2 · 4 局</button></div>
   <div id="examples" aria-label="選一場翻盤紀錄"></div>
   <div class="subhead"><span id="caseInfo"></span><span id="caseTurn" class="turn"></span></div>
   <div id="lines" class="field"></div>
@@ -78,7 +79,7 @@
   <div id="explain" hidden aria-live="polite"><b id="resultTitle"></b><p id="resultBody"></p></div>
   <button id="nextPoint" class="primary wide" hidden></button>
   <button id="watchCase" class="outline wide">從開局重播這一局</button>
-  <p class="note">這 3 局取自 128 組攻防比較，雙方使用同一版模型。這裡只展示勝負改變的案例。從開局重播會取代目前的練習局。換一副牌序或不同觸發，結果也可能改變。</p>
+  <p class="note">兩批攻防測試各有 128 組比較。這裡只展示勝負改變的案例。換牌序或觸發不同，結果可能改變。重播會取代目前的練習局。</p>
 </dialog>
 <script>/*JS*/</script>
 </body>

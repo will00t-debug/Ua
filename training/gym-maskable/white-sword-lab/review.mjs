@@ -1,5 +1,6 @@
 // Off-table review. Every outcome is recovered from a completed replay.
-import cases from './cases.json' with {type:'json'};
+import vsV2 from './v2-cases.json' with {type:'json'};
+import mirrors from './cases.json' with {type:'json'};
 import {short,tag} from './labels.mjs';
 
 const $=id=>document.getElementById(id);
@@ -24,18 +25,24 @@ function front(container,side,label){
   container.append(heading,row);
 }
 
-let selected=0;
+let selected=0,cases=mirrors;
 export const currentCase=()=>cases[selected];
-export function showReview(index=0,point=0){
- selected=index;
+export function showReview(index=0,point=0,pool=mirrors){
+ selected=index;cases=pool;
+ const vs=pool===vsV2;
+ $('mirrors').setAttribute('aria-pressed',String(!vs));
+ $('againstV2').setAttribute('aria-pressed',String(vs));
+ $('mirrors').onclick=()=>showReview();
+ $('againstV2').onclick=()=>showReview(0,0,vsV2);
  const match=cases[index],d=match.decisions[point],b=d.battle;
  const examples=$('examples'),field=$('lines'),next=$('nextPoint');
+ set('reviewTitle',d.me.life===1?'最後一張生命，擋不擋？':'還有 '+d.me.life+' 張生命，現在就擋嗎？');
  examples.replaceChildren();
  cases.forEach((row,i)=>{
    const button=document.createElement('button');
-   button.textContent='案例 '+(i+1)+' · '+row.decisions.length+' 次';
+   button.textContent='案例 '+(i+1)+(row.decisions.length>1?' · 兩步':'');
    button.setAttribute('aria-pressed',String(index===i));
-   button.onclick=()=>showReview(i);
+   button.onclick=()=>showReview(i,0,pool);
    examples.append(button);
  });
  set('caseInfo','牌序 '+match.seed+' · '+(match.model==='continue-2'?'續訓版':'起始版'));
@@ -50,9 +57,11 @@ export function showReview(index=0,point=0){
    const more=point+1<match.decisions.length;
    const win=block&&(more?match.firstChangeWon:match.improved);
    const steps=block?(more?match.firstChangeSteps:match.assistedSteps):(point?match.firstChangeSteps:match.originalSteps);
-   const label=block?'採用推演的阻擋':'依照原模型放行';
+   const label=block?'採用推演的選擇':'採用原模型的選擇';
    set('resultTitle',label+'，'+(win?'我方勝':'我方敗')+'（共 '+steps+' 步）');
-   const detail=more&&block?'這次擋下後，第 '+match.decisions[point+1].turn+' 回合還得再做一次選擇。只改第一次阻擋，之後交回原模型，這局仍輸了。':
+   const detail=match.seed===2850010?
+    (block?'先擋住這一擊，後面即使受到衝擊，仍能帶著 1 張生命撐過這一回合。':'放行後只剩 1 張生命。對手下一次攻擊帶有衝擊，這回合就用完了最後一張生命。'):
+    more&&block?'這次擋下後，第 '+match.decisions[point+1].turn+' 回合還得再做一次選擇。只改第一次阻擋，之後交回原模型，這局仍輸了。':
     block?'對手這次攻擊沒有衝擊。擋下後，最後一張生命得以保留，接著由原模型打完這局。':
     '原模型讓這一擊通過，失去了最後一張生命，這次沒有觸發能挽回勝負的效果。';
    set('resultBody',detail);
@@ -60,10 +69,10 @@ export function showReview(index=0,point=0){
    $('pass').setAttribute('aria-pressed',String(!block));$('guard').setAttribute('aria-pressed',String(block));
    if(more){
      next.textContent='擋下這一擊，前往第 '+match.decisions[point+1].turn+' 回合 →';
-     next.onclick=()=>showReview(index,point+1);
+     next.onclick=()=>showReview(index,point+1,pool);
    }else{
      next.textContent=point?'回到這局第一次阻擋':'下一個案例 →';
-     next.onclick=()=>showReview(point?index:(index+1)%cases.length);
+     next.onclick=()=>showReview(point?index:(index+1)%cases.length,0,pool);
    }
    next.hidden=false;
  }

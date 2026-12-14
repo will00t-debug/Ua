@@ -1,0 +1,12 @@
+{"seed":1411000,"seat":0,"first":0,"model":"start","checked":82,"changes":[],"verifiedDigests":true,"browserWinner":1,"browserSteps":196,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":0,"first":0,"model":"continue-2","checked":58,"changes":[],"verifiedDigests":true,"browserWinner":0,"browserSteps":128,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":0,"first":0,"model":"mirror","checked":0,"changes":[],"verifiedDigests":true,"browserWinner":1,"browserSteps":174,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":0,"first":1,"model":"start","checked":64,"changes":[],"verifiedDigests":true,"browserWinner":1,"browserSteps":153,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":0,"first":1,"model":"continue-2","checked":87,"changes":[],"verifiedDigests":true,"browserWinner":0,"browserSteps":200,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":0,"first":1,"model":"mirror","checked":0,"changes":[],"verifiedDigests":true,"browserWinner":0,"browserSteps":186,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":1,"first":0,"model":"start","checked":63,"changes":[],"verifiedDigests":true,"browserWinner":1,"browserSteps":142,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":1,"first":0,"model":"continue-2","checked":76,"changes":[],"verifiedDigests":true,"browserWinner":0,"browserSteps":186,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":1,"first":0,"model":"mirror","checked":0,"changes":[],"verifiedDigests":true,"browserWinner":1,"browserSteps":174,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":1,"first":1,"model":"start","checked":59,"changes":[],"verifiedDigests":true,"browserWinner":0,"browserSteps":159,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":1,"first":1,"model":"continue-2","checked":74,"changes":[],"verifiedDigests":true,"browserWinner":1,"browserSteps":179,"outcome":true,"steps":true,"sameFinalDigest":true}
+{"seed":1411000,"seat":1,"first":1,"model":"mirror","checked":0,"changes":[],"verifiedDigests":true,"browserWinner":0,"browserSteps":186,"outcome":true,"steps":true,"sameFinalDigest":true}

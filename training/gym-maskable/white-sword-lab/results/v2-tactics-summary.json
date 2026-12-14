@@ -1,0 +1,71 @@
+{
+  "seeds": 32,
+  "pairs": 128,
+  "controlWins": 82,
+  "assistedWins": 86,
+  "changedPairs": 21,
+  "gained": 4,
+  "lost": 0,
+  "betterSeeds": 4,
+  "tiedSeeds": 28,
+  "worseSeeds": 0,
+  "reasons": {
+    "block-now": 23,
+    "pressure": 2,
+    "block-later": 1
+  },
+  "flips": [
+    {
+      "seed": 2850010,
+      "seat": 0,
+      "first": 1,
+      "change": 1,
+      "changes": [
+        {
+          "step": 168,
+          "reason": "block-later",
+          "type": "chooseBlock"
+        }
+      ]
+    },
+    {
+      "seed": 2850014,
+      "seat": 1,
+      "first": 0,
+      "change": 1,
+      "changes": [
+        {
+          "step": 198,
+          "reason": "block-now",
+          "type": "chooseBlock"
+        }
+      ]
+    },
+    {
+      "seed": 2850017,
+      "seat": 0,
+      "first": 1,
+      "change": 1,
+      "changes": [
+        {
+          "step": 243,
+          "reason": "block-now",
+          "type": "chooseBlock"
+        }
+      ]
+    },
+    {
+      "seed": 2850024,
+      "seat": 0,
+      "first": 0,
+      "change": 1,
+      "changes": [
+        {
+          "step": 198,
+          "reason": "block-now",
+          "type": "chooseBlock"
+        }
+      ]
+    }
+  ]
+}

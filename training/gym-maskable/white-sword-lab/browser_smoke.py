@@ -31,6 +31,17 @@ def check(page):
         el('#examples button').nth(index).click()
         el('#guard').click()
         expect(el('#resultTitle')).to_contain_text(steps)
+    el('#againstV2').click()
+    expect(el('#reviewTitle')).to_contain_text('2 張生命')
+    for index, (base, win) in enumerate([(175, 192), (201, 213), (245, 260), (205, 215)]):
+        el('#examples button').nth(index).click()
+        el('#pass').click()
+        expect(el('#resultTitle')).to_contain_text(f'我方敗（共 {base} 步）')
+        el('#guard').click()
+        expect(el('#resultTitle')).to_contain_text(f'我方勝（共 {win} 步）')
+        assert el('#replays').evaluate("d => d.scrollWidth <= d.clientWidth")
+    el('#mirrors').click()
+    expect(el('#examples button')).to_have_count(3)
     el('#replays .close').click()
 
     el('#hint').click()
@@ -78,17 +89,27 @@ def check(page):
     expect(el('#counter')).to_have_text(advanced, timeout=90_000)
     el('#hint').click()
     expect(el('#foot')).to_contain_text('牌序 2820013')
-    page.evaluate("""() => {
+    advance_to_end = """() => {
       const get = id => document.getElementById(id);
       for(let i=0; i<360 && get('turn').textContent!=='對局結束' && get('warning').hidden; i++)
         get('auto').click();
-    }""")
+    }"""
+    page.evaluate(advance_to_end)
     expect(el('#warning')).to_be_hidden()
     expect(el('#turn')).to_have_text('對局結束')
     expect(el('#counter')).to_have_text('217 步')
     expect(el('#prompt')).to_have_text('上方獲勝')
     el('#auto').click()
     expect(el('#counter')).to_have_text('0 步')
+    el('#review').click()
+    el('#againstV2').click()
+    el('#watchCase').click()
+    expect(el('#tip')).to_contain_text('上方為白劍 v2，下方為續訓版＋推演')
+    page.evaluate(advance_to_end)
+    expect(el('#turn')).to_have_text('對局結束')
+    expect(el('#counter')).to_have_text('192 步')
+    expect(el('#prompt')).to_have_text('下方獲勝')
+    expect(el('#warning')).to_be_hidden()
     assert not errors, errors
     assert not remote, remote
     print("PASS: screen widths, intervention cases, AI hints, v2, undo, replay, offline, rematch")

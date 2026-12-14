@@ -8,7 +8,7 @@ const modes=['retrain-1','continue-2'];
 const v2='official-v2';
 const version=m=>m===v2?'白劍 v2':m===modes[1]?'續訓版':'起始版';
 const rand=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1;
-const choiceReason={final:'保留最後一張生命',pressure:'前線有機會打完剩餘生命','block-now':'降低這次致命傷害的風險','block-later':'留下能擋後續攻擊的角色'};
+const choiceReason={final:'保留最後一張生命',pressure:'前線有機會打完剩餘生命','block-now':'降低這次致命傷害的風險','block-later':'考慮後續攻擊，減少這回合的傷害'};
 let cfg,g,log=[],memory=[],timer=null,paused=false,highlight='',group='',advice=null,locked=false,ms=0;
 const waiting=()=>g.actor!==null&&(cfg.mode==='watch'||g.actor===1);
 const who=s=>cfg.mode==='watch'?(s===1?'上方':'下方'):s===1?'對手':'我方';
@@ -259,7 +259,9 @@ $('review').onclick=()=>{showReview();showDialog('replays')};
 $('watchCase').onclick=()=>safe(()=>{
  const row=currentCase();
  $('replays').close();
- start({mode:'watch',bot:row.model,lower:row.model,seed:row.seed,first:row.first,smart:true,smartSeat:row.seat});
+ const opponent=row.opponent||row.model;
+ start({mode:'watch',bot:row.seat===1?row.model:opponent,lower:row.seat===0?row.model:opponent,
+   seed:row.seed,first:row.first,smart:true,smartSeat:row.seat});
  paused=false;draw();queue();
 });
 document.addEventListener('click',e=>{

@@ -130,3 +130,10 @@ dialog .close{font-size:24px;min-width:38px;background:#eef1e8}
 #replays .note{margin-top:13px;font-size:12px}
 @media(max-width:580px){#replays{padding:13px}#reviewTitle{font-size:17px}#examples{margin:6px 0}#examples button{font-size:12px}#lines{padding:8px}#lines .tile{padding:4px 2px;font-size:11px}#responses button{padding:7px 5px;font-size:13px}#lines .tile small{font-size:9px}}
 @media(max-width:365px){.brand svg{display:none}.bar{gap:3px}nav button{padding:5px}.tools{gap:3px}.tools button{padding:4px}.divide{font-size:8px}.gameid strong{font-size:13px}}
+
+#pools{margin-top:9px;background:#eef2ed;border-radius:10px;padding:4px;display:flex;gap:3px}
+#pools button{flex:1;min-height:34px;color:#4b655a;font-size:13px;padding:3px}
+#pools [aria-pressed=true]{background:white;box-shadow:0 1px 3px #2a414520;color:#104c40}
+#watchCase{margin-top:9px}
+#examples{margin:8px 0}
+@media(max-width:365px){#replays .close{min-width:28px;padding:0}#reviewTitle{font-size:15px}#pools button{font-size:12px}}

@@ -131,3 +131,26 @@ test('inspection, duplicate card names and bottom ordering use the authorized wi
    g.apply(g.suggest('retrain-1').id);
  }
 });
+
+import heldout from './v2-cases.json' with {type:'json'};
+test('V2 intervention examples reproduce all reported flips without mixing the two pools',()=>{
+  const inputs=readFileSync(new URL('results/v2-tactics.jsonl',import.meta.url),'utf8').trim().split('\n').map(x=>JSON.parse(x));
+  const flips=inputs.filter(r=>r.control.winner!==r.assisted.winner);
+  assert.equal(inputs.length,128);
+  assert.equal(flips.length,4);
+  assert.deepEqual(heldout.map(key),flips.map(key));
+  heldout.forEach((c,i)=>{
+    const row=flips[i];
+    assert.equal(c.opponent,'official-v2');
+    assert.equal(c.assistedSteps,row.assisted.steps);
+    assert.equal(c.originalSteps,row.control.steps);
+    assert.ok(c.improved&&c.firstChangeWon);
+    assert.equal(c.decisions.length,1);
+    const d=c.decisions[0];
+    assert.equal(d.step,row.changes[0].step);
+    assert.equal(d.me.life,c.seed===2850010?2:1);
+    assert.equal(d.before,'不阻擋');
+    assert.ok(d.after.startsWith('阻擋'));
+    assert.equal(d.battle.impact,0);
+  });
+});
