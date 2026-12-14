@@ -1,0 +1,303 @@
+[
+  {
+    "model": "retrain-1",
+    "seed": 2820002,
+    "first": 1,
+    "seat": 0,
+    "originalSteps": 116,
+    "assistedSteps": 170,
+    "improved": true,
+    "firstChangeWon": false,
+    "firstChangeSteps": 151,
+    "decisions": [
+      {
+        "step": 114,
+        "turn": 9,
+        "me": {
+          "life": 1,
+          "energy": 6,
+          "front": [
+            {
+              "id": "BLC-1-085",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": true,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-069",
+              "bp": 2500,
+              "ready": true,
+              "attacking": false
+            },
+            null
+          ]
+        },
+        "opponent": {
+          "life": 2,
+          "energy": 5,
+          "front": [
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": true
+            },
+            {
+              "id": "BLC-1-085",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            }
+          ]
+        },
+        "before": "不阻擋",
+        "after": "阻擋 · 前線3 · 日番谷冬獅郎 2-069",
+        "reason": "block-now",
+        "battle": {
+          "id": "BLC-2-067",
+          "damage": 1,
+          "impact": 0,
+          "bp": 4000
+        }
+      },
+      {
+        "step": 149,
+        "turn": 11,
+        "me": {
+          "life": 1,
+          "energy": 6,
+          "front": [
+            {
+              "id": "BLC-1-085",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": true,
+              "attacking": false
+            },
+            {
+              "id": "BLC-1-085",
+              "bp": 4000,
+              "ready": true,
+              "attacking": false
+            },
+            {
+              "id": "BLC-1-070",
+              "bp": 4000,
+              "ready": true,
+              "attacking": false
+            }
+          ]
+        },
+        "opponent": {
+          "life": 1,
+          "energy": 5,
+          "front": [
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-1-072",
+              "bp": 2000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": true
+            },
+            {
+              "id": "BLC-1-085",
+              "bp": 4000,
+              "ready": true,
+              "attacking": false
+            }
+          ]
+        },
+        "before": "不阻擋",
+        "after": "阻擋 · 前線2 · 更木劍八 2-067",
+        "reason": "block-now",
+        "battle": {
+          "id": "BLC-2-067",
+          "damage": 1,
+          "impact": 0,
+          "bp": 4000
+        }
+      }
+    ]
+  },
+  {
+    "model": "retrain-1",
+    "seed": 2820014,
+    "first": 0,
+    "seat": 0,
+    "originalSteps": 134,
+    "assistedSteps": 253,
+    "improved": true,
+    "firstChangeWon": true,
+    "firstChangeSteps": 253,
+    "decisions": [
+      {
+        "step": 131,
+        "turn": 12,
+        "me": {
+          "life": 1,
+          "energy": 5,
+          "front": [
+            null,
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": true,
+              "attacking": false
+            },
+            null,
+            null
+          ]
+        },
+        "opponent": {
+          "life": 5,
+          "energy": 7,
+          "front": [
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-3-008",
+              "bp": 4000,
+              "ready": false,
+              "attacking": true
+            },
+            {
+              "id": "BLC-1-070",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            }
+          ]
+        },
+        "before": "不阻擋",
+        "after": "阻擋 · 前線2 · 更木劍八 2-067",
+        "reason": "block-now",
+        "battle": {
+          "id": "BLC-3-008",
+          "damage": 1,
+          "impact": 0,
+          "bp": 4000
+        }
+      }
+    ]
+  },
+  {
+    "model": "continue-2",
+    "seed": 2820013,
+    "first": 1,
+    "seat": 1,
+    "originalSteps": 207,
+    "assistedSteps": 217,
+    "improved": true,
+    "firstChangeWon": true,
+    "firstChangeSteps": 217,
+    "decisions": [
+      {
+        "step": 204,
+        "turn": 14,
+        "me": {
+          "life": 1,
+          "energy": 7,
+          "front": [
+            null,
+            null,
+            {
+              "id": "BLC-3-009",
+              "bp": 2000,
+              "ready": true,
+              "attacking": false
+            },
+            {
+              "id": "BLC-1-083",
+              "bp": 1500,
+              "ready": true,
+              "attacking": false
+            }
+          ]
+        },
+        "opponent": {
+          "life": 1,
+          "energy": 6,
+          "front": [
+            {
+              "id": "BLC-1-085",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-1-070",
+              "bp": 4000,
+              "ready": false,
+              "attacking": true
+            },
+            {
+              "id": "BLC-2-067",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            },
+            {
+              "id": "BLC-4-070",
+              "bp": 4000,
+              "ready": false,
+              "attacking": false
+            }
+          ]
+        },
+        "before": "不阻擋",
+        "after": "阻擋 · 前線4 · 日番谷冬獅郎 1-083",
+        "reason": "block-now",
+        "battle": {
+          "id": "BLC-1-070",
+          "damage": 1,
+          "impact": 0,
+          "bp": 4000
+        }
+      }
+    ]
+  }
+]
