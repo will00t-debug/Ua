@@ -92,3 +92,42 @@ test('v2 has its original triggerless search substitutes separate from the 50-ca
   g.restore({...snapshot,state});
   assert.deepEqual(reference(g),pick);
 });
+
+import {nearHandCopy} from './hand-copy.mjs';
+test('a tie between physical copies must match in every other parameter',()=>{
+  const a={type:'play',line:'energy',slot:2,uid:'a'};
+  const b={...a,uid:'b'};
+  const hand=[{uid:'a',cardId:'X'},{uid:'b',cardId:'X'},{uid:'c',cardId:'Y'}];
+  assert.ok(nearHandCopy(a,b,hand,1e-7));
+  assert.ok(nearHandCopy({type:'chooseDiscardGate',uid:'a'},{type:'chooseDiscardGate',uid:'b'},hand,0));
+  for(const move of [{...b,slot:3},{...b,line:'front'},{...b,uid:'c'},{...b,uid:'z'},{...b,type:'raid'}])
+    assert.equal(nearHandCopy(a,move,hand,0),null);
+  for(const value of [NaN,Infinity,1e-5,-1])assert.equal(nearHandCopy(a,b,hand,value),null);
+  assert.equal(nearHandCopy(a,b,[hand[0],{...hand[1],modified:true}],0),null);
+});
+
+import {describe,viewedCards,publicLog} from './labels.mjs';
+test('inspection, duplicate card names and bottom ordering use the authorized window only',()=>{
+ const g=new Duel(2711001,1);
+ while(g.steps<97)g.apply(g.suggest(g.actor?'retrain-1':'continue-2').id);
+ assert.equal(g.actor,1);
+ for(let n=4;n>0;n--){
+   const view=g.view(1),priv=g.choice(1);
+   assert.equal(priv.kind,n===4?'effect-top-filter-many-choice':'effect-top-order');
+   assert.equal(g.choice(0),null);
+   assert.equal(viewedCards(priv,0).length,0);
+   const inspected=viewedCards(priv,1);
+   assert.equal(inspected.length,n);
+   const labels=[];
+   for(const move of g.legal().values()){
+     if(!move.uid)continue;
+     const text=describe(view,priv,move,1);
+     const card=inspected.find(x=>x.uid===move.uid);
+     assert.ok(text.includes(card.cardId.replace('BLC-','')));
+     assert.equal(publicLog(move,g.view(0)),'處理卡牌效果');
+     assert.ok(!labels.includes(text));labels.push(text);
+   }
+   assert.equal(labels.length,n===4?3:n);
+   g.apply(g.suggest('retrain-1').id);
+ }
+});

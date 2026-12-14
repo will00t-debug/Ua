@@ -1,7 +1,7 @@
 import {reference} from './reference.mjs';
 import {showReview,currentCase} from './review.mjs';
 import {Duel,pack} from './duel.mjs';
-import {tips,short,name,number,tag,line,phases,triggers,prompt,describe,publicLog} from './labels.mjs';
+import {tips,short,number,tag,line,phases,triggers,prompt,describe,publicLog,viewedCards} from './labels.mjs';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const modes=['retrain-1','continue-2'];
@@ -156,8 +156,8 @@ function panel(){
  const priv=g.choice(0);
  const [heading,tip]=prompt(v);
  set('turn','輪到你了');set('prompt',heading);set('tip',tip);
- const cards=priv?.inspected?.length?priv.inspected:priv?.options?.[0]?.card?[priv.options[0].card]:[];
- if(cards.length)set('peek','可查看的牌　'+cards.map(c=>tag(c.cardId)).join('、'));
+ const cards=viewedCards(priv,0);
+ if(cards.length)set('peek','可查看的牌　'+cards.map((c,i)=>(i+1)+'. '+tag(c.cardId)).join('、'));
  else if(v.openTriggers?.length)set('peek','觸發　'+v.openTriggers.map(c=>tag(c.cardId)).join('、'));
  moveList(v,priv);
 }

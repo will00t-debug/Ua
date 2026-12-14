@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {GymSession} from '../session.mjs';
 import {schema} from '../entity.mjs';
+import {nearHandCopy} from './hand-copy.mjs';
 import {makeActor} from './actor.mjs';
 const s=schema(3), tags=['retrain-1','continue-2'];
 const actors=tags.map(tag=>makeActor(JSON.parse(readFileSync(new URL(tag+'.json',import.meta.url))),s));
@@ -15,13 +16,6 @@ const phases=new Set();
 const limit=Number(process.argv[2]||6);
 if(!Number.isInteger(limit)||limit<1)throw Error('Expected positive game count');
 const seeds=[],duplicates=[];
-function printedPlay(a,hand){
-  if(a.type!=='play'||a.from)return null;
-  const card=hand.find(c=>c.uid===a.uid);
-  if(!card)return null;
-  const {uid,...rest}=a;
-  return {cardId:card.cardId,...rest};
-}
 const player=new GymSession();
 try{
  for(let g=0;g<limit;g++){
@@ -49,12 +43,11 @@ try{
     const [reference,logits]=JSON.parse(answer.value);
     pick=ranked[0].id;
     if(pick!==reference){
-     const hand=player.state.players[seat].hand;
-     const left=printedPlay(mapped.byIndex.get(pick),hand);
-     const right=printedPlay(mapped.byIndex.get(reference),hand);
      const margin=Math.abs(logits[reference]-logits[pick]);
-     if(left && JSON.stringify(left)===JSON.stringify(right) && margin<1e-5){
-       duplicates.push({seed,step:player.steps,model:tags[model],pick,reference,margin,...left});
+     const hand=player.state.players[seat].hand;
+     const copy=nearHandCopy(mapped.byIndex.get(pick),mapped.byIndex.get(reference),hand,margin);
+     if(copy){
+       duplicates.push({seed,step:player.steps,model:tags[model],pick,reference,margin,...copy});
      }else{
        mismatches++;
        console.error('different action',seed,player.steps,model,pick,reference);

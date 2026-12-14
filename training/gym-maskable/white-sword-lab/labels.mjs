@@ -27,7 +27,7 @@ const title={
  'opening-mulligan':'保留起手牌，還是重抽？',start:'開始回合',move:'移動角色',main:'安排出牌順序',attack:'選擇攻擊者',
  block:'要阻擋這次攻擊嗎？','attack-life-target':'選擇對手的生命牌','life-trigger':'結算生命觸發','life-batch-order':'選擇觸發順序',
  'effect-discard-gate':'要棄牌發動效果嗎？','private-top-place':'安排牌庫頂',
- 'effect-top-filter-many-choice':'選擇加入手牌的角色','effect-top-order':'依序放回牌庫',
+ 'effect-top-filter-many-choice':'選擇加入手牌的角色','effect-top-order':'依序放到牌庫底',
  'effect-top-filter-choice':'選擇一張牌','effect-recover-outside':'從場外回收',
  'effect-retire-bp':'選擇要退場的對手角色','effect-line-move':'選擇換線角色',
  'effect-line-slot':'選擇換線後的位置','effect-rest-two':'選擇要休息的角色',
@@ -44,9 +44,22 @@ export function prompt(view){
  start:'確認手牌需要的能源，再決定是否額外抽牌。',move:'從能源線移到前線後，角色通常不再提供能源。',
  main:'選擇手牌或效果，再指定位置。你也可以直接進入攻擊階段。',
  attack:'每次攻擊都會重新判斷阻擋與觸發。', 'attack-life-target':'只顯示位置。未翻開的生命牌內容保密。',
+ 'effect-top-filter-many-choice':'可從這些牌中取最多 1 張符合條件的角色。其他牌接著會放到牌庫底。',
+ 'effect-top-order':'從剩餘的牌中逐張選擇。先選的牌排在前面，最後選的牌會在最底下。',
  'private-top-place':'只有你能看到這張牌。', 'life-trigger':'選擇是否使用剛翻開的觸發效果。',
  'effect-line-slot':'若該線已滿，原位置的角色會被移除。'};
  return [top,note[key]||'以下是目前可以執行的操作。'];
+}
+
+// Only use the controller's own inspected window. Cards without matching
+// options are still shown, but they never create new legal actions.
+export function viewedCards(priv,seat){
+ if(!priv||priv.player!==seat)return [];
+ if(priv.inspected?.length)return priv.inspected;
+ if(priv.kind==='effect-top-order')return (priv.options||[]).flatMap(({action,card})=>
+   action?.uid&&card?.cardId?[{...card,uid:action.uid}]:[]);
+ if(priv.kind==='private-top-place'&&priv.options?.[0]?.card)return [priv.options[0].card];
+ return [];
 }
 
 export function describe(view,priv,a,seat){
@@ -55,15 +68,18 @@ export function describe(view,priv,a,seat){
    for(const zone of ['front','energy','hand','outside','removed','publicLife']){
      for(const [i,c] of (side[zone]||[]).entries()){
        if(c?.uid && c.cardId){
-         const here=['front','energy'].includes(zone)?line(zone)+(i+1):zone==='hand'?'手牌'+(i+1):'';
+         const here=['front','energy'].includes(zone)?line(zone)+(i+1):zone==='hand'?'手牌'+(i+1):zone==='outside'?'場外'+(i+1):'';
          lookup.set(c.uid,(here?here+' · ':'')+tag(c.cardId));
        }
      }
    }
  }
- for(const c of [...(priv?.inspected||[]),...(view.openTriggers||[])])if(c.uid&&c.cardId)lookup.set(c.uid,tag(c.cardId));
+ for(const [i,c] of viewedCards(priv,seat).entries())
+  if(c.uid&&c.cardId)lookup.set(c.uid,'第 '+(i+1)+' 張 · '+tag(c.cardId));
+ for(const c of view.openTriggers||[])if(c.uid&&c.cardId)lookup.set(c.uid,tag(c.cardId));
  const card=lookup.get(a.uid)||'', base=lookup.get(a.baseUid)||'';
- const spot=Number.isInteger(a.slot)?(a.line?line(a.line):'位置')+(a.slot+1)+(a.replaceUid?'（替換）':''):'';
+ const zone=a.line||({move:'front',step:'energy',raid:'front',chooseSelfFront:'front'})[a.type];
+ const spot=Number.isInteger(a.slot)?(zone?line(zone):'位置')+(a.slot+1)+(a.replaceUid?'（替換）':''):'';
  const dest=spot?' → '+spot:'';
  const target=card||'所選角色';
  switch(a.type){
@@ -89,7 +105,7 @@ export function describe(view,priv,a,seat){
   case 'chooseRestLock':return a.uid?'休息並限制活動 · '+target:'跳過';
   case 'chooseApRecovery':return a.uid?'恢復 AP '+(Number(a.uid.split('-').at(-1))+1):'不恢復';
   case 'chooseLineSlot':case 'chooseSelfFront':return spot||'跳過移動';
-  case 'chooseTopOrder':return '依序放回 · '+target;
+  case 'chooseTopOrder':return '放到牌庫底 · '+target;
   case 'chooseTopFiltered':case 'chooseTopFilteredMany':return a.uid?'加入手牌 · '+target:'不取牌';
   case 'chooseRetireBp':return a.uid?'使角色退場 · '+target:'不使角色退場';
   case 'chooseOutsideRecovery':return a.uid?'回收 · '+target:'不回收';

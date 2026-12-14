@@ -1,0 +1,86 @@
+{
+  "seeds": [
+    {
+      "seed": 2711000,
+      "winner": 1,
+      "steps": 195
+    },
+    {
+      "seed": 2711001,
+      "winner": 1,
+      "steps": 167
+    },
+    {
+      "seed": 2711002,
+      "winner": 0,
+      "steps": 128
+    },
+    {
+      "seed": 2711003,
+      "winner": 0,
+      "steps": 157
+    },
+    {
+      "seed": 2711004,
+      "winner": 0,
+      "steps": 167
+    },
+    {
+      "seed": 2711005,
+      "winner": 1,
+      "steps": 305
+    }
+  ],
+  "checked": 884,
+  "exact": 882,
+  "duplicates": [
+    {
+      "seed": 2711000,
+      "step": 102,
+      "model": "continue-2",
+      "pick": 370,
+      "reference": 386,
+      "margin": 2.384185791015625e-7,
+      "cardId": "BLC-1-072",
+      "type": "play",
+      "line": "front",
+      "slot": 3
+    },
+    {
+      "seed": 2711001,
+      "step": 55,
+      "model": "continue-2",
+      "pick": 37,
+      "reference": 39,
+      "margin": 4.76837158203125e-7,
+      "cardId": "BLC-1-070",
+      "type": "chooseDiscardGate"
+    }
+  ],
+  "mismatches": 0,
+  "maxGap": 0.000009059906005859375,
+  "phases": [
+    "opening-mulligan",
+    "start",
+    "main",
+    "effect-discard-gate",
+    "private-top-place",
+    "move",
+    "effect-line-move",
+    "effect-line-slot",
+    "attack",
+    "attack-life-target",
+    "life-trigger",
+    "effect-rest-lock",
+    "block",
+    "effect-retire-bp",
+    "effect-recover-ap",
+    "effect-rest-two",
+    "effect-self-front",
+    "effect-top-filter-many-choice",
+    "effect-top-order",
+    "end-hand-limit",
+    "effect-recover-outside",
+    "effect-raid-leave"
+  ]
+}
