@@ -2335,3 +2335,45 @@ test('UPD-1-043 puts one current-energy character under the deck, then adds up t
  assert.equal(legalUniversalActions(pack,both).some(a=>a.type==='activate'&&a.uid===groove.uid),false);
  assert.equal(assertUniversalMatch(pack,both),true);
 });
+
+// UPD-1-048 prints a face-up Raid on-play that rests blue AP-1 characters
+// with distinct printed energy. Air Groove has no Raid, so she can enter
+// that way. The entry-turn main stays legal while she is still rested.
+test('UPD-1-048 rest entry lets Air Groove activate on that same turn',()=>{
+ const counts=deckOf({'UPD-1-048':2,'UPD-1-043':2,'UPD-1-044':4,'UPD-1-034':2,'UPD-1-042':4});
+ let s=reach(counts,1048);
+ for(let i=0;i<4;i++)seat(s,0,'UPD-1-042','energy',i);
+ const host=seat(s,0,'UPD-1-044','front',0);
+ const rudolf=hold(s,0,'UPD-1-048');
+ const groove=hold(s,0,'UPD-1-043');
+ const ship=hold(s,0,'UPD-1-034');
+ onlyHand(s,0,[rudolf,groove,ship]);
+ s=act(s,a=>a.type==='raid'&&a.uid===rudolf.uid&&a.baseUid===host.uid);
+ s=act(s,a=>a.type==='uma'&&a.mode==='deployPick'&&a.uid===groove.uid);
+ s=act(s,a=>a.mode==='emptySlot'&&a.line==='front'&&a.slot===1);
+ s=act(s,a=>a.type==='uma'&&a.mode==='deployPick'&&a.uid===ship.uid);
+ s=act(s,a=>a.mode==='emptySlot'&&a.line==='front'&&a.slot===2);
+ if(s.pending?.mode==='distinct')s=act(s,a=>a.mode==='skip');
+ assert.equal(s.pending.mode,'wake');
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'),false);
+ s=act(s,a=>a.mode==='skip');
+ const entered=s.players[0].front.find(c=>c?.uid===groove.uid);
+ const ally=s.players[0].front.find(c=>c?.uid===ship.uid);
+ assert.equal(entered.ready,false);
+ assert.equal(entered.entryTurn,s.turn);
+ assert.equal(ally.entryTurn,s.turn);
+ assert.equal(effectiveRequiredEnergy(pack,s,ally),2);
+ s=act(s,a=>a.type==='activate'&&a.uid===groove.uid&&a.mode==='main');
+ assert.equal(s.pending.op,'entryTurnBottomLook');
+ assert.equal(s.pending.choices.includes(ship.uid),true);
+ assert.equal(s.pending.choices.includes(host.uid),false);
+ s=act(s,a=>a.type==='uma'&&a.mode==='bottom'&&a.uid===ship.uid);
+ assert.equal(s.pending.op,'lookFiltered');
+ assert.equal(s.players[0].deck.at(-1).uid,ship.uid);
+ s=act(s,a=>a.mode==='skipTake');
+ s=act(s,a=>a.mode==='skipTake');
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].deck.at(-1).uid,ship.uid);
+ assert.equal(legalUniversalActions(pack,s).some(a=>a.type==='activate'&&a.uid===groove.uid),false);
+ assert.equal(assertUniversalMatch(pack,s),true);
+});
