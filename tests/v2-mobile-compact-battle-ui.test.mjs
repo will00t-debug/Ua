@@ -33,7 +33,7 @@ test('viewport locking applies only during active play, not the opening mulligan
  assert.match(render,/handAfterRender\.scrollLeft=oldHandScroll/);
  assert.match(render,/'v2-mobile-menu-toggle'/);
  assert.match(render,/aria-expanded/);
- assert.match(render,/legacyPlayer\(v,1,legal\),middle,legacyPlayer\(v,0,legal\)/);
+ assert.match(render,/legacyPlayer\(v,1,legal,choice\),middle,legacyPlayer\(v,0,legal,choice\)/);
  assert.match(render,/arena\.append\(handArea\)/);
  assert.match(render,/legacyCommands\(legal\)/);
  assert.match(js,/if\(!yours\)\{if\(c\)showFieldSheet\(side,line,c,d\);return;\}/);

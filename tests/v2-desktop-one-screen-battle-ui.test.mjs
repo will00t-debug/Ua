@@ -30,7 +30,7 @@ test('desktop card choices preserve existing V2 interactions and mouse-wheel bro
  const render=js.split('function render(){')[1]?.split('function applyAction(')[0];
  const hand=js.split('function legacyHand(view,legal){')[1]?.split('function legacyCommands(')[0];
  assert.ok(render&&hand);
- assert.match(render,/legacyPlayer\(v,1,legal\),middle,legacyPlayer\(v,0,legal\)/);
+ assert.match(render,/legacyPlayer\(v,1,legal,choice\),middle,legacyPlayer\(v,0,legal,choice\)/);
  assert.match(render,/arena\.append\(handArea\)/);
  assert.match(render,/oldHandScroll/);
  assert.match(render,/handAfterRender\.scrollLeft=oldHandScroll/);

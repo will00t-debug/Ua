@@ -19,7 +19,7 @@ test('solo private pending card choices can temporarily show full board and hand
  assert.match(dialog,/app\.inspectionPaused=true;render\(\)/);
  assert.match(dialog,/app\.inspectionPaused=false;render\(\)/);
  assert.doesNotMatch(dialog,/dispatchUniversalAction\(/);
- assert.match(ui,/arena\.append\(legacyPlayer\(v,1,legal\),middle,legacyPlayer\(v,0,legal\)\)/);
+ assert.match(ui,/arena\.append\(legacyPlayer\(v,1,legal,choice\),middle,legacyPlayer\(v,0,legal,choice\)\)/);
  assert.match(ui,/legacyHand\(v,legal\),legacyCommands\(legal\)/);
  assert.match(ui,/if\(app\.inspectionPaused\)return null; \/\/ review-only/);
  assert.match(ui,/if\(app\.inspectionPaused\)\{if\(c\)showFieldSheet\(side,line,c,d\);return;\}/);
