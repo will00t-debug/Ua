@@ -1,4 +1,6 @@
+export {boardEntryMode,boardEntrySelection,entryClickPlan} from './board-entry-ui.mjs';
 export {makeUmaHandPlacementPicker} from './uma-hand-placement-ui.mjs?v=20261207upd16';
+import {fieldChoice,showFieldChoice} from './field-choice-ui.mjs';
 import {attackLifeSummary} from './attack-life-context-ui.mjs';
 // Presentation only. Online commands keep their server-issued action index.
 // New cards must not repeat a fixed UI mistake. See docs/v2-handoff/V2-do-not-regress.md.
@@ -79,11 +81,11 @@ export function bindOnlineCardInspect(node,inspect,activate){
 }
 
 export function onlineBattleCard({el,card,src,classes='',label,placement='',index=0,
- line='front',attacking=false,blocking=false,click,inspect,hand=false,definition={},onFacedown}){
+ line='front',attacking=false,blocking=false,targetLabel='',click,inspect,hand=false,definition={},onFacedown}){
  const badges=line==='front'&&!hand?onlineAttackBadges(card):[];
  const node=el('button',{type:'button',class:(hand?'handCard ':'slot ')+classes+
   (card?' occupied':' empty')+(card?.ready===false?' rested':'')+
-  (attacking?' v2-attacking':'')+(blocking?' v2-can-block':'')+
+  (attacking?' v2-attacking':'')+(blocking||targetLabel?' v2-can-block':'')+
   (badges.length?' v2-has-attack-keywords':''),'aria-label':label,
   'data-placement':placement});
  if(!card){node.append(el('span',{class:'slotIndex',text:'0'+(index+1)}));if(click)node.addEventListener('click',click);return node;}
@@ -107,7 +109,7 @@ export function onlineBattleCard({el,card,src,classes='',label,placement='',inde
   node.append(face);
   if(badges.length)node.append(el('span',{class:'v2-attack-keywords v2-attack-keywords-card','aria-hidden':'true'},
    ...badges.map(b=>el('em',{class:'v2-attack-keyword v2-keyword-'+b.type,text:b.text}))));
-  if(blocking)node.append(el('span',{class:'v2-block-option',text:'阻擋','aria-hidden':'true'}));
+  if(blocking||targetLabel)node.append(el('span',{class:'v2-block-option',text:targetLabel||'阻擋','aria-hidden':'true'}));
  }
  node.openFacedown=onFacedown||null;
  bindOnlineCardInspect(node,inspect,click);
@@ -209,9 +211,12 @@ function pendingCardSheet({el,card,label,definition,imageSource,openCard}){
 }
 
 export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,actions,
- choices=[],log,consent,selectedUid,paused,placing,blocking,publicCards=[],onAction,onPause,onResume,
+ choices=[],log,consent,selectedUid,raidBaseUid,onResetBase,paused,placing,blocking,publicCards=[],onAction,onPause,onResume,
  onResign,onLeave,onRematch,rematchBusy=false,onCopy,definition,imageSource,openCard,onSelectZone}){
  const view=onlineBattleView(room);
+ const fieldPick=room.yourTurn&&!paused&&!placing?
+  fieldChoice(room.view,choices,room.seat,true,{raidBaseUid,inspection:room.inspection,
+   lookedAt:room.pendingDisplay?.lookedAt,milled:room.pendingDisplay?.milled}):null;
  const desktop=isDesktopBattlefield();
  const attackLife=room.view?.attackLifeReveals||[];
  const shell=el('div',{class:'v2-shell online-battle-shell'});
@@ -244,6 +249,9 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
    el('span',{text:'BP '+(attack.bp??'?')+' · 直傷'+(attack.damage??1)+' · 衝擊'+(attack.impact??0)})));
   if(blocking.skip)prompt.append(el('button',{type:'button',class:'v2-block-skip',text:'不阻擋',onClick:()=>onAction(blocking.skip.index)}));
   middle.replaceChildren(prompt);
+ }else if(fieldPick){
+  showFieldChoice(el,arena,middle,fieldPick,a=>onAction(a.index));
+  if(fieldPick.raid)middle.append(el('button',{type:'button',text:'重選底座',onClick:onResetBase}));
  }
  const life=player=>{
   const row=el('div',{class:'lifeRow'},el('span',{class:'lifeText'},'LIFE ',el('b',{text:player.lifeCount??0})));
@@ -290,7 +298,7 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
     el('small',{text:view.active===side?'目前回合':'等待回合'}))),resources);
   const area=el('section',{class:'playerArea'+(side===1?' opponent':''),'aria-label':side===0?'你的場地':'對手場地'},info);
   const line=kind=>{
-   const original=renderLine(kind==='front'?'前線':'能源線',p[kind],engineSeat);
+   const original=renderLine(kind==='front'?'前線':'能源線',p[kind],engineSeat,fieldPick);
    const slots=original.querySelector('.zone');slots.className='slots';
    const piles=el('div',{class:'piles'});
    if(kind==='front')piles.append(el('div',{class:'pile'},'DECK',el('b',{text:p.deckCount})),el('div',{class:'pile'},'HAND',el('b',{text:p.handCount})));
@@ -371,7 +379,7 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
      count:view.pending.count,actions:choices,onAction:a=>onAction(a.index)})));
   shell.append(overlay);
  }
- else if(view.pending&&view.pending.kind!=='attack-life-target'&&view.phase!=='setup'&&room.yourTurn&&!blocking&&!placing){
+ else if(view.pending&&view.pending.kind!=='attack-life-target'&&view.phase!=='setup'&&room.yourTurn&&!blocking&&!placing&&!fieldPick){
   const display=room.pendingDisplay||{};
   const milledCards=Array.isArray(display.milled)?display.milled:[];
   const effectSource=pendingCardSheet({el,card:display.effectSource,label:'發動效果的卡牌',

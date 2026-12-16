@@ -42,7 +42,7 @@ test('both energy-side piles open a public card gallery with legally gated remov
  const ui=read('dist/universal-v2-preview.mjs');
  const html=read('dist/universal-v2-battle.html');
  const css=read('dist/universal-v2-zone.css');
- const piles=ui.split('function legacyLine(view,side,line,legal){')[1]?.split('function legacyLife(')[0];
+ const piles=ui.split('function legacyLine(view,side,line,legal,choice){')[1]?.split('function legacyLife(')[0];
  const popup=ui.split('function showZoneSheet(side,zone){')[1]?.split('function clearPendingOverlay(')[0];
  assert.ok(piles&&popup);
  assert.match(piles,/\[\['outside','場外'\],\['removed','移除區'\]\]/);

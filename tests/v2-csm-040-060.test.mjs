@@ -1,3 +1,5 @@
+import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
+import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCsmV2Pack} from '../dist/universal-v2/csm-pack.mjs';
@@ -162,7 +164,10 @@ test('CSM-1-040 still offers the later BP buff when nothing can be retired',()=>
  assert.equal(s.pending?.step,'buffOther');
  assert.equal(s.pending.actions.some(a=>a.mode==='skip'),true);
  assert.equal(s.pending.actions.some(a=>a.uid===huge.uid),false);
- s=choose(s,a=>a.mode==='pick'&&a.uid===makima.uid);
+ const pickBuff=boardPick(boardView(packs,s,0),legalUniversalActions(packs,s));
+ assert.equal(pickBuff.targets.has(huge.uid),false);
+ assert.equal(pickBuff.skip.mode,'skip');
+ s=use(s,pickBuff.targets.get(makima.uid));
  assert.equal(universalBp(pack,s,live(s,0,makima.uid)),pack.cards['CSM-1-022'].bp+1000);
  assert.equal(live(s,1,huge.uid)?.uid,huge.uid);
  assert.deepEqual(census(s),before);

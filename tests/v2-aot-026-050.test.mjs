@@ -1,3 +1,4 @@
+import {boardEntrySelection as entriesFor} from '../dist/universal-v2/board-entry-ui.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AOT_CARDS} from '../dist/aot-cards.mjs';
@@ -1050,6 +1051,8 @@ test('047 gains BP on its own turn with three pure titans and may play one reste
  paid=play(paid,zeke.uid);
  assert.equal(paid.pending.step,'deploy');
  const offers=paid.pending.actions.filter(a=>a.uid);
+ assert.ok(entriesFor(legalUniversalActions(packs,paid),titan.uid).normal.length);
+ assert.equal(entriesFor(legalUniversalActions(packs,paid),heavy.uid).normal.length,0);
  assert.equal(offers.some(a=>a.uid===titan.uid),true);
  assert.equal(offers.some(a=>a.uid===heavy.uid),false);
  assert.equal(offers.some(a=>a.uid===zeke.uid),false);

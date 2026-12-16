@@ -874,7 +874,8 @@ test('EX10BT/AOT-2-032 Zeke rests on the cell the player taps',()=>{
  assert.equal(s.players[0].outside.some(c=>c.uid===plain.uid),false);
  assert.equal(s.players[0].outside.some(c=>c.uid===raider.uid),true);
  assertUniversalMatch(packs,s);
- for(const file of ['dist/universal-v2/preview-actions.mjs','dist/online.mjs']){
+ {
+  const file='dist/universal-v2/board-entry-ui.mjs';
   const block=readFileSync(new URL('../'+file,import.meta.url),'utf8')
    .split('const MODE_BOARD_ENTRY')[1].split('function boardEntryMode')[0];
   assert.match(block,/['"]aot2['"]/,file);

@@ -136,7 +136,8 @@ test('kmr character entry is one card, then mode only when both are printed, the
  assert.doesNotMatch(uiActionLabel({type:'kmr',mode:'skip'}),/執行 kmr/);
  assert.equal(uiActionLabel({type:'kmr',mode:'enter',line:'front',slot:0}),'讓這張卡登場');
  assert.equal(uiActionLabel({type:'kmr',mode:'raid',line:'front',slot:0}),'以突襲登場');
- for(const file of ['dist/universal-v2/preview-actions.mjs','dist/online.mjs']){
+ {
+  const file='dist/universal-v2/board-entry-ui.mjs';
   const block=read(file).split('const MODE_BOARD_ENTRY')[1].split('function boardEntryMode')[0];
   assert.match(block,/['"]kmr['"]/,file);
  }

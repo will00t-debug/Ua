@@ -16,11 +16,11 @@ test('option B keeps the phase tracker and next action in one row between player
  assert.match(render,/middle\.append\(el\('div',\{class:'v2-middle-next'/);
  assert.match(render,/if\(next&&uiActor\(s\)===0&&!app\.busy\)/);
  assert.match(render,/btn\(s\.phase==='attack'\?'結束回合 →':'下一階段 →',\(\)=>applyAction\(next\),'btn primary'\)/);
- assert.match(render,/arena\.append\(legacyPlayer\(v,1,legal\),middle,legacyPlayer\(v,0,legal\)\)/);
+ assert.match(render,/arena\.append\(legacyPlayer\(v,1,legal,choice\),middle,legacyPlayer\(v,0,legal,choice\)\)/);
  assert.equal(render.match(/class:'phaseBar'/g)?.length,1);
  assert.equal(render.match(/class:'v2-middle-next'/g)?.length,1);
  assert.ok(render.indexOf('middle.append(phasesEl)')<render.indexOf("middle.append(el('div',{class:'v2-middle-next'"));
- assert.ok(render.indexOf('arena.append(legacyPlayer(v,1,legal),middle')<render.indexOf('arena.append(handArea)'));
+ assert.ok(render.indexOf('arena.append(legacyPlayer(v,1,legal,choice),middle')<render.indexOf('arena.append(handArea)'));
 });
 
 test('phase controls use a compact single-line layout, including phone widths',()=>{

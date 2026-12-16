@@ -1,3 +1,5 @@
+import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
+import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RNK_TC_CATALOG,RNK_IDENTITY_INVENTORY} from '../dist/rnk/manifest.mjs';
@@ -151,6 +153,8 @@ test('018 and 033 give the entered character the attack lock',()=>{
  const base=take(s,0,'RNK-1-014');
  top.stack=[base];top.raidBaseUid=base.uid;
  s=act(s,a=>a.mode==='restRaidSource');
+ const cells=boardPick(boardView(packs,s,0),legalUniversalActions(packs,s)).cells;
+ assert.ok(cells.size>1);
  s=act(s,a=>a.type==='chooseRaidSource');
  let locked=s.players[0].energy.find(c=>c?.cardId==='RNK-1-014')||s.players[0].front.find(c=>c?.cardId==='RNK-1-014');
  assert.equal(locked.ready,true);
@@ -319,7 +323,13 @@ test('059 can raid from outside and the front main puts the raid top on the deck
  s=play(s,'RNK-1-044','front',0);
  if(s.pending?.kind==='effect-union-discard')s=act(s,a=>a.uid===null);
  if(s.pending?.kind==='effect-mill-scale')s=act(s,a=>a.uid===null);
- s=act(s,a=>a.type==='chooseEnergyRaid'&&a.uid===base.uid);
+ const legal=legalUniversalActions(packs,s);
+ const view=boardView(packs,s,0);
+ const bases=boardPick(view,legal);
+ assert.ok(bases.pickBase&&bases.targets.has(base.uid));
+ assert.equal(bases.skip.uid,null);
+ const dest=boardPick(view,legal,0,false,{raidBaseUid:base.uid});
+ s=dispatchUniversalAction(packs,s,dest.cells.get('front1'));
  const top=findUid(s,'RNK-1-059');
  assert.equal(top.ready,true);
  assert.equal(universalImpact(packs,s,top),1);

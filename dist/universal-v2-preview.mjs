@@ -1,3 +1,4 @@
+import {fieldChoice,showFieldChoice,inspectedPlacement} from './universal-v2/field-choice-ui.mjs';
 import {makeUmaHandPlacementPicker} from './universal-v2/uma-hand-placement-ui.mjs?v=20261207upd16';
 import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // Experimental manual UNION ARENA V2 browser preview.
@@ -518,7 +519,9 @@ function pendingEntrySelectControl(card,legal){
  const name=catalogue?.name||(card.cardId?cardDef(card.side,card.cardId)?.name:null)||card.name;
  const activeEntry=app.state?.pending?.kind==='effect-deploy-self-active';
  const selection=boardEntrySelection(legal,card.uid);
- const caption=activeEntry?'以活動狀態登場 · 再點格子':
+ const caption=selection.normal.some(a=>a.type==='chooseHandReenterUnder')?'將這張手牌放到場外，再點前線格子讓角色回場':
+  selection.raid.some(a=>a.type==='chooseAttackEndRaid')?'選擇此角色 · 再點突襲登場位置':
+  activeEntry?'以活動狀態登場 · 再點格子':
   selection.needsMode?'選擇此角色 · 再選登場方式':
   selection.raid.length?'選擇此角色 · 再點底板與登場格子':
   '選擇此角色 · 再點登場格子';
@@ -603,6 +606,16 @@ function revealFocusSheet(card){
  if(stats)copy.append(el('p',{class:'note',text:stats}));
  figure.append(copy,el('p',{class:'v2-reveal-effect',text:effect}));
  return figure;
+}
+function soloFieldChoice(s,view,legal){
+ const choice=fieldChoice(view,legal,0,false,{raidBaseUid:app.raidBaseUid});
+ if(!choice)return null;
+ // A field target must never hide a simultaneous reveal or inspection.
+ const details=universalPrivateChoices(app.packs,s,0);
+ if(details?.inspected?.length)return inspectedPlacement(choice,s.pending,details.inspected);
+ if(pendingFocusCard(app.packs,s)||
+  milledOutsideCards(app.packs,s).length||controllerDeckWindowCards(s,app.packs,legal).length)return null;
+ return choice;
 }
 function pendingDialog(legal,view){
  const s=app.state;
@@ -790,7 +803,9 @@ function finishMessage(){
 }
 // V2 rules + classic BLEACH Arena table. These are presentation-only adapters.
  // Every command comes from the V2 legal action list; no old reducer is imported.
-function legacySlot(view,side,line,index,legal){
+function legacySlot(view,side,line,index,legal,choice){
+ const cell=side===0?choice?.cells?.get(line+index):null;
+ const targetAction=cell||choice?.targets.get(view.players[side][line][index]?.uid);
  const v=view.players[side],c=v[line][index];
  const yours=side===0&&uiActor(app.state)===0&&!app.busy;
  const blocking=!app.busy?inlineBlockDecision(view,legal):null;
@@ -800,7 +815,7 @@ function legacySlot(view,side,line,index,legal){
  const attackBadges=c&&line==='front'?frontAttackKeywordBadges(app.packs,app.state,side,index):[];
  const selected=!!c&&c.uid===app.selectedUid;
  const moving=yours&&app.state.phase==='move';
- const plan=!yours||blocking?{type:'select'}:moving&&!legal.some(action=>boardEntryMode(action))?
+ const plan=cell?{type:'entry',mode:choice.raid?'raid':'normal',actions:[cell]}:!yours||blocking?{type:'select'}:moving&&!legal.some(action=>boardEntryMode(action))?
   moveClickPlan({selectedUid:app.selectedUid,slotUid:c?.uid||null,line,slot:index,legal}):
   entryClickPlan({selectedUid:app.selectedUid,entryMode:app.entryMode,raidBaseUid:app.raidBaseUid,
    line,slot:index,slotUid:c?.uid||null,legal});
@@ -820,7 +835,7 @@ function legacySlot(view,side,line,index,legal){
  const btnSlot=el('button',{type:'button',class:'slot'+(c?' occupied':'')+
   (c&&!c.ready?' rested':'')+(selected?' selected':'')+
   (attacking?' v2-attacking':'')+(attackBadges.length?' v2-has-attack-keywords':'')+
-  (blockAction?' v2-can-block':'')+
+  (blockAction||targetAction?' v2-can-block':'')+
   (moveSource?' move-source':'')+(pickRaidBase||raidBase?' raid-base':'')+
   (place?' destination':''),
   'aria-label':(side===0?'你的':'對手的')+(line==='front'?'前線':'能源線')+
@@ -854,6 +869,10 @@ function legacySlot(view,side,line,index,legal){
    {class:'v2-attack-keywords v2-attack-keywords-card','aria-hidden':'true'},
    ...attackBadges.map(({type,text})=>el('em',
     {class:'v2-attack-keyword v2-keyword-'+type,text}))));
+  if(targetAction&&!cell){
+   btnSlot.setAttribute('aria-label',btnSlot.getAttribute('aria-label')+'，'+choice.label);
+   btnSlot.append(el('span',{class:'v2-block-option',text:targetAction.mode==='massUnpick'?'已選取':choice.label,'aria-hidden':'true'}));
+  }
   if(blockAction)btnSlot.append(el('span',{class:'v2-block-option',text:'阻擋','aria-hidden':'true'}));
  }else btnSlot.append(el('span',{class:'slotIndex',text:'0'+(index+1)}));
  let held=false;
@@ -877,6 +896,12 @@ function legacySlot(view,side,line,index,legal){
   if(eventHitsFacedownBadge(event)){openFacedownSheet(side,c);return;}
   if(held){held=false;return;}
   if(app.inspectionPaused){if(c)showFieldSheet(side,line,c,d);return;}
+  if(choice){
+   if(choice.pickBase&&targetAction){app.raidBaseUid=targetAction.uid;render();return;}
+   if(targetAction)applyAction(targetAction);
+   else if(c)showFieldSheet(side,line,c,d);
+   return;
+  }
   // Display public opponent card art on tap; no game action is dispatched.
   if(!yours){if(c)showFieldSheet(side,line,c,d);return;}
   if(blocking){
@@ -912,10 +937,10 @@ function legacySlot(view,side,line,index,legal){
  });
  return btnSlot;
 }
-function legacyLine(view,side,line,legal){
+function legacyLine(view,side,line,legal,choice){
  const p=view.players[side],label=el('span',{class:'lineLabel '+line,text:line==='front'?'前線 FRONT':'能源 ENERGY'});
  const slots=el('div',{class:'slots'});
- for(let i=0;i<4;i++)slots.append(legacySlot(view,side,line,i,legal));
+ for(let i=0;i<4;i++)slots.append(legacySlot(view,side,line,i,legal,choice));
  const piles=el('div',{class:'piles'});
  const yours=side===0&&uiActor(app.state)===0&&!app.busy;
  if(line==='front'){
@@ -976,7 +1001,7 @@ function legacyAp(view,side,legal,player){
  row.append(el('span',{class:'apCount',text:player.apReady+'/'+player.apTotal}));
  return row;
 }
-function legacyPlayer(view,side,legal){
+function legacyPlayer(view,side,legal,choice){
  const p=view.players[side],mine=side===0;
  const resources=el('div',{class:'playerResources'});
  const colorStr=Object.entries(p.energyByColor).filter(([,v])=>v>0)
@@ -989,8 +1014,8 @@ function legacyPlayer(view,side,legal){
     el('small',{text:app.state.active===side?'目前回合':'等待回合'}))),resources);
  const area=el('section',{class:'playerArea'+(mine?'':' opponent'),
   'aria-label':mine?'你的場地':'電腦場地'},info);
- if(mine){area.append(legacyLine(view,side,'front',legal),legacyLine(view,side,'energy',legal),legacyLife(p.lifeCount));}
- else{area.append(legacyLife(p.lifeCount),legacyLine(view,side,'energy',legal),legacyLine(view,side,'front',legal));}
+ if(mine){area.append(legacyLine(view,side,'front',legal,choice),legacyLine(view,side,'energy',legal,choice),legacyLife(p.lifeCount));}
+ else{area.append(legacyLife(p.lifeCount),legacyLine(view,side,'energy',legal,choice),legacyLine(view,side,'front',legal,choice));}
  return area;
 }
 function legacyHand(view,legal){
@@ -1161,6 +1186,7 @@ function legacyCommands(legal){
     selection.normal.length?
     '普通登場點合法格子；突襲可按突襲進場或先點底座。':
     '一般突襲：先點合法底座，再點登場位置。'):
+    selection.raid.some(a=>a.type==='chooseAttackEndRaid')?'底座已固定，請點突襲登場位置。':
     chosen==='raid'?(app.raidBaseUid?
     '已選好底板，請點登場格子（可點底板原位）。':
     '突襲登場：先點底板，再點登場格子。'):
@@ -1666,6 +1692,7 @@ function render(){
  }
  const v=universalPublicView(app.packs,s,0),legal=presentLifeRaid(legalUniversalActions(app.packs,s));
  const block=app.busy?null:inlineBlockDecision(v,legal);
+ const choice=app.busy||app.inspectionPaused?null:soloFieldChoice(s,v,legal);
  const mobileMenu=btn('☰ 對局選單',()=>{
   const header=mobileMenu.closest('.matchHeader');
   const open=header?.classList.toggle('tools-open')===true;
@@ -1738,6 +1765,9 @@ function render(){
   arena.classList.add('v2-blocking');
   middle.classList.add('v2-block-controls');
   middle.replaceChildren(blockBoardPrompt(block));
+ }else if(choice){
+  showFieldChoice(el,arena,middle,choice,applyAction);
+  if(choice.raid)middle.append(btn('重選底座',()=>{app.raidBaseUid=null;render();},'btn small'));
  }
  if(next&&uiActor(s)===0&&!app.busy)
   middle.append(el('div',{class:'v2-middle-next'},
@@ -1746,7 +1776,7 @@ function render(){
   noteAiRecord(s);
   arena.append(el('div',{class:'resultBanner'},el('h2',{text:s.winner===0?'你獲勝了！':'電腦獲勝'})));
  }
- arena.append(legacyPlayer(v,1,legal),middle,legacyPlayer(v,0,legal));
+ arena.append(legacyPlayer(v,1,legal,choice),middle,legacyPlayer(v,0,legal,choice));
  const handArea=el('section',{class:'handArea'},
   el('header',{class:'handTitle'},
    el('span',{text:'你的手牌 · '+v.players[0].hand.length+' 張'}),
@@ -1759,7 +1789,7 @@ function render(){
   app.lifeRaidBoard?(app.raidBaseUid?'已選好底板，請點登場格子。':'突襲登場：先點底板，再點登場格子。'):
   deploying&&uiActor(s)===0&&!app.busy?
    '先選角色。能選擇時再決定突襲進場或普通進場，最後直接點要登場的格子。':
-  s.pending?'請完成效果選擇。':
+  choice?choice.hint:s.pending?'請完成效果選擇。':
   app.busy?'AI 正在思考與操作…':s.status==='finished'?'對局結束':
   uiActor(s)===1?'電腦回合已暫停，可按上方「AI 沒反應？重新繼續」。':
   '點手牌再點亮起的場上位置，即可用 V2 合法動作出牌。'}));
@@ -1790,7 +1820,7 @@ function render(){
      onChoose:action=>applyAction(action)});
    }});
  }
- const prompt=pendingDialog(legal,v);
+ const prompt=choice?null:pendingDialog(legal,v);
  // Keep the review-only return control in the phase row, outside the hand.
  if(prompt)(prompt.classList.contains('v2-inspection-return')?middle:target).append(prompt);
  if(revealed)mountTriggerOverlay(revealed);
