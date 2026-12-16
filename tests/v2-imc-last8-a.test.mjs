@@ -1,3 +1,5 @@
+import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
+import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 // The last eight IMC cards, played through the real battle pack.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -710,6 +712,8 @@ test('IMC-1-094 takes one of two and can rest its raid base after a hand payment
  assert.equal(s.pending.kind,'effect-raid-under-rest');
  assert.ok(s.players[0].outside.some(c=>c.uid===payment.uid));
  assert.ok(s.zoneMoveEvents.some(e=>e.uid===payment.uid&&e.reason==='payment'));
+ const placement=boardPick(boardView(pack,s,0),legalUniversalActions(pack,s));
+ assert.ok([...placement.cells.values()].some(a=>a.uid===under.uid&&a.line==='energy'));
  s=take(s,a=>a.type==='chooseRaidUnderRest'&&a.uid===under.uid&&a.line==='energy');
  assert.equal(live(s,under.uid).ready,false);
  assert.equal(live(s,source.uid).stack.length,0);

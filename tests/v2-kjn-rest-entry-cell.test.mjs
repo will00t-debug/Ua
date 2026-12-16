@@ -90,7 +90,8 @@ test('Epsilon and Beta REST entry is a tapped cell on either line',()=>{
  assert.equal(boardEntryMode({type:'kjn',mode:'skip'}),null);
  assert.equal(boardEntryMode({type:'kjn',mode:'dest',uid:'0-1',line:'energy',slot:2}),'normal');
  assert.equal(boardEntryMode({type:'kjn',mode:'raid',uid:'0-1',line:'front',slot:0}),null);
- for(const file of ['dist/universal-v2/preview-actions.mjs','dist/online.mjs']){
+ {
+  const file='dist/universal-v2/board-entry-ui.mjs';
   const source=read(file);
   assert.match(source,/['"]kjn['"]/);
   assert.match(source,/action\.type==='kjn'\)return action\.mode==='dest'\?'normal':null/);

@@ -96,7 +96,11 @@ test('Raid-only and normal-only effects never invent the other entry mode',()=>{
 test('both solo and online UI recognize sources and separate paid Raid from effect mode selection',()=>{
  const preview=read('dist/universal-v2/preview-actions.mjs');
  const online=read('dist/online.mjs');
- for(const source of [preview,online]){
+ assert.match(preview,/from '\.\/board-entry-ui\.mjs'/);
+ assert.match(online,/battleUi\.entryClickPlan\(input\)/);
+ assert.match(read('dist/universal-v2/online-battle-ui.mjs'),/from '\.\/board-entry-ui\.mjs'/);
+ {
+  const source=read('dist/universal-v2/board-entry-ui.mjs');
   for(const type of ['chooseOutsideUse','chooseOutsideReferenced','chooseDeployOutside',
    'chooseOutsideExcept','chooseOutsideColorRest','chooseOutsideColorTraitActive',
    'chooseHandFreshName','chooseHandRestEntry','chooseOutsideRaid',
@@ -118,4 +122,26 @@ test('all engine Raid transitions perform ACTIVE, without changing REST-only ent
  assert.doesNotMatch(source,/performRaid\([\s\S]{0,260}?entryReady:q\.entryReady===true/);
  assert.match(source,/physical\.ready=false/,'normal REST entry must remain available');
  assert.match(source,/type:'chooseSayakaReenter',mode:'raid',uid:q\.sourceUid/);
+});
+
+test('shared effect placement groups characters before cells across series',async()=>{
+ const online=await import('../dist/universal-v2/online-battle-ui.mjs');
+ assert.equal(online.boardEntryMode,boardEntryMode);
+ assert.equal(online.entryClickPlan,entryClickPlan);
+ assert.equal(online.boardEntrySelection,boardEntrySelection);
+ for(const [type,mode] of [['csm','deploy'],['iys','deploy'],['kmr2','enter'],
+  ['mmm2','enter'],['chooseHandActiveNoRaid',undefined],['future','deploy']]){
+  const legal=[0,1].map(slot=>({type,mode,slot,uid:'chosen',line:'front',index:10+slot}));
+  assert.equal(boardEntrySelection(legal,'chosen').normal.length,2);
+  const plan=online.entryClickPlan({legal,selectedUid:'chosen',line:'front',slot:1});
+  assert.equal(plan.actions[0],legal[1]);
+ }
+ assert.equal(boardEntryMode({type:'future',mode:'move',uid:'c',line:'energy',slot:0}),null);
+});
+
+test('TTG-1-056 raid uses the fixed attacker cell without asking for a second base',()=>{
+ const a={type:'chooseAttackEndRaid',uid:'hand',line:'front',slot:1};
+ const plan=entryClickPlan({selectedUid:'hand',line:'front',slot:1,slotUid:'attacker',legal:[a]});
+ assert.equal(plan.mode,'raid');
+ assert.equal(plan.actions[0],a);
 });

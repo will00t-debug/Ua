@@ -1,3 +1,4 @@
+import {boardEntrySelection as entriesFor} from '../dist/universal-v2/board-entry-ui.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MADOKA_CARDS} from '../dist/madoka-cards.mjs';
@@ -1348,6 +1349,7 @@ test('MMM-1-056 deploys one purple character from the top and gains impact from 
  assert.equal(looked.pending.step,'pick');
  assert.deepEqual(looked.pending.choices,[window[0].uid]);
  const girl=looked.players[0].deck.find(c=>c.uid===window[0].uid);
+ assert.ok(entriesFor(legalUniversalActions(packs,looked),girl.uid).normal.some(a=>a.line==='energy'));
  looked=use(looked,legalUniversalActions(packs,looked).find(a=>a.type==='chooseTopDeployRest'&&
   a.uid===girl.uid&&a.line==='energy'));
  assert.equal(looked.players[0].energy.find(c=>c?.uid===girl.uid).ready,false);
