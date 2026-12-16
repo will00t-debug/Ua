@@ -321,6 +321,33 @@ test('CSM-1-046 unblocked draw is up to one card',()=>{
  assertUniversalMatch(packs,taken);
 });
 
+test('CSM-1-047 sees facedown Pochita under its Raid base on battle retirement',()=>{
+ let s=open(47067,['CSM-1-047','CSM-1-050','CSM-1-067','CSM-1-060','CSM-1-041','CSM-1-043']);
+ redFuel(s);
+ const base=put(s,0,'CSM-1-050','front',0);
+ const pochita=take(s,0,'CSM-1-067');
+ pochita.faceDown=true;pochita.ready=false;pochita.fieldEntryStamp=null;
+ base.under=[pochita];
+ const host=toHand(s,0,'CSM-1-047');
+ s=choose(s,a=>a.type==='raid'&&a.uid===host.uid&&a.baseUid===base.uid&&a.slot===0);
+ assert.equal(s.players[0].front[0].stack[0].under[0].uid,pochita.uid);
+ s=toPhase(s,'attack');
+ s=toPhase(use(s,{type:'next'}),'attack');
+ assert.equal(s.active,1);
+ const attacker=put(s,1,'CSM-1-047','front',0);
+ const before=census(s);
+ s=use(s,{type:'attack',uid:attacker.uid});
+ s=use(s,{type:'chooseBlock',uid:host.uid});
+ assert.equal(s.pending?.id,'CSM-1-047');
+ assert.deepEqual(s.pending.actions.map(a=>a.mode).sort(),['draw','reenter']);
+ s=choose(s,a=>a.mode==='reenter');
+ s=choose(s,a=>a.mode==='deploy'&&a.uid===host.uid&&a.line==='front');
+ assert.equal(live(s,0,host.uid)?.ready,true);
+ for(const c of [base,pochita])assert.ok(s.players[0].outside.some(x=>x.uid===c.uid));
+ assert.deepEqual(census(s),before);
+ assertUniversalMatch(packs,s);
+});
+
 test('CSM-1-047 impact null is raid-only and the facedown gate replays this card',()=>{
  let s=open(1050,['CSM-1-047','CSM-1-050','CSM-1-040','CSM-1-022','CSM-1-008','CSM-1-041','CSM-1-060']);
  const plain=put(s,0,'CSM-1-047','front',0);

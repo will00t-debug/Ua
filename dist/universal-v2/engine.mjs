@@ -10211,7 +10211,10 @@ function programJobs(pack,s,physical,timing,owner,raidUid,entryCause,entrySource
    if(e.op==='gim2RaidBaseHand')
     job.baseUids=(physical.stack||[]).filter(layer=>layer).map(layer=>layer.uid);
    if((e.op==='kjn'||e.op==='aot'||e.op==='aot2'||e.op==='kmr'||e.op==='kmr2'||e.op==='csm')&&timing==='onRetire'){
-    job.hadFacedown=e.op==='kjn'&&e.id==='KJN-1-016'?hasFacedownUnder(physical):directFacedowns(physical).length>0;
+    // A facedown card tucked before the Raid remains under its original base.
+    const includeRaidBase=(e.op==='kjn'&&e.id==='KJN-1-016')||
+     (e.op==='csm'&&e.id==='CSM-1-047');
+    job.hadFacedown=includeRaidBase?hasFacedownUnder(physical):directFacedowns(physical).length>0;
     job.baseUid=physical.stack?.[0]?.uid||physical.raidBaseUid||null;
    }
    return job;
