@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // EX06BT MHA-2-037 through 073. Official text is effectJa.
 // Ready cards use an existing shared sentence. The rest stay out of the pack.
 // Q1007–Q1014 constrain the pending cards. This is not an FAQ acceptance.
@@ -1176,7 +1177,7 @@ test('MHA-2-070 activates a required-energy 5 character after a hand card left',
  const high=seat(s,0,'COST5','energy',0,false);
  const low=seat(s,0,'COST4','energy',1,false);
  assert.equal(legal(pack,s).some(action=>action.type==='activate'&&action.uid===self.uid),false);
- const payer=seat(s,0,'MHA-2-072','front',1,true);
+ const payer=withRaidBase(s,0,seat(s,0,'MHA-2-072','front',1,true));
  const cost=hold(s,'PLAIN');
  s=act(pack,s,action=>action.type==='activate'&&action.uid===payer.uid&&action.mode==='frontOnce');
  s=act(pack,s,action=>action.type==='chooseDiscardGate'&&action.uid===cost.uid);
@@ -1220,7 +1221,7 @@ test('MHA-2-072 raids, steps, grants impact plus one, and draws only on the firs
  hold(main.s,'PLAIN');
  assert.equal(legal(main.pack,main.s).some(action=>action.uid===source.uid&&
   action.mode==='frontOnce'),false);
- const front=seat(main.s,0,'MHA-2-072','front',1,true);
+ const front=withRaidBase(main.s,0,seat(main.s,0,'MHA-2-072','front',1,true));
  const pay=hold(main.s,'CAP');
  main.s=act(main.pack,main.s,action=>action.type==='activate'&&action.uid===front.uid&&
   action.mode==='frontOnce');
@@ -1237,7 +1238,7 @@ test('MHA-2-072 raids, steps, grants impact plus one, and draws only on the firs
 
  let swing=open(20722);
  clearLines(swing.s,0);
- const attacker=seat(swing.s,0,'MHA-2-072','front',0,true);
+ const attacker=withRaidBase(swing.s,0,seat(swing.s,0,'MHA-2-072','front',0,true));
  trimHand(swing.s,0,4);
  swing.s=reach(swing.pack,swing.s,'attack');
  blankLife(swing.s,1);
@@ -1269,7 +1270,7 @@ test('MHA-2-072 raids, steps, grants impact plus one, and draws only on the firs
 
  let empty=open(20723);
  clearLines(empty.s,0);
- const last=seat(empty.s,0,'MHA-2-072','front',0,true);
+ const last=withRaidBase(empty.s,0,seat(empty.s,0,'MHA-2-072','front',0,true));
  trimHand(empty.s,0,3);
  empty.s.players[0].removed.push(...empty.s.players[0].deck.splice(0));
  empty.s=reach(empty.pack,empty.s,'attack');

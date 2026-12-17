@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // UA10BT/MHA-1-051–100. Official text is effectJa from unionarena-tcg.com.
 // Each ready card is played. A shared sentence on another number is not evidence.
 import test from 'node:test';
@@ -836,7 +837,7 @@ function probeMatch(extras,seed){
 
 test('MHA-1-051 blocks only above 3000, draws once when not blocked, and replays the raid bottom',()=>{
  let s=game.fresh(5101,{'MHA-1-051':3});
- const self=game.seat(s,0,'MHA-1-051','front',0);
+ const self=withRaidBase(s,0,game.seat(s,0,'MHA-1-051','front',0));
  const low=game.seat(s,1,'MHA-1-053','front',0);
  const high=game.seat(s,1,'MHA-1-080','front',1);
  s=game.reach(s,'attack');
@@ -870,7 +871,7 @@ test('MHA-1-051 blocks only above 3000, draws once when not blocked, and replays
  s=settle(s);
 
  s=game.fresh(5102,{'MHA-1-051':3});
- const quiet=game.seat(s,0,'MHA-1-051','front',0);
+ const quiet=withRaidBase(s,0,game.seat(s,0,'MHA-1-051','front',0));
  game.seat(s,1,'MHA-1-053','front',0);
  s=game.reach(s,'attack');
  emptyDeck(s,0);
@@ -1096,7 +1097,7 @@ test('MHA-1-054 publishes one cheap green field and does not discard a hand card
  const side=probeMatch(extras,5404);
  s=side.s;
  const both=kit(side.usePack);
- const mirio=both.seat(s,0,'MHA-1-051','front',0);
+ const mirio=withRaidBase(s,0,both.seat(s,0,'MHA-1-051','front',0));
  const shuko=both.seat(s,0,'IMC-1-061','front',1);
  both.seat(s,1,'WIN-CHAR','front',0);
  s=both.reach(s,'attack');

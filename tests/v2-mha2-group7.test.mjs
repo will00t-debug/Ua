@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // MHA-2-020, 024, 030, 036, 038, 040, 042. Printed sentences and the
 // shared DSL they use. Guests exist only so a test can supply a trigger,
 // a copied main, or a trait the ready pack does not otherwise retire.
@@ -517,7 +518,7 @@ test('MHA-2-040 grants the echo and the zero-BP removal without resting',()=>{
  let s=reach(open(400),0,'main');
  const self=seat(s,0,'MHA-2-040','front',0,true);
  const small=seat(s,1,'MHA-2-005','front',0,true);
- const cutter=seat(s,0,'MHA-2-042','front',1,true);
+ const cutter=withRaidBase(s,0,seat(s,0,'MHA-2-042','front',1,true));
  assert.equal(self.ready,true);
  s=act(s,{type:'activate',uid:self.uid,mode:'grantBpRules',targetUid:small.uid});
  assert.equal(body(s,self.uid).ready,true);
@@ -544,13 +545,13 @@ test('MHA-2-040 grants the echo and the zero-BP removal without resting',()=>{
  s=reach(open(402),0,'main');
  const marker=seat(s,0,'MHA-2-040','front',0,true);
  const marked=seat(s,1,'MHA-2-019','front',0,true);
- const again=seat(s,0,'MHA-2-042','front',1,true);
+ const again=withRaidBase(s,0,seat(s,0,'MHA-2-042','front',1,true));
  s=act(s,{type:'activate',uid:marker.uid,mode:'grantBpRules',targetUid:marked.uid});
  again.ready=true;
  s=act(s,{type:'activate',uid:again.uid,mode:'oppDownSelfUp',targetUid:marked.uid});
  assert.equal(universalBp(pack,s,body(s,marked.uid)),2500);
  assert.equal(body(s,marked.uid).bpDownEcho.used,true);
- const follow=seat(s,0,'MHA-2-042','front',2,true);
+ const follow=withRaidBase(s,0,seat(s,0,'MHA-2-042','front',2,true));
  s=act(s,{type:'activate',uid:follow.uid,mode:'oppDownSelfUp',targetUid:marked.uid});
  assert.equal(universalBp(pack,s,body(s,marked.uid)),1500);
  assert.equal(zoneOf(s,1,marked.uid),'front');
@@ -579,7 +580,7 @@ test('MHA-2-042 raids active, then cuts a front and raises itself without restin
 
  s=reach(open(421),0,'main',1);
  fuel(s,0,['MHA-2-043','MHA-2-044','MHA-2-045','MHA-2-040']);
- const played=hold(s,0,'MHA-2-042');
+ const played=withRaidBase(s,0,hold(s,0,'MHA-2-042'));
  const front=seat(s,1,'MHA-2-019','front',0,true);
  const energy=seat(s,1,'MHA-2-005','energy',0,true);
  s=act(s,action=>action.type==='play'&&action.uid===played.uid&&action.line==='front');
@@ -592,7 +593,7 @@ test('MHA-2-042 raids active, then cuts a front and raises itself without restin
  assert.equal(universalBp(pack,s,body(s,energy.uid)),1500);
 
  s=reach(open(422),0,'main');
- const self=seat(s,0,'MHA-2-042','front',0,true);
+ const self=withRaidBase(s,0,seat(s,0,'MHA-2-042','front',0,true));
  const target=seat(s,1,'MHA-2-019','front',0,true);
  const readyBefore=self.ready;
  s=act(s,{type:'activate',uid:self.uid,mode:'oppDownSelfUp',targetUid:target.uid});

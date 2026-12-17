@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
 import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 import test from 'node:test';
@@ -665,24 +666,19 @@ test('CSM-1-055 cannot activate a branch Aki already chose, and pays the hand ca
  assertUniversalMatch(packs,s);
 });
 
-test('CSM-1-056 on play is live without a raid, and the later sentences are not',()=>{
+test('CSM-1-056 ordinary entry neither buffs nor tucks cards',()=>{
  let s=open(1062,['CSM-1-056','CSM-1-052','CSM-1-060','CSM-1-041','CSM-1-043','CSM-1-057']);
  redFuel(s);
  const [a,b,c]=top(s,0,['CSM-1-041','CSM-1-043','CSM-1-057']);
  const aki=toHand(s,0,'CSM-1-056');
  s=play(s,aki.uid);
  const entered=live(s,0,aki.uid);
- assert.equal(universalBp(pack,s,entered),pack.cards['CSM-1-056'].bp+1000);
- assert.deepEqual(csmFacedowns(entered).map(card=>card.uid),[a.uid,b.uid,c.uid]);
- for(const card of [a,b,c]){
-  const move=s.zoneMoveEvents.find(e=>e.uid===card.uid&&e.to==='raid-under');
-  assert.equal(move?.from,'deck');
-  assert.equal(move?.sourceUid,aki.uid);
-  assert.equal(move?.reason,'own-effect');
- }
+ assert.equal(universalBp(pack,s,entered),pack.cards['CSM-1-056'].bp);
+ assert.deepEqual(csmFacedowns(entered),[]);
+ assert.deepEqual(s.players[0].deck.slice(0,3).map(card=>card.uid),[a.uid,b.uid,c.uid]);
  csmOnTurnStart(pack,s,0);
  assert.equal(live(s,0,aki.uid)?.uid,aki.uid);
- assert.equal(raidBoxListed('CSM-1-056','onPlay'),false);
+ assert.equal(raidBoxListed('CSM-1-056','onPlay'),true);
  assert.equal(raidBoxListed('CSM-1-056','phase'),true);
  assert.equal(raidBoxListed('CSM-1-056','onAttack'),true);
  assertUniversalMatch(packs,s);
@@ -928,7 +924,7 @@ test('CSM-1-046 gains the unblocked text when an effect moves it outside the mov
  let s=open(2046,['CSM-1-046','CSM-1-066','CSM-1-048','CSM-1-041']);
  const moved=put(s,0,'CSM-1-046','energy',0,true);
  put(s,0,'CSM-1-041','energy',1,true);
- const power=put(s,0,'CSM-1-066','front',0,true);
+ const power=withRaidBase(s,0,put(s,0,'CSM-1-066','front',0,true));
  const attacker=put(s,1,'CSM-1-048','front',0,true);
  s.active=1;
  s.phase='attack';

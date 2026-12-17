@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CSM_CARDS} from '../dist/csm-cards.mjs';
@@ -133,7 +134,7 @@ test('UA53BT registers all 80 playable identities outside the five-title census'
  assert.equal(pack.cards['CSM-1-053'].effects.onPlay[0].discard,undefined);
  assert.equal(pack.cards['CSM-1-052'].nameAliases.includes('早川アキ'),true);
  assert.equal(raidBoxListed('CSM-1-017','main'),true);
- assert.equal(raidBoxListed('CSM-1-024','onPlay'),false);
+ assert.equal(raidBoxListed('CSM-1-024','onPlay'),true);
  const practice=csmPracticeDeck();
  assert.equal(Object.values(practice.counts).reduce((n,x)=>n+x,0),50);
  assert.equal(Object.keys(practice.counts).every(id=>practice.pack.cards[id].color==='purple'),true);
@@ -208,7 +209,7 @@ test('Makima 5: next event discount permits 0 AP purple character use',()=>{
  const counts=countsFor(['CSM-1-024','CSM-1-001','CSM-1-008','CSM-1-037']);
  let s=toPhase(fresh(counts,2401),'main');
  readyAp(s,0,1);fuel(s);dumpHand(s);
- const makima=toHand(s,0,'CSM-1-024');
+ const makima=withRaidBase(s,0,toHand(s,0,'CSM-1-024'));
  s=play(s,makima.uid);
  s=choose(s,a=>a.mode==='draw');
  assert.equal(s.players[0].apCards.filter(a=>a.ready).length,0);
@@ -228,7 +229,7 @@ test('Makima 5: free Date aura choice still activates one AP',()=>{
  const counts=countsFor(['CSM-1-024','CSM-1-037','CSM-1-008']);
  let s=toPhase(fresh(counts,2402),'main');
  readyAp(s);fuel(s);dumpHand(s);
- const makima=toHand(s,0,'CSM-1-024');
+ const makima=withRaidBase(s,0,toHand(s,0,'CSM-1-024'));
  s=play(s,makima.uid);
  s=choose(s,a=>a.mode==='draw');
  assert.equal(s.players[0].apCards.filter(a=>a.ready).length,2);
@@ -247,7 +248,7 @@ test('Date draw/discard restores AP after earlier Makima-converted event charact
  const counts=countsFor(['CSM-1-024','CSM-1-037','CSM-1-001','CSM-1-008']);
  let s=toPhase(fresh(counts,2403),'main');
  readyAp(s);fuel(s);dumpHand(s);
- const makima=toHand(s,0,'CSM-1-024');
+ const makima=withRaidBase(s,0,toHand(s,0,'CSM-1-024'));
  s=play(s,makima.uid);
  s=choose(s,a=>a.mode==='draw');
  const kobeni=toHand(s,0,'CSM-1-001');
@@ -294,9 +295,7 @@ test('CSM-1-017 raid-frame main is gated on ordinary non-raid play',()=>{
  readyAp(s);fuel(s);dumpHand(s);
  const bomb=toHand(s,0,'CSM-1-017');
  s=play(s,bomb.uid);
- assert.equal(s.pending?.kind,'csm');
- s=choose(s,a=>a.mode==='debuff');
- if(s.pending)s=choose(s,a=>a.mode==='skip');
+ assert.equal(s.pending,null);
  const live=s.players[0].front.find(c=>c?.cardId==='CSM-1-017');
  assert.ok(live);
  assert.equal(legalUniversalActions(packs,s).some(a=>a.type==='activate'&&a.uid===live.uid),false);

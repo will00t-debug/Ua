@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMadokaV2Pack} from '../dist/universal-v2/mmm-pack.mjs';
@@ -550,7 +551,7 @@ test('MMM-1-109 may add none, and the unchosen window stays private',()=>{
  assertUniversalMatch(packs,early);
 });
 
-test('MMM-1-110 on-play and main work on an ordinary entry',()=>{
+test('MMM-1-110 on-play and main work in Raid state',()=>{
  const counts=countsFor(['MMM-1-110','MMM-1-011','MMM-1-006','MMM-1-014','MMM-1-029','MMM-1-034','MMM-1-009']);
  let s=toPhase(fresh(counts,13110),'main');
  put(s,0,'MMM-1-011','energy',0);
@@ -563,11 +564,11 @@ test('MMM-1-110 on-play and main work on an ordinary entry',()=>{
  const sixth=take(s,0,'MMM-1-034');
  const extra=take(s,0,'MMM-1-034');
  s.players[0].hand.push(sixth);
+ const mami=withRaidBase(s,0,toHand(s,0,'MMM-1-110'));
  s.players[0].deck.push(extra);
- const mami=toHand(s,0,'MMM-1-110');
  readyAp(s,0,2);
  s=play(s,mami.uid);
- assert.equal((field(s,0,mami.uid).stack||[]).length,0);
+ assert.equal((field(s,0,mami.uid).stack||[]).length,1);
  assert.equal(s.players[0].nextHandEventApCut.amount,1);
  assert.equal(s.players[0].nextHandEventApCut.maxEnergy,3);
  assert.equal(acts(s).some(a=>a.mode==='outsideActive'),false);
@@ -606,7 +607,7 @@ test('MMM-1-110 on-play and main work on an ordinary entry',()=>{
  const girl=toHand(cut,0,'MMM-1-009');
  const expensive=toHand(cut,0,'MMM-1-029');
  const cheap=toHand(cut,0,'MMM-1-034');
- const source=toHand(cut,0,'MMM-1-110');
+ const source=withRaidBase(cut,0,toHand(cut,0,'MMM-1-110'));
  readyAp(cut,0,3);
  cut=play(cut,source.uid);
  assert.equal(cut.players[0].nextHandEventApCut.amount,1);

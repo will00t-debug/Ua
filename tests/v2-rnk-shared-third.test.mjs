@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RNK_TC_CATALOG,RNK_IDENTITY_INVENTORY} from '../dist/rnk/manifest.mjs';
@@ -51,8 +52,9 @@ function fresh(seed=21){
 }
 const GEN={blue:'RNK-1-004',purple:'RNK-1-035',red:'RNK-1-091'};
 function fuel(s,color='red',slots=4){for(let i=0;i<slots;i++)seat(s,0,GEN[color],'energy',i);return s;}
-function play(s,id,line,slot){
+function play(s,id,line,slot,raided=false){
  const c=take(s,0,id);s.players[0].hand.push(c);
+ if(raided)withRaidBase(s,0,c);
  const type=pack.cards[id].type==='event'?'event':'play';
  return dispatchUniversalAction(packs,s,type==='event'?{type,uid:c.uid}:{type,uid:c.uid,line,slot});
 }
@@ -210,7 +212,7 @@ test('110 can add an event whose name contains 回天剣舞 without discarding',
  const other=take(s,0,'RNK-1-002');
  const trait=take(s,0,'RNK-1-014');
  s.players[0].deck.unshift(other,event,trait);
- s=play(s,'RNK-1-110','front',0);
+ s=play(s,'RNK-1-110','front',0, true);
  const handAfterPlay=s.players[0].hand.length;
  assert.equal(s.pending?.kind,'effect-top-filter-choice');
  assert.equal(s.pending.discard,false);
@@ -358,7 +360,7 @@ test('008 recovers an outside event, deals two damage, and gains 3000 BP',()=>{
  const event=take(s,0,'RNK-1-029');
  s.players[0].outside.push(event);
  const life=s.players[1].life.length;
- s=play(s,'RNK-1-008','front',0);
+ s=play(s,'RNK-1-008','front',0, true);
  assert.equal(s.pending?.kind,'effect-recover-type');
  s=act(s,a=>a.type==='chooseRecoverType'&&a.uid===event.uid);
  const hiko=s.players[0].front.find(c=>c?.cardId==='RNK-1-008');
@@ -376,7 +378,7 @@ test('106 moves an opposing front character onto that player energy line',()=>{
  let s=fuel(fresh(40));
  const foe=seat(s,1,'RNK-1-014','front',0,true);
  for(let i=0;i<3;i++)seat(s,1,'RNK-1-002','energy',i,true);
- s=play(s,'RNK-1-106','front',0);
+ s=play(s,'RNK-1-106','front',0, true);
  assert.equal(s.pending?.kind,'effect-opp-energy-move');
  s=act(s,a=>a.type==='chooseOppEnergyMove'&&a.uid===foe.uid);
  assert.equal(s.players[1].front[0],null);
@@ -390,7 +392,7 @@ test('039 adds one named card from five and a low character cannot block it',()=
  const named=take(s,0,'RNK-1-002');
  const rest=['RNK-1-015','RNK-1-053','RNK-1-055','RNK-1-074'].map(id=>take(s,0,id));
  s.players[0].deck.unshift(...[...rest,named].reverse());
- s=play(s,'RNK-1-039','front',0);
+ s=play(s,'RNK-1-039','front',0, true);
  const hand=s.players[0].hand.length;
  assert.equal(s.pending?.kind,'effect-top-filter-choice');
  assert.equal(s.pending.discard,false);
@@ -443,7 +445,7 @@ test('019 gains BP from a discarded hand card and deploys a rested blue Aoshi',(
 
 test('090 discards once on attack and the second attack does not ask again',()=>{
  let s=fuel(fresh(44));
- s=play(s,'RNK-1-090','front',0);
+ s=play(s,'RNK-1-090','front',0, true);
  const kenshin=s.players[0].front.find(c=>c?.cardId==='RNK-1-090');
  kenshin.ready=true;
  const pay=s.players[0].hand[0];

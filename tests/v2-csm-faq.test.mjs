@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCsmV2Pack} from '../dist/universal-v2/csm-pack.mjs';
@@ -129,6 +130,10 @@ test('Q2079 / Q2080 Makima alsoEvent is not retroactive',()=>{
  s=play(s,purple.uid);
  assert.equal(csmEventUseCount(s,0,c=>printed(pack,c)),0);
  const makima=toHand(s,0,'CSM-1-024');
+ const plain=play(structuredClone(s),makima.uid);
+ assert.equal(csmAlsoEventAuraLive(plain,0,c=>printed(pack,c)),false);
+ assert.equal(csmCardCountsAsEvent(plain,0,pack.cards['CSM-1-001'],c=>printed(pack,c)),false);
+ withRaidBase(s,0,makima);
  s=play(s,makima.uid);
  if(s.pending?.kind==='csm')s=choose(s,a=>a.mode==='draw');
  assert.equal(csmAlsoEventAuraLive(s,0,c=>printed(pack,c)),true);
@@ -155,13 +160,13 @@ test('Q2084 Reze AP branch is name-once; debuff branch is free',()=>{
  s.players[0].outside.push(denji);
  appendCompletedMove(s,{uid:denji.uid,cardId:denji.cardId,owner:0,controller:0,
   from:'front',to:'outside',reason:'retirement'});
- const reze=toHand(s,0,'CSM-1-031');
+ const reze=withRaidBase(s,0,toHand(s,0,'CSM-1-031'));
  s=play(s,reze.uid);
  assert.equal(s.pending?.kind,'csm');
  assert.ok(s.pending.actions.some(a=>a.mode==='ap'));
  s=choose(s,a=>a.mode==='ap');
  if(s.pending?.step==='ap')s=choose(s,a=>true);
- const again=toHand(s,0,'CSM-1-031');
+ const again=withRaidBase(s,0,toHand(s,0,'CSM-1-031'));
  s=play(s,again.uid);
  assert.equal(s.pending?.kind,'csm');
  assert.equal(s.pending.actions.some(a=>a.mode==='ap'),false);
@@ -173,10 +178,10 @@ test('Q2098 frontForbidden blocks energy-to-front moves for Pochita',()=>{
  assert.equal(pack.cards['CSM-1-067'].frontForbidden,true);
 });
 
-test('Raid-box gates CSM-1-017 main and leaves 024 onPlay live',()=>{
+test('Raid-box gates CSM-1-017 main and 024 onPlay',()=>{
  assert.equal(raidBoxListed('CSM-1-017','main'),true);
  assert.equal(raidBoxListed('CSM-1-048','attackEnd'),true);
- assert.equal(raidBoxListed('CSM-1-024','onPlay'),false);
+ assert.equal(raidBoxListed('CSM-1-024','onPlay'),true);
  assert.equal(raidBoxListed('CSM-1-024','passive'),false);
 });
 

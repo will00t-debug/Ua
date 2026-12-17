@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // Last seven MHA cards. Each ready card is played in a match.
 // Q634: the owner sees facedown cards under their own card.
 import test from 'node:test';
@@ -84,7 +85,7 @@ function readyAp(s,n,owner=0){
  });
 }
 function play085(s){
- const card=hold(s,0,'MHA-1-085');
+ const card=withRaidBase(s,0,hold(s,0,'MHA-1-085'));
  const top=s.players[0].deck.slice(0,2).map(c=>c.uid);
  const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line==='front');
  assert.ok(action,'no play for 085');
@@ -247,7 +248,7 @@ test('MHA-1-090 tucks any hand cards, then may add one and activate a non-Hawks'
  payFive(s);
  readyAp(s,1);
  keepHand(s,['MHA-1-090','MHA-1-073','MHA-1-078']);
- const hawk=hold(s,0,'MHA-1-090');
+ const hawk=withRaidBase(s,0,hold(s,0,'MHA-1-090'));
  s=act(s,a=>a.type==='play'&&a.uid===hawk.uid&&a.line==='front');
  assert.equal(s.pending.kind,'effect-tuck-facedown');
  assert.equal(legal(s).filter(a=>a.type==='chooseTuckFacedown'&&a.uid).length,2);
@@ -259,7 +260,7 @@ test('MHA-1-090 tucks any hand cards, then may add one and activate a non-Hawks'
  payFive(s);
  readyAp(s,1);
  keepHand(s,['MHA-1-090']);
- const alone=hold(s,0,'MHA-1-090');
+ const alone=withRaidBase(s,0,hold(s,0,'MHA-1-090'));
  s=act(s,a=>a.type==='play'&&a.uid===alone.uid&&a.line==='front');
  assert.equal(s.pending,null);
 
@@ -267,7 +268,7 @@ test('MHA-1-090 tucks any hand cards, then may add one and activate a non-Hawks'
  payFive(s);
  readyAp(s,1);
  keepHand(s,['MHA-1-090','MHA-1-073']);
- const payer=s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090');
+ const payer=withRaidBase(s,0,s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090'));
  const first=s.players[0].hand.find(c=>c.cardId==='MHA-1-073');
  s=act(s,a=>a.type==='play'&&a.uid===payer.uid&&a.line==='front');
  s=act(s,{type:'chooseTuckFacedown',uid:first.uid});
@@ -285,7 +286,7 @@ test('MHA-1-090 tucks any hand cards, then may add one and activate a non-Hawks'
  payFive(s);
  readyAp(s,1);
  keepHand(s,['MHA-1-090','MHA-1-073','MHA-1-078']);
- const body=s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090');
+ const body=withRaidBase(s,0,s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090'));
  const kept=s.players[0].hand.find(c=>c.cardId==='MHA-1-073');
  const taken=s.players[0].hand.find(c=>c.cardId==='MHA-1-078');
  s=act(s,a=>a.type==='play'&&a.uid===body.uid&&a.line==='front');
@@ -310,7 +311,7 @@ test('MHA-1-090 tucks any hand cards, then may add one and activate a non-Hawks'
  payFive(s);
  readyAp(s,1);
  keepHand(s,['MHA-1-090','MHA-1-073']);
- const raider=s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090');
+ const raider=withRaidBase(s,0,s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090'));
  const layer=s.players[0].hand.find(c=>c.cardId==='MHA-1-073');
  s=act(s,a=>a.type==='play'&&a.uid===raider.uid&&a.line==='front');
  s=act(s,{type:'chooseTuckFacedown',uid:layer.uid});
@@ -327,7 +328,7 @@ test('MHA-1-090 tucks any hand cards, then may add one and activate a non-Hawks'
  payFive(s);
  readyAp(s,1);
  keepHand(s,['MHA-1-090','MHA-1-073']);
- const actor=s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090');
+ const actor=withRaidBase(s,0,s.players[0].hand.find(c=>c&&c.cardId==='MHA-1-090'));
  const buried=s.players[0].hand.find(c=>c.cardId==='MHA-1-073');
  s=act(s,a=>a.type==='play'&&a.uid===actor.uid&&a.line==='front');
  s=act(s,{type:'chooseTuckFacedown',uid:buried.uid});
