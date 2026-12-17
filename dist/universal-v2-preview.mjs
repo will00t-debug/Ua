@@ -976,7 +976,7 @@ function legacyAp(view,side,legal,player){
  if(!faced){
   const dots=el('div',{class:'apDots','aria-label':player.apReady+'/'+player.apTotal+' AP'});
   for(let i=0;i<3;i++)dots.append(el('i',{class:i<player.apReady?'available':i>=player.apTotal?'locked':''}));
-  dots.append(el('span',{text:'AP'}));
+  dots.append(el('span',{text:IS_BATTLE_PAGE&&window.matchMedia(PHONE_TABLE).matches?'AP '+player.apReady+'/'+player.apTotal:'AP'}));
   return dots;
  }
  const yours=side===0&&uiActor(app.state)===0&&!app.busy;
@@ -1017,6 +1017,54 @@ function legacyPlayer(view,side,legal,choice){
  if(mine){area.append(legacyLine(view,side,'front',legal,choice),legacyLine(view,side,'energy',legal,choice),legacyLife(p.lifeCount));}
  else{area.append(legacyLife(p.lifeCount),legacyLine(view,side,'energy',legal,choice),legacyLine(view,side,'front',legal,choice));}
  return area;
+}
+// Keep the original legal-action handlers when changing the phone layout.
+const PHONE_TABLE='(max-width:760px) and (orientation:portrait), (orientation:landscape) and (max-width:1024px) and (max-height:459px), (orientation:landscape) and (max-width:760px)';
+function mountPhoneTable({title,coach,arena,handArea,log,view}){
+ const controls=title.querySelector('.matchControls');
+ controls.prepend(btn('返回對戰設定',()=>$('exit-battle')?.click(),'btn small'));
+ if(coach)controls.append(coach);
+ controls.append(log);
+ const root=document.documentElement;
+ if(document.fullscreenEnabled&&root.requestFullscreen){
+  const expand=btn('全螢幕',async()=>{
+   try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await root.requestFullscreen();
+   }catch{expand.textContent='無法全螢幕';}
+  },'phone-screen');
+  const sync=()=>{expand.textContent=document.fullscreenElement?'退出全螢幕':'全螢幕';};
+  sync();
+  title.querySelector('.v2-mobile-menu-toggle').before(expand);
+ }
+ const mine=arena.querySelector('.playerArea:not(.opponent) .playerInfo');
+ const draw=handArea.querySelector('.phone-draw');
+ if(draw&&mine){
+  draw.textContent='抽牌 1 AP';
+  mine.append(draw);
+ }
+ const hand=view.players[0].hand||[];
+ const picked=hand.find(c=>c.uid===app.selectedUid);
+ const card=picked||hand[0];
+ if(card){
+  const def=cardDef(0,card.cardId)||{};
+  const preview=btn('',()=>showFieldSheet(0,'hand',card,def),'phone-preview');
+  const name=def.name||card.cardId;
+  preview.setAttribute('aria-label','查看手牌效果：'+name);
+  preview.append(el('img',{src:imgUrl(0,card.cardId),alt:name}),el('span',{text:name+' · 查看效果'}));
+  handArea.querySelector('.hand').before(preview);
+ }
+ const clear=()=>{
+  if(!app.selectedUid||app.state.pending||app.busy||app.lifeRaidBoard||app.inspectionPaused)return;
+  app.selectedUid=null;app.targetChoices=null;app.raidBaseUid=null;app.entryMode=null;render();
+ };
+ handArea.addEventListener('click',event=>{
+  if(event.target.matches('.hand,.handArea,.handTitle'))clear();
+ });
+ if(picked&&!app.state.pending&&!app.busy&&!app.inspectionPaused){
+  const heading=handArea.querySelector('.handTitle');
+  heading.lastElementChild.replaceChildren(btn('查看',()=>showFieldSheet(0,'hand',picked,cardDef(0,picked.cardId)||{}),'phone-detail'),btn('取消',clear,'phone-detail'));
+ }
 }
 function legacyHand(view,legal){
  const cards=view.players[0].hand||[];
@@ -1211,7 +1259,7 @@ function legacyCommands(legal){
  for(const a of list){
   shown.add(a);
   bar.append(btn(uiActionLabel(a,{pack:app.packs,state:s}),
-   ()=>{app.targetChoices=null;applyAction(a);},'btn small quiet'));
+   ()=>{app.targetChoices=null;applyAction(a);},a.type==='extraDraw'?'btn small quiet phone-draw':'btn small quiet'));
  }
  for(const a of pendingRest){
   if(shown.has(a))continue;
@@ -1802,6 +1850,7 @@ function render(){
  const log=el('details',{class:'v2-log panel'},el('summary',{text:'對局紀錄（'+app.history.length+' 步）'}),
   el('ol',{class:'history'},...app.history.slice(0,70).map(x=>el('li',{text:x}))));
  target.append(log);
+ if(IS_BATTLE_PAGE&&window.matchMedia(PHONE_TABLE).matches)mountPhoneTable({title,coach,arena,handArea,log,view:v});
  if(IS_BATTLE_PAGE&&isDesktopBattlefield())mountDesktopBattlefield({
   arena,header:title,log,view:v,selectedUid:app.selectedUid,el,
   lifeTargetActions:legal,onLifeTargetAction:applyAction,
@@ -2796,6 +2845,11 @@ if(!IS_BATTLE_PAGE){
 }else{
  const auditName=auditFixtureName(location.search, location.hostname);
  const loaded=auditName?null:loadSoloBattle(sessionStorage);
+ document.addEventListener('fullscreenchange',()=>{
+  const button=document.querySelector('.phone-screen');
+  if(button)button.textContent=document.fullscreenElement?'退出全螢幕':'全螢幕';
+ });
+ window.matchMedia(PHONE_TABLE).addEventListener('change',()=>render());
  window.matchMedia(DESKTOP_BATTLE_QUERY).addEventListener('change',()=>render());
  const exit=$('exit-battle');
  if(exit)exit.addEventListener('click',event=>{
