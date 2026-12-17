@@ -12,6 +12,7 @@
  <link rel="stylesheet" href="arena-site-header.css?v=20261028header1">
  <title>V2 對戰設定｜UNION ARENA</title>
  <link rel="stylesheet" href="union-arena-card-backs.css?v=20261105redcard1">
+ <link rel="stylesheet" href="match-flow.css?v=1217a">
 </head>
 <body class="v2-arena-theme">
  <div class="arena-scene" aria-hidden="true">
@@ -28,6 +29,7 @@
     <span class="ua-header-overline">TRADING CARD GAME</span>
     <span class="ua-header-logo"><strong>UNION ARENA</strong><em>V2</em></span>
    </a>
+   <details class="mobile-links"><summary aria-label="導覽選單">☰</summary></details>
    <nav class="ua-header-nav" aria-label="主要功能">
     <a href="/online.html">首頁</a>
     <a href="/universal-v2-preview.html" aria-current="page">對戰</a>
@@ -87,6 +89,10 @@
     <div class="advanced-fields">
      <div class="field"><label for="first-player">先手玩家</label>
       <select id="first-player"><option value="human">你先手</option><option value="ai">電腦先手</option><option value="random">隨機</option></select></div>
+    </div>
+   </section>
+   </div>
+   <details class="flow-options"><summary>進階設定</summary>
      <p class="shuffle-note"><span aria-hidden="true">⤨</span> 每場新對局都會自動重新洗牌，不需要輸入牌序代碼。</p>
      <label class="coach-consent" for="ai-v3-preview"><input id="ai-v3-preview" type="checkbox"> 完整回合搜尋預覽</label>
      <p class="note">預設關閉。開啟後，這場單人對戰的電腦會改用完整回合搜尋，並在你的回合結束後估算對手的下一回合。對局中可以再關掉，回到這場選擇的難度；困難仍是目前的 hard-search-2。線上房間規則不變。</p>
@@ -108,9 +114,7 @@
      <p class="note">這四個按鈕只寫在這台瀏覽器，重新整理後仍是剛才選的那一個。原版 AI v3 是 ai-v3-beam-1。主階段混合是 hybrid-main-v1。新混合 AI 是 hybrid-start-hard-v1。回到這場難度會關掉三者，電腦沿用上面選的簡單、普通、困難或學習。正式站和其他玩家不受影響。</p>
      <label class="coach-consent" for="coach-consent"><input id="coach-consent" type="checkbox"> 提供對戰紀錄改善 AI</label>
      <p class="note">預設關閉，選擇會記住。開啟後，單人對電腦與線上對戰都會在背景記錄你自己的決策；關閉會立刻停止並清掉尚未上傳的佇列。線上對戰只記錄已同意的你，不取得對手的隱藏手牌。不收集姓名、密碼或聊天內容。需要登入。上傳之後，到 <a href="/coach.html">教 AI</a> 按「用這些紀錄學習」，再把難度選成「學習」，電腦才會用這個模型。</p>
-    </div>
-   </section>
-   </div>
+   </details>
    <div class="setup-bottom">
     <div class="setup-assurance"><span>已驗證 V2 牌組才能進入對戰</span><span>官方合法操作由 V2 引擎判定</span></div>
     <div class="setup-actions"><button id="start-game" type="button" class="primary">⚔　開始 V2 對戰 <span aria-hidden="true">→</span></button>
@@ -128,6 +132,6 @@
  </div>
  <link rel="stylesheet" href="coach.css?v=20261101reviewnav1">
  <script type="module" src="card-display-art.mjs?v=20261127cardart1"></script>
- <script type="module" src="universal-v2-preview.mjs?v=20261214upd043"></script>
+ <script type="module" src="universal-v2-preview.mjs?v=20261214upd043&amp;flow=1217"></script>
 </body>
 </html>
