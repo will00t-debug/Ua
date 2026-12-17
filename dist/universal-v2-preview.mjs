@@ -2028,7 +2028,7 @@ function manualAiStep(){
 }
 function driveAi(){
  if(whiteSwordV16On()){
-  if(document.body)document.body.dataset.aiPolicy=WHITE_SWORD_V16_POLICY;
+  paintAiPolicy();
   if(!app.state||app.busy||app.state.status!=='playing'||uiActor(app.state)!==1)return;
   app.busy=true;app.autoMoves=0;app.sequence++;
   app.aiPhaseKey=null;app.aiPhaseCount=0;
@@ -2380,6 +2380,7 @@ function driveSearchPreview(sequence,policy=null){
      }catch{diagnostic=null;}
     }
     commitAiAction(choice,accepted.ok?reason:reason||accepted.reason);
+    if(v16&&(!accepted.ok||reason))paintAiPolicy();
     if(diagnostic)pushHistory(formatAttackDiagnostic(diagnostic));
     if(app.autoMoves%20===0)assertUniversalMatch(app.packs,app.state);
     maybeFinishCoach();
@@ -2984,7 +2985,7 @@ if(!IS_BATTLE_PAGE){
   app.recordDeckId=loaded.config.recordDeckId;
   const banner=$('battle-matchup');
   if(banner)banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+
-   ' · '+(AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
+   ' · '+(loaded.config.whiteSwordV16?'白劍 AI V16':AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
   if(!restoreBattleProgress())void startGame();
   else{
    const saved=app.pendingCoach;
