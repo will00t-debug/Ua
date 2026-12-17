@@ -39,7 +39,8 @@ import {V2_EDITOR_TRANSFER_KEY} from './v2-editor-compat.mjs?v=20261201gim2c';
 import {generateMatchSeed} from './v2-match-random-seed.mjs';
 import {recordDeckResult} from './deck-records.mjs';
 import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveSoloFirst,matchesSoloFirst,
- SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst';
+ SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst&ws=16';
+import {WHITE_SWORD_V16_POLICY,appendV16History,buildV16Request} from './universal-v2/white-sword-v16/bridge.mjs';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043';
@@ -207,6 +208,7 @@ function pushHistory(text){
 }
 let publicMoveSerial=0;
 function notePublicMove(packs,before,after,action,player){
+ if(whiteSwordV16On())app.v16History=appendV16History(packs,after,player,action,app.v16History);
  const cards=collectPublicCardResults(packs,before,after,action);
  if(!cards.length)return;
  const actor=player===0?'你':'電腦';
@@ -1276,6 +1278,7 @@ function saveBattleProgress(){
  if(!IS_BATTLE_PAGE||!app.launch||!app.state||!app.replay)return;
  try{
   const data={version:1,launchId:app.launch.config.id,state:app.state,replay:app.replay,
+   ...(whiteSwordV16On()?{v16History:app.v16History,aiFallbacks:app.aiFallbacks}:{}),
    history:app.history.slice(0,2500),recordNoted:app.recordNoted,
    aiCompletedSteps:app.aiCompletedSteps,lastAiProgress:app.lastAiProgress,
    coach:app.coachBattle?.snapshot?.()||null};
@@ -1302,6 +1305,10 @@ function restoreBattleProgress(){
    return false;
   assertUniversalMatch(app.packs,data.state);
   app.state=data.state;app.replay=data.replay;
+  if(cfg.whiteSwordV16){
+   app.v16History=Array.isArray(data.v16History)?data.v16History.slice(-8):[];
+   app.aiFallbacks=Number.isSafeInteger(data.aiFallbacks)?data.aiFallbacks:0;
+  }
   app.history=data.history.filter(x=>typeof x==='string').slice(0,2500);
   app.recordNoted=data.recordNoted===true;
   app.aiCompletedSteps=Number.isInteger(data.aiCompletedSteps)?data.aiCompletedSteps:0;
@@ -1934,6 +1941,7 @@ function applyAction(a){
   // Only accepted human actions consume an undo slot. The reducer and replay
   // are immutable transitions; history and public popup arrays are copied.
   const undoPoint={state:previous,history:app.history.slice(),replay:app.replay,
+   v16History:app.v16History,
    publicMoves:app.publicMoves.slice(),aiCompletedSteps:app.aiCompletedSteps,
    aiFallbacks:app.aiFallbacks,lastAiProgress:app.lastAiProgress,
    coachLastAi:app.coachBattle?.session?.lastAi||null,coachStepKey:null};
@@ -1968,6 +1976,7 @@ function undoMove(){
  const undo=app.undoStack.pop();
  resetAi();
  app.state=undo.state;app.history=undo.history;app.replay=undo.replay;
+ app.v16History=undo.v16History;
  app.publicMoves=undo.publicMoves;
  app.aiCompletedSteps=undo.aiCompletedSteps;app.aiFallbacks=undo.aiFallbacks;
  app.lastAiProgress=undo.lastAiProgress;
@@ -2018,6 +2027,14 @@ function manualAiStep(){
  }
 }
 function driveAi(){
+ if(whiteSwordV16On()){
+  paintAiPolicy();
+  if(!app.state||app.busy||app.state.status!=='playing'||uiActor(app.state)!==1)return;
+  app.busy=true;app.autoMoves=0;app.sequence++;
+  app.aiPhaseKey=null;app.aiPhaseCount=0;
+  driveSearchPreview(app.sequence,WHITE_SWORD_V16_POLICY);
+  return;
+ }
  if(whiteSwordOn()){
   if(document.body)document.body.dataset.aiPolicy=WHITE_SWORD_V2_POLICY;
   if(!app.state||app.busy||app.state.status!=='playing'||uiActor(app.state)!==1)return;
@@ -2114,12 +2131,22 @@ const SEARCH_PREVIEW_KEY='ua-ai-v3-preview';
 const HYBRID_MAIN_KEY='ua-hybrid-main-v1';
 const HYBRID_START_KEY='ua-hybrid-start-hard-v1';
 const ATTACK_DIAGNOSTIC_KEY='ua-attack-diagnostic';
+function whiteSwordV16On(){
+ if(IS_BATTLE_PAGE)return app.launch?.config?.whiteSwordV16===true;
+ return !!$('white-sword-ai-v16')?.checked&&$('my-title')?.value==='white-sword'&&$('ai-title')?.value==='white-sword';
+}
 function whiteSwordOn(){
  // A per-match setting, not an account-wide model replacement.
  if(IS_BATTLE_PAGE)return app.launch?.config?.whiteSwordV2===true;
  return !!$('white-sword-ai-v2')?.checked&&$('ai-title')?.value==='white-sword';
 }
 function refreshWhiteSwordChoice(){
+ const v16=$('white-sword-ai-v16');
+ if(v16){
+  const mirror=$('my-title')?.value==='white-sword'&&$('ai-title')?.value==='white-sword';
+  if(!mirror)v16.checked=false;
+  v16.disabled=!mirror;
+ }
  const box=$('white-sword-ai-v2');
  if(!box)return;
  const allowed=$('ai-title')?.value==='white-sword';
@@ -2161,6 +2188,7 @@ function setSearchPreview(on){
  paintAiPolicy();
 }
 function currentAiPolicy(){
+ if(whiteSwordV16On())return WHITE_SWORD_V16_POLICY;
  if(whiteSwordOn())return WHITE_SWORD_V2_POLICY;
  if(hybridStartOn())return HYBRID_START_HARD_POLICY;
  if(hybridMainOn())return HYBRID_MAIN_POLICY;
@@ -2181,7 +2209,9 @@ function paintAiPolicy(){
  const source=document.documentElement.dataset.aiSource||'';
  const routed=policy===HYBRID_MAIN_POLICY||policy===HYBRID_START_HARD_POLICY;
  const route=routed&&lane?' · 上一手 '+lane+'/'+source:'';
- const text='目前 AI policy：'+policy+route;
+ const text=policy===WHITE_SWORD_V16_POLICY
+  ?'白劍 AI V16'+(app.aiFallbacks?' · 困難備援 '+app.aiFallbacks+' 次':'')
+  :'目前 AI policy：'+policy+route;
  const live=$('ai-policy-live');
  if(live)live.textContent=text;
  const banner=$('battle-matchup');
@@ -2207,27 +2237,49 @@ function rememberAiRoute(result){
  document.documentElement.dataset.aiLane=route.lane;
  document.documentElement.dataset.aiSource=route.source||'';
 }
+function clearSwordChoice(){
+ for(const id of ['white-sword-ai-v16','white-sword-ai-v2']){
+  const box=$(id);
+  if(box)box.checked=false;
+ }
+}
 function useOriginalAiV3(){
+ clearSwordChoice();
  setHybridStart(false);
  setHybridMain(false);
  setSearchPreview(true);
 }
 function useHybridMain(){
+ clearSwordChoice();
  setHybridStart(false);
  setHybridMain(true);
 }
 function useHybridStart(){
+ clearSwordChoice();
  setSearchPreview(false);
  setHybridMain(false);
  setHybridStart(true);
 }
 function useDifficultyAi(){
+ clearSwordChoice();
  setHybridStart(false);
  setHybridMain(false);
  setSearchPreview(false);
 }
 let searchWorker=null;
 let whiteSwordWorker=null;
+let v16Worker=null;
+function stopV16Worker(){
+ if(v16Worker)v16Worker.terminate();
+ v16Worker=null;
+}
+function v16WorkerHandle(){
+ if(v16Worker)return v16Worker;
+ try{
+  v16Worker=new Worker(new URL('./universal-v2/white-sword-v16/browser-worker.mjs',import.meta.url),{type:'module'});
+  return v16Worker;
+ }catch{return null;}
+}
 function whiteSwordWorkerHandle(){
  if(whiteSwordWorker)return whiteSwordWorker;
  try{
@@ -2269,12 +2321,13 @@ function commitAiAction(choice,reason){
  app.lastAiProgress=choice.type+' · T'+app.state.turn+'/'+app.state.phase;
 }
 function driveSearchPreview(sequence,policy=null){
- const specialist=policy===WHITE_SWORD_V2_POLICY;
+ const v16=policy===WHITE_SWORD_V16_POLICY;
+ const specialist=policy===WHITE_SWORD_V2_POLICY||v16;
  const hybrid=policy===HYBRID_MAIN_POLICY||policy===HYBRID_START_HARD_POLICY;
  if(document.body)document.body.dataset.aiPolicy=specialist||hybrid?policy:AI_V3_POLICY;
  const step=()=>{
   if(sequence!==app.sequence)return;
-  const still=specialist?whiteSwordOn()
+  const still=v16?whiteSwordV16On():specialist?whiteSwordOn()
    :policy===HYBRID_START_HARD_POLICY?hybridStartOn()
    :policy===HYBRID_MAIN_POLICY?hybridMainOn():searchPreviewOn();
   if(!still){app.busy=false;driveAi();return;}
@@ -2290,7 +2343,9 @@ function driveSearchPreview(sequence,policy=null){
   const actor=1;
   const requestId=++searchRequest;
   const stateVersion=(app.aiStateVersion=(app.aiStateVersion||0)+1);
-  const request=buildAiV3Request(app.packs,app.state,actor,{
+  const request=v16?buildV16Request(app.packs,app.state,{
+   requestId,stateVersion,steps:app.replay.actions.length,history:app.v16History
+  }):buildAiV3Request(app.packs,app.state,actor,{
    requestId,stateVersion,seed:policy===HYBRID_START_HARD_POLICY?1:stateVersion,
    nodes:MATCH_LIMITS.nodes,ms:MATCH_LIMITS.ms,
    ...(hybrid?{policy}:{})
@@ -2325,6 +2380,7 @@ function driveSearchPreview(sequence,policy=null){
      }catch{diagnostic=null;}
     }
     commitAiAction(choice,accepted.ok?reason:reason||accepted.reason);
+    if(v16&&(!accepted.ok||reason))paintAiPolicy();
     if(diagnostic)pushHistory(formatAttackDiagnostic(diagnostic));
     if(app.autoMoves%20===0)assertUniversalMatch(app.packs,app.state);
     maybeFinishCoach();
@@ -2346,7 +2402,7 @@ function driveSearchPreview(sequence,policy=null){
     try{render();}catch{}
    }
   };
-  const worker=request?(specialist?whiteSwordWorkerHandle():searchWorkerHandle()):null;
+  const worker=request?(v16?v16WorkerHandle():specialist?whiteSwordWorkerHandle():searchWorkerHandle()):null;
   if(!worker||!request){
    if(specialist){finish(null,'white-sword-worker-unavailable');return;}
    try{
@@ -2364,27 +2420,40 @@ function driveSearchPreview(sequence,policy=null){
   }
   const timer=setTimeout(()=>{
    worker.removeEventListener('message',onMessage);
+   if(v16){
+    worker.removeEventListener('error',onV16Error);
+    if(worker===v16Worker)stopV16Worker();
+   }
    if(hybrid||specialist){finish(null,'worker-timeout');return;}
    try{
     const action=chooseAiV3Action(app.packs,app.state,{actor,seed:stateVersion,...MATCH_LIMITS});
     finish(action,'worker-timeout',finishedSearch(lastAiV3Trace()));
    }catch{finish(null,'worker-timeout');}
-  },specialist?4500:700);
+  },v16?15000:specialist?4500:700);
+  const onV16Error=()=>{
+   clearTimeout(timer);
+   worker.removeEventListener('message',onMessage);
+   if(worker===v16Worker)stopV16Worker();
+   finish(null,'v16-load-failed');
+  };
   const onMessage=event=>{
    const data=event.data||{};
    if(data.requestId!==requestId)return;
    clearTimeout(timer);
    worker.removeEventListener('message',onMessage);
+   if(v16)worker.removeEventListener('error',onV16Error);
    rememberAiRoute(data);
    const accepted=acceptAiV3Result({requestId,stateVersion,actor,legal},{...data,legal:undefined});
    if(!accepted.ok){finish(null,accepted.reason,data.search||null);return;}
    finish(accepted.action,null,data.search||null);
   };
   worker.addEventListener('message',onMessage);
+  if(v16)worker.addEventListener('error',onV16Error,{once:true});
   try{worker.postMessage(request);}
   catch{
    clearTimeout(timer);
    worker.removeEventListener('message',onMessage);
+   if(v16){worker.removeEventListener('error',onV16Error);stopV16Worker();}
    if(specialist){finish(null,'white-sword-worker-post-failed');return;}
    try{
     const local=handleAiV3Request(request);
@@ -2397,6 +2466,7 @@ function driveSearchPreview(sequence,policy=null){
  render();
 }
 function resetAi(){
+ stopV16Worker();
  app.sequence++;if(app.aiTimer!==null)clearTimeout(app.aiTimer);
  app.aiTimer=null;app.busy=false;
 }
@@ -2604,7 +2674,7 @@ async function importAccountLobbyDecks(){
   prependAccountLobbyRows(rows);
   // A choice made while the account list was loading stays. Otherwise apply
   // a previously saved account deck now that its option exists.
-  if($('my-title').value===mineAtStart&&$('ai-title').value===foeAtStart) restoreMatchLobby();
+  if(!whiteSwordV16On()&&$('my-title').value===mineAtStart&&$('ai-title').value===foeAtStart) restoreMatchLobby();
   syncMatchLobby();
   paintAiPolicy();
  }
@@ -2627,6 +2697,8 @@ async function launchBattle(){
   const firstChoice=$('first-player').value;
   const first=firstChoice==='random'?'random':firstChoice==='ai'?1:0;
   app.aiDifficulty=$('ai-level').value;
+  // A saved "learned" setting must never block a dedicated V16 match.
+  if(whiteSwordV16On())app.aiDifficulty='hard';
   if(!(await ensureLearnedPolicy()))return;
   // Catch invalid packs before navigation. The real match draws a fresh seed
   // on the dedicated battle route rather than inheriting a fixed deck order.
@@ -2638,6 +2710,7 @@ async function launchBattle(){
   const config=prepareSoloBattle({
    mine,foe,first,difficulty:app.aiDifficulty,recordDeckId,
    whiteSwordV2:whiteSwordOn(),
+   whiteSwordV16:whiteSwordV16On(),
    nonce:generateMatchSeed()
   });
   saveSoloBattle(sessionStorage,config);
@@ -2648,6 +2721,7 @@ async function launchBattle(){
 // The same control is used for a deliberate "重開對局" on the new page.
 async function startGame(){
  resetAi();
+ app.v16History=[];
  try{
   if(!IS_BATTLE_PAGE||!app.launch)throw Error('請先選擇牌組，再開始 V2 對戰。');
   const [mine,foe]=app.launch.decks;
@@ -2697,8 +2771,19 @@ function downloadReplay(){
 }
 // The original selects remain the authoritative match settings. The three
 // BLEACH quick picks and difficulty buttons are only controls for those selects.
+function syncLobbyPolicies(){
+ const mirror=whiteSwordV16On();
+ // V16 only overrides this game. Preserve the browser's saved preview modes.
+ for(const [id,enabled] of [['ai-v3-preview',searchPreviewOn],['hybrid-main-v1',hybridMainOn],['hybrid-start-hard-v1',hybridStartOn]]){
+  const input=$(id);
+  if(input)input.checked=!mirror&&enabled();
+ }
+ for(const button of document.querySelectorAll('[data-ai-difficulty]'))
+  button.setAttribute('aria-pressed',mirror?'false':String($('ai-level').value===button.dataset.aiDifficulty));
+}
 function syncMatchLobby(){
  refreshWhiteSwordChoice();
+ syncLobbyPolicies();
  for(const button of document.querySelectorAll('[data-deck-side]')){
   const select=$(button.dataset.deckSide),value=button.dataset.deckKey;
   const option=[...select.options].find(o=>o.value===value);
@@ -2707,8 +2792,6 @@ function syncMatchLobby(){
   button.setAttribute('aria-pressed',String(!unavailable&&select.value===value));
   button.title=unavailable?'尚未完成 V2 整卡移植，不能開始對戰':'使用這副 50 張牌組';
  }
- for(const button of document.querySelectorAll('[data-ai-difficulty]'))
-  button.setAttribute('aria-pressed',String($('ai-level').value===button.dataset.aiDifficulty));
  for(const [side,target] of [['my-title','my-deck-description'],['ai-title','ai-deck-description']]){
   const selector=$(side),deck=validatedLobbyChoice(selector,decks,designatedReady);
   const note=$(target);
@@ -2764,6 +2847,21 @@ async function startAuditFixture(name){
 }
 if(!IS_BATTLE_PAGE){
  restoreMatchLobby();
+ const mirrorToggle=$('white-sword-ai-v16');
+ const whiteSwordToggle=$('white-sword-ai-v2');
+ function leaveMirror(){
+  if(mirrorToggle)mirrorToggle.checked=false;
+ }
+ if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='white-sword-v16'&&designatedReady.has('white-sword')){
+  $('my-title').value='white-sword';
+  $('ai-title').value='white-sword';
+  if(whiteSwordToggle)whiteSwordToggle.checked=false;
+  mirrorToggle.checked=true;
+ }
+ mirrorToggle?.addEventListener('change',()=>{
+  if(mirrorToggle.checked&&whiteSwordToggle)whiteSwordToggle.checked=false;
+  syncMatchLobby();paintAiPolicy();markLobbyChanged();
+ });
  for(const button of document.querySelectorAll('[data-deck-side]')){
   button.addEventListener('click',()=>{
    const select=$(button.dataset.deckSide),key=button.dataset.deckKey;
@@ -2776,6 +2874,7 @@ if(!IS_BATTLE_PAGE){
   button.addEventListener('click',()=>{
    const difficulty=button.dataset.aiDifficulty;
    if(!['easy','normal','hard','learned'].includes(difficulty))return;
+   leaveMirror();
    $('ai-level').value=difficulty;
    syncMatchLobby();markLobbyChanged();rememberMatchLobby();
    paintAiPolicy();
@@ -2783,15 +2882,18 @@ if(!IS_BATTLE_PAGE){
  }
  for(const id of ['my-title','ai-title','ai-level','first-player']){
   $(id).addEventListener('change',()=>{
+   if(id==='ai-level')leaveMirror();
    syncMatchLobby();markLobbyChanged();rememberMatchLobby();
    if(id==='ai-level'||id==='ai-title')paintAiPolicy();
+   if(id==='my-title')paintAiPolicy();
   });
  }
- const whiteSwordToggle=$('white-sword-ai-v2');
  if(whiteSwordToggle)whiteSwordToggle.addEventListener('change',()=>{
   if(whiteSwordToggle.checked){
+   leaveMirror();
    setHybridStart(false);setHybridMain(false);setSearchPreview(false);
   }
+  syncLobbyPolicies();
   paintAiPolicy();markLobbyChanged();
  });
  $('start-game').addEventListener('click',()=>{
@@ -2807,24 +2909,30 @@ if(!IS_BATTLE_PAGE){
  if(searchPreview){
   searchPreview.checked=searchPreviewOn();
   searchPreview.addEventListener('change',()=>{
+   if(searchPreview.checked)leaveMirror();
    if(searchPreview.checked){setHybridStart(false);if(whiteSwordToggle)whiteSwordToggle.checked=false;}
    setSearchPreview(searchPreview.checked);
+   syncLobbyPolicies();
   });
  }
  const hybridMain=$('hybrid-main-v1');
  if(hybridMain){
   hybridMain.checked=hybridMainOn();
   hybridMain.addEventListener('change',()=>{
+   if(hybridMain.checked)leaveMirror();
    if(hybridMain.checked){setHybridStart(false);if(whiteSwordToggle)whiteSwordToggle.checked=false;}
    setHybridMain(hybridMain.checked);
+   syncLobbyPolicies();
   });
  }
  const hybridStart=$('hybrid-start-hard-v1');
  if(hybridStart){
   hybridStart.checked=hybridStartOn();
   hybridStart.addEventListener('change',()=>{
+   if(hybridStart.checked)leaveMirror();
    if(hybridStart.checked){setHybridMain(false);setSearchPreview(false);if(whiteSwordToggle)whiteSwordToggle.checked=false;}
    setHybridStart(hybridStart.checked);
+   syncLobbyPolicies();
   });
  }
  const attackDiagnostic=$('attack-diagnostic');
@@ -2838,6 +2946,9 @@ if(!IS_BATTLE_PAGE){
  $('use-hybrid-main')?.addEventListener('click',()=>{useHybridMain();markLobbyChanged();});
  $('use-hybrid-start-hard')?.addEventListener('click',()=>{useHybridStart();markLobbyChanged();});
  $('use-difficulty-ai')?.addEventListener('click',()=>{useDifficultyAi();markLobbyChanged();});
+ for(const id of ['use-ai-v3','use-hybrid-main','use-hybrid-start-hard','use-difficulty-ai']){
+  $(id)?.addEventListener('click',syncLobbyPolicies);
+ }
  paintAiPolicy();
  document.documentElement.dataset.hybridMainReady='1';
  syncMatchLobby();
@@ -2874,7 +2985,7 @@ if(!IS_BATTLE_PAGE){
   app.recordDeckId=loaded.config.recordDeckId;
   const banner=$('battle-matchup');
   if(banner)banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+
-   ' · '+(AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
+   ' · '+(loaded.config.whiteSwordV16?'白劍 AI V16':AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
   if(!restoreBattleProgress())void startGame();
   else{
    const saved=app.pendingCoach;
