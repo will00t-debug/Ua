@@ -190,7 +190,7 @@ test('actual solo page handlers hand off random preference, roll once per game a
  let seed=100,route=null,randomCalls=0;
  const context=vm.createContext({IS_BATTLE_PAGE:false,app,sessionStorage,
   $:id=>choices[id],decks:{mine:mine(),foe:foe()},designatedReady:new Map(),
-  whiteSwordOn:()=>false,ensureLearnedPolicy:async()=>true,
+  whiteSwordOn:()=>false,whiteSwordV16On:()=>false,ensureLearnedPolicy:async()=>true,
   alertText:message=>{throw Error(message);},window:{location:{assign:url=>{route=url;}}},
   prepareSoloBattle,saveSoloBattle,SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY,
   generateMatchSeed:()=>++seed,resolveSoloFirst:choice=>resolveSoloFirst(choice,{

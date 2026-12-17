@@ -13,6 +13,14 @@
  <title>V2 對戰設定｜UNION ARENA</title>
  <link rel="stylesheet" href="union-arena-card-backs.css?v=20261105redcard1">
  <link rel="stylesheet" href="match-flow.css?v=1217a">
+ <style>
+  .sword-v16-pick{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:7px 10px;min-height:42px;box-sizing:border-box;color:#edfff8;background:#112d31;border:1px solid #368580;border-radius:9px;cursor:pointer}
+  .sword-v16-pick:has(:checked){border-color:#65eac2;background:#10413d}
+  .sword-v16-pick:has(:disabled){background:transparent;border-color:#43516a;color:#b8c5d4;cursor:default}
+  .sword-v16-pick input{width:18px;height:18px;accent-color:#4ae2b1;margin:0}
+  .sword-v16-pick strong{font-size:15px}
+  .sword-v16-pick small{font-size:12px}
+ </style>
 </head>
 <body class="v2-arena-theme">
  <div class="arena-scene" aria-hidden="true">
@@ -83,6 +91,11 @@
      <button type="button" class="difficulty-choice" data-ai-difficulty="learned" aria-pressed="false"><strong>學習</strong><span>用你的紀錄</span></button>
     </div>
     <select id="ai-level" hidden aria-hidden="true" tabindex="-1"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">困難</option><option value="learned">學習</option></select>
+    <label class="sword-v16-pick" for="white-sword-ai-v16">
+     <input id="white-sword-ai-v16" type="checkbox" autocomplete="off" disabled>
+     <strong>白劍 AI V16（內戰）</strong>
+     <small id="white-sword-ai-v16-note">雙方都選「白劍」即可啟用</small>
+    </label>
    </section>
    <section class="match-advanced" aria-label="其他設定">
     <h3>其他設定</h3>
@@ -132,6 +145,6 @@
  </div>
  <link rel="stylesheet" href="coach.css?v=20261101reviewnav1">
  <script type="module" src="card-display-art.mjs?v=20261127cardart1"></script>
- <script type="module" src="universal-v2-preview.mjs?v=20261214upd043&amp;flow=1217"></script>
+ <script type="module" src="universal-v2-preview.mjs?v=20261214upd043&amp;flow=1217&amp;ws=16"></script>
 </body>
 </html>
