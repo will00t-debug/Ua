@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // UA40BT/REZ-1-051–075. Official pages and card images checked 2026-11-11.
 // Each case plays that card. A shared sentence on another number is not evidence.
 import test from 'node:test';
@@ -74,8 +75,9 @@ function walk(s,done){
  assert.ok(done(s),'walk missed '+(s.pending?.kind||s.phase));
  return s;
 }
-function play(s,id,line='front'){
+function play(s,id,line='front',raided=false){
  const card=pull(s,0,id);
+ if(raided)withRaidBase(s,0,card);
  s.players[0].hand.push(card);
  const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line===line);
  assert.ok(action,id+' '+line);
@@ -123,14 +125,12 @@ function purple4(s){
  return s;
 }
 
-test('051 and 071 stay inside the raid panel; 053 and 058 do not',()=>{
+test('051, 071, 053 and 058 require a Raid',()=>{
  assert.equal(raidBoxListed('REZ-1-051','onPlay'),true);
  assert.equal(raidBoxListed('REZ-1-071','onPlay'),true);
  assert.equal(raidBoxListed('REZ-1-071','onAttack'),true);
- for(const feature of ['onPlay','onAttack','main','handBpMayWhileFront']){
-  assert.equal(raidBoxListed('REZ-1-053',feature),false,feature);
-  assert.equal(raidBoxListed('REZ-1-058',feature),false,feature);
- }
+ for(const feature of ['onPlay','onAttack','printedImpact'])assert.ok(raidBoxListed('REZ-1-053',feature));
+ for(const feature of ['onPlay','main','handBpMayWhileFront'])assert.ok(raidBoxListed('REZ-1-058',feature));
  assert.equal(pack.cards['REZ-1-053'].printedImpact,1);
  assert.equal(pack.cards['REZ-1-053'].raidImpact,0);
  assert.deepEqual(pack.cards['REZ-1-063'].effects.onPlay,pack.cards['REZ-1-031'].effects.onPlay);
@@ -207,16 +207,16 @@ test('REZ-1-052 chooses an active zero Subaru or a bounce then a rested one',()=
  assert.equal(assertUniversalMatch(packs,bounce),true);
 });
 
-test('REZ-1-053 has impact and on-play outside the raid panel',()=>{
+test('REZ-1-053 has impact and on-play in Raid state',()=>{
  let plain=blue5(fresh(5301,{'REZ-1-053':1,'REZ-1-037':1,'REZ-1-040':1,'REZ-1-068':1}));
  const cheap=pull(plain,0,'REZ-1-037');
  const costly=pull(plain,0,'REZ-1-040');
  const purple=pull(plain,0,'REZ-1-068');
  plain.players[0].outside.push(cheap,costly,purple);
  let played;
- [plain,played]=play(plain,'REZ-1-053');
+ [plain,played]=play(plain,'REZ-1-053', undefined, true);
  assert.equal(played.ready,false);
- assert.equal((played.stack||[]).length,0);
+ assert.equal((played.stack||[]).length,1);
  assert.equal(universalImpact(packs,plain,live(plain,played.uid)),1);
  assert.equal(plain.pending.kind,'effect-outside-printed-rest');
  assert.deepEqual(plain.pending.choices,[cheap.uid]);
@@ -334,12 +334,12 @@ test('REZ-1-057 looks privately and the color trigger bounces only BP 3500 or le
  assert.equal(assertUniversalMatch(packs,life),true);
 });
 
-test('REZ-1-058 takes, activates, and may raise hand BP without a raid',()=>{
+test('REZ-1-058 takes, activates, and may raise hand BP in Raid state',()=>{
  let s=blue4(fresh(5801,{'REZ-1-058':2,'REZ-1-036':2,'REZ-1-045':1,'REZ-1-076':1}));
  const [first,second]=setTop(s,0,['REZ-1-036','REZ-1-076']);
  let played;
- [s,played]=play(s,'REZ-1-058');
- assert.equal((live(s,played.uid).stack||[]).length,0);
+ [s,played]=play(s,'REZ-1-058', undefined, true);
+ assert.equal((live(s,played.uid).stack||[]).length,1);
  assert.equal(s.pending.kind,'effect-top-take-one');
  assert.equal(legal(s).some(a=>a.uid===null),false);
  assert.equal(universalPrivateChoices(packs,s,1),null);
@@ -355,7 +355,7 @@ test('REZ-1-058 takes, activates, and may raise hand BP without a raid',()=>{
  const displaced=s.players[0].energy[1];
  s.players[0].deck.push(displaced);
  s.players[0].energy[1]=null;
- const parked=seat(s,0,'REZ-1-058','energy',1,true);
+ const parked=withRaidBase(s,0,seat(s,0,'REZ-1-058','energy',1,true));
  assert.equal(legal(s).some(a=>a.mode==='frontOnce'&&a.uid===parked.uid),false);
  assert.equal(handCharacterBpMayAmount(packs,s,0),1000);
  const oldGauge=s.players[0].energy[2];
@@ -605,7 +605,7 @@ test('REZ-1-067 nullifies impact when it blocks',()=>{
  assert.equal(s.pending.choices.includes(down.uid),true);
  s=act(s,{type:'chooseTarget',uid:null});
  assert.equal(universalBp(packs,s,live(s,down.uid)),2000);
- const foe=seat(s,1,'REZ-1-053','front',0,true);
+ const foe=withRaidBase(s,1,seat(s,1,'REZ-1-053','front',0,true));
  assert.equal(universalImpact(packs,s,foe),1);
  s.players[1].deck.push(...s.players[1].life.splice(0));
  s.players[1].life=[pull(s,1,'REZ-1-056')];

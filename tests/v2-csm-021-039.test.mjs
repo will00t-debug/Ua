@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCsmV2Pack} from '../dist/universal-v2/csm-pack.mjs';
@@ -246,7 +247,7 @@ test('CSM-1-023 main abilities stay inside the raid frame',()=>{
 
 test('Q2081 CSM-1-024 keeps the next qualifying discount after a non-match',()=>{
  let s=open(2081,['CSM-1-024','CSM-1-022','CSM-1-039','CSM-1-037','CSM-1-008']);
- const makima=toHand(s,0,'CSM-1-024');
+ const makima=withRaidBase(s,0,toHand(s,0,'CSM-1-024'));
  s=play(s,makima.uid);
  s=choose(s,a=>a.mode==='draw');
  assert.equal(handPlayApPlan(s,0,pack.cards['CSM-1-037']).cost,0);
@@ -278,7 +279,7 @@ test('Q2081 CSM-1-024 keeps the next qualifying discount after a non-match',()=>
  assertUniversalMatch(packs,s);
 
  let aura=open(2082,['CSM-1-024','CSM-1-001','CSM-1-008']);
- const source=toHand(aura,0,'CSM-1-024');
+ const source=withRaidBase(aura,0,toHand(aura,0,'CSM-1-024'));
  aura=play(aura,source.uid);
  aura=choose(aura,a=>a.mode==='draw');
  const purple=toHand(aura,0,'CSM-1-001');
@@ -525,7 +526,7 @@ test('Q2084 CSM-1-031 locks only the AP branch, and only on the owner turn',()=>
  let s=open(2086,['CSM-1-031','CSM-1-006','CSM-1-001','CSM-1-008']);
  retireDenji(s);
  const foe=put(s,1,'CSM-1-001','front',0);
- const first=toHand(s,0,'CSM-1-031');
+ const first=withRaidBase(s,0,toHand(s,0,'CSM-1-031'));
  const hand=s.players[0].hand.length;
  s=play(s,first.uid);
  assert.equal(s.players[0].hand.length,hand);
@@ -534,12 +535,12 @@ test('Q2084 CSM-1-031 locks only the AP branch, and only on the owner turn',()=>
  s=choose(s,a=>a.mode==='debuff');
  assert.equal(s.pending.actions.some(a=>a.mode==='skip'),true);
  s=choose(s,a=>a.mode==='skip');
- const second=toHand(s,0,'CSM-1-031');
+ const second=withRaidBase(s,0,toHand(s,0,'CSM-1-031'));
  s=play(s,second.uid);
  assert.equal(s.pending.actions.some(a=>a.mode==='ap'),true);
  s=choose(s,a=>a.mode==='ap');
  if(s.pending?.step==='ap')s=choose(s,a=>a.mode==='ap');
- const third=toHand(s,0,'CSM-1-031');
+ const third=withRaidBase(s,0,toHand(s,0,'CSM-1-031'));
  s=play(s,third.uid);
  assert.equal(s.pending.actions.some(a=>a.mode==='ap'),false);
  assert.equal(s.pending.actions.some(a=>a.mode==='debuff'),true);

@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // IMC round 6 D group. The five cards use the shared printed-option and look
 // scripts. Each case plays the real catalog card.
 import test from 'node:test';
@@ -91,8 +92,9 @@ function fuel(s,n=3,p=0){
 function apReady(s,p=0){
  return s.players[p].apCards.filter(c=>c.ready).length;
 }
-function play(pack,s,id,p=0){
+function play(pack,s,id,p=0,raided=false){
  const card=hold(s,id,p);
+ if(raided)withRaidBase(s,p,card);
  fuel(s,3,p);
  const action=legalUniversalActions(pack,s).find(a=>a.uid===card.uid&&
   (a.type==='play'||a.type==='event'));
@@ -166,7 +168,7 @@ test('IMC-1-028 pays, raids, and resolves the two printed options in order',()=>
  hold(s,'BLUE');
  hold(s,'AP2');
  const host=seat(s,0,'HOST','front',2,true);
- s=play(opened.pack,s,'IMC-1-028');
+ s=play(opened.pack,s,'IMC-1-028', 0, true);
  const actor=[...s.players[0].front,...s.players[0].energy].find(c=>c?.cardId==='IMC-1-028');
  const ap=apReady(s);
  assert.equal(universalImpact(opened.pack,s,actor),1);
@@ -452,7 +454,7 @@ test('IMC-1-078 looks six and rests only an exact red Starry character',()=>{
  seat(s,0,'R5','energy',0,true);
  seat(s,0,'BASE','front',0,true);
  const window=stackTop(s,['LOW','HIGH','BLUE','HIT','LOW','HIGH']);
- s=play(opened.pack,s,'IMC-1-078');
+ s=play(opened.pack,s,'IMC-1-078', 0, true);
  const actor=[...s.players[0].front,...s.players[0].energy].find(c=>c?.cardId==='IMC-1-078');
  assert.equal(universalImpactNull(opened.pack,s,actor),true);
  assert.equal(s.pending.uids.length,6);
@@ -511,8 +513,8 @@ test('IMC-1-078 looks six and rests only an exact red Starry character',()=>{
  const none=open(cards,7804);
  s=none.s;
  seat(s,0,'R5','energy',0,true);
- s.players[0].outside.push(...s.players[0].deck.splice(0));
- s=play(none.pack,s,'IMC-1-078');
+ s.players[0].outside.push(...s.players[0].deck.splice(1));
+ s=play(none.pack,s,'IMC-1-078', 0, true);
  assert.equal(s.pending,null);
 });
 
@@ -534,7 +536,7 @@ test('IMC-1-112 bottoms one character before a private rest and an unrestricted 
  let s=skipped.s;
  seat(s,0,'B5','energy',0,true);
  const marker=stackTop(s,['LEFT'])[0];
- s=play(skipped.pack,s,'IMC-1-112');
+ s=play(skipped.pack,s,'IMC-1-112', 0, true);
  const arrived=[...s.players[0].front,...s.players[0].energy].find(c=>c?.cardId==='IMC-1-112');
  assert.equal(universalImpactNull(skipped.pack,s,arrived),true);
  assert.equal(s.pending.kind,'effect-bottom-own');
@@ -550,7 +552,7 @@ test('IMC-1-112 bottoms one character before a private rest and an unrestricted 
  const other=seat(s,0,'OTHER','front',1,true);
  const window=stackTop(s,['BLUE','ANY','LEFT']);
  const opp=seat(s,1,'BLUE','front',0,true);
- s=play(opened.pack,s,'IMC-1-112');
+ s=play(opened.pack,s,'IMC-1-112', 0, true);
  assert.equal(s.pending.choices.includes(opp.uid),false);
  assert.equal(s.pending.choices.includes(other.uid),true);
  s=act(opened.pack,s,a=>a.type==='chooseBottomOwn'&&a.uid===other.uid);
@@ -631,9 +633,9 @@ test('IMC-1-112 bottoms one character before a private rest and an unrestricted 
  s=lone.s;
  seat(s,0,'B5','energy',0,true);
  const single=stackTop(s,['ANY'])[0];
- s.players[0].outside.push(...s.players[0].deck.splice(1));
+ s.players[0].outside.push(...s.players[0].deck.splice(2));
  const parked=seat(s,0,'OTHER','front',1,true);
- s=play(lone.pack,s,'IMC-1-112');
+ s=play(lone.pack,s,'IMC-1-112', 0, true);
  s=act(lone.pack,s,a=>a.type==='chooseBottomOwn'&&a.uid===parked.uid);
  assert.equal(s.pending.kind,'effect-top-script');
  assert.equal(s.pending.takes[s.pending.index].to,'hand');
@@ -687,7 +689,7 @@ test('IMC-1-112 bottoms a raided stack once and sends each base outside from rai
  s=raided.s;
  assert.equal(s.players[0].front[0].uid,raided.card.uid);
  assert.equal(s.players[0].front[0].stack[0].uid,base.uid);
- s=play(front.pack,s,'IMC-1-112');
+ s=play(front.pack,s,'IMC-1-112', 0, true);
  const source=[...s.players[0].front,...s.players[0].energy].find(c=>c?.cardId==='IMC-1-112');
  assert.equal(s.pending.kind,'effect-bottom-own');
  assert.equal(s.pending.choices.includes(raided.card.uid),true);
@@ -723,7 +725,7 @@ test('IMC-1-112 bottoms a raided stack once and sends each base outside from rai
  const energyRaid=raidOnto(energy.pack,s,'TOP',energyBase.uid,'energy');
  s=energyRaid.s;
  assert.equal(s.players[0].energy[1].uid,energyRaid.card.uid);
- s=play(energy.pack,s,'IMC-1-112');
+ s=play(energy.pack,s,'IMC-1-112', 0, true);
  const energyTuck=bottom(energy.pack,s,energyRaid.card.uid);
  s=energyTuck.s;
  assert.equal(s.players[0].energy[1],null);
@@ -751,7 +753,7 @@ test('IMC-1-112 bottoms a raided stack once and sends each base outside from rai
  assert.equal(s.players[0].front[0].stack[0].uid,root.uid);
  assert.equal(s.players[0].front[0].stack[0].under[0].uid,first.card.uid);
  assert.equal(s.players[0].front[0].stack[0].under[0].faceDown,true);
- s=play(nested.pack,s,'IMC-1-112');
+ s=play(nested.pack,s,'IMC-1-112', 0, true);
  const nestedTuck=bottom(nested.pack,s,second.card.uid);
  s=nestedTuck.s;
  assert.equal(s.players[0].front[0],null);

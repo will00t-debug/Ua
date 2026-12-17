@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
 import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 // The last eight IMC cards, played through the real battle pack.
@@ -126,7 +127,7 @@ test('IMC-1-016 draws, discards, and can recover that card',()=>{
  const plain=pull(s,0,'IMC-1-035');
  s.players[0].outside.push(plain);
  const drawn=setTop(s,0,['IMC-1-015'])[0];
- hold(s,0,'IMC-1-016');
+ withRaidBase(s,0,hold(s,0,'IMC-1-016'));
  const deck=s.players[0].deck.length;
  s=take(s,a=>a.type==='play'&&a.line==='front');
  assert.equal(s.players[0].deck.length,deck-1);
@@ -148,14 +149,14 @@ test('IMC-1-016 draws, discards, and can recover that card',()=>{
 
 test('IMC-1-016 peeks only from the front and switches one or all',()=>{
  let s=main(1602);
- const self=seat(s,0,'IMC-1-016','front',0,true);
+ const self=withRaidBase(s,0,seat(s,0,'IMC-1-016','front',0,true));
  const other=seat(s,0,'IMC-1-007','front',1,true);
  const back=seat(s,0,'IMC-1-010','energy',0,true);
  const top=setTop(s,0,['IMC-1-013'])[0];
  assert.equal(legal(s).some(a=>a.type==='activate'&&a.uid===self.uid),false);
  buff(self,1000,s.turn);
  assert.equal(universalBp(pack,s,self),5000);
- const energy=seat(s,0,'IMC-1-016','energy',1,true);
+ const energy=withRaidBase(s,0,seat(s,0,'IMC-1-016','energy',1,true));
  buff(energy,1000,s.turn);
  assert.equal(legal(s).some(a=>a.type==='activate'&&a.uid===energy.uid&&a.mode==='peekBuffOthers'),false);
  s=take(s,a=>a.type==='activate'&&a.uid===self.uid&&a.mode==='peekBuffOthers');
@@ -178,7 +179,7 @@ test('IMC-1-016 peeks only from the front and switches one or all',()=>{
  assert.equal(legal(s).some(a=>a.type==='activate'&&a.uid===self.uid),false);
 
  const high=main(1603);
- const tall=seat(high,0,'IMC-1-016','front',0,true);
+ const tall=withRaidBase(high,0,seat(high,0,'IMC-1-016','front',0,true));
  const one=seat(high,0,'IMC-1-007','front',1,true);
  const two=seat(high,0,'IMC-1-010','energy',0,true);
  buff(tall,3000,high.turn);
@@ -191,7 +192,7 @@ test('IMC-1-016 peeks only from the front and switches one or all',()=>{
  assert.equal(universalBp(pack,wide,live(wide,tall.uid)),7000);
 
  const empty=main(1604);
- const lone=seat(empty,0,'IMC-1-016','front',0,true);
+ const lone=withRaidBase(empty,0,seat(empty,0,'IMC-1-016','front',0,true));
  const mate=seat(empty,0,'IMC-1-007','energy',0,true);
  buff(lone,3000,empty.turn);
  while(empty.players[0].deck.length)empty.players[0].outside.push(empty.players[0].deck.pop());
@@ -200,7 +201,7 @@ test('IMC-1-016 peeks only from the front and switches one or all',()=>{
  assert.equal(universalBp(pack,spent,live(spent,mate.uid)),3000);
 
  const quiet=main(1605);
- const banned=seat(quiet,0,'IMC-1-016','front',0,true);
+ const banned=withRaidBase(quiet,0,seat(quiet,0,'IMC-1-016','front',0,true));
  seat(quiet,0,'IMC-1-007','front',1,true);
  buff(banned,3000,quiet.turn);
  grantContinuousState(quiet,{kind:'originalEffectsDisabled',controller:0,sourceUid:banned.uid,
@@ -285,7 +286,7 @@ test('IMC-1-029 special trigger retires one opposing front character',()=>{
 
 test('IMC-1-043 can skip, rest from the look, and activate the entered card',()=>{
  let s=reach(fresh(4301),'attack');
- const self=seat(s,0,'IMC-1-043','front',0,true);
+ const self=withRaidBase(s,0,seat(s,0,'IMC-1-043','front',0,true));
  const away=seat(s,0,'IMC-1-001','front',1,true);
  const marker=setTop(s,0,['IMC-1-035'])[0];
  s=take(s,a=>a.type==='attack'&&a.uid===self.uid);
@@ -298,7 +299,7 @@ test('IMC-1-043 can skip, rest from the look, and activate the entered card',()=
  assert.equal(s.players[0].deck[0].uid,marker.uid);
 
  s=reach(fresh(4302),'attack');
- const attacker=seat(s,0,'IMC-1-043','front',0,true);
+ const attacker=withRaidBase(s,0,seat(s,0,'IMC-1-043','front',0,true));
  const bottomed=seat(s,0,'IMC-1-001','energy',0,true);
  const [blue,stranger,other]=setTop(s,0,['IMC-1-040','IMC-1-001','IMC-1-035']);
  hold(s,0,'IMC-1-007');
@@ -655,7 +656,7 @@ test('IMC-1-094 takes one of two and can rest its raid base after a hand payment
  seat(s,0,'IMC-1-091','energy',3);
  clearHand(s);
  const [kept,dropped]=setTop(s,0,['IMC-1-095','IMC-1-070']);
- hold(s,0,'IMC-1-094');
+ withRaidBase(s,0,hold(s,0,'IMC-1-094'));
  s=take(s,a=>a.type==='play'&&a.line==='front');
  assert.equal(s.pending.kind,'effect-top-take-one');
  assert.deepEqual(s.pending.uids,[kept.uid,dropped.uid]);

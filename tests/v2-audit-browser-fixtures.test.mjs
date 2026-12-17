@@ -79,6 +79,7 @@ test('CSM-1-056 audit board tucks three cards and hides them from the other seat
  assert.equal(state.active,0);
  for(const owner of [0,1]){
   const host=state.players[owner].front.find(card=>card?.cardId==='CSM-1-056');
+  assert.equal(host.stack[0]?.cardId,'CSM-1-052');
   assert.equal(host.under.length,3);
   assert.deepEqual(host.under.map(card=>card.cardId),['CSM-1-062','CSM-1-067','CSM-1-057']);
   const own=universalPublicView(packs,state,owner).players[owner].front.find(card=>card.uid===host.uid);

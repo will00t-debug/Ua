@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // Round 12 group B. IMC and UA10ST already have per-card programs.
 // This file checks those programs against each other: attack, block, BP,
 // raid, life triggers, energy and AP. It does not add a second runtime.
@@ -230,7 +231,7 @@ test('UA10ST damage, impact and a BP ceiling use the IMC board',()=>{
  assert.equal(s.players[damage.mha].hand.some(c=>String(c.cardId).startsWith('IMC-')),false);
 
  const impact=open(1205,true);
- const raider=seat(impact.s,impact.mha,'MHA-1-107','front',0,true);
+ const raider=withRaidBase(impact.s,impact.mha,seat(impact.s,impact.mha,'MHA-1-107','front',0,true));
  const blocker=seat(impact.s,impact.imc,'IMC-1-001','front',0,true);
  blankLife(impact.packs,impact.s,impact.imc);
  const sum=impact.s.players[impact.imc].life.length;

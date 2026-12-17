@@ -9,6 +9,32 @@
 // A raid print is unfinished until every keyword inside that span is listed
 // here. An unlisted frame resolves on an ordinary play.
 const RAID_BOX_FEATURES=Object.freeze({
+ 'REZ-1-053':['printedImpact'],
+ 'REZ-1-058':['handBpMayWhileFront'],
+ 'REZ-1-089':['blockBpRestriction','impactNull','unblockedRestFront'],
+ 'IMC-1-012':['bpGainFollow'],
+ 'IMC-1-024':['impactNull'],
+ 'IMC-1-028':['printedImpact'],
+ 'IMC-1-057':['attackLoseActiveOnce'],
+ 'IMC-1-078':['impactNull'],
+ 'IMC-1-112':['impactNull'],
+ 'MHA-1-010':['battleRemoveInstead'],
+ 'MHA-1-026':['printedImpact'],
+ 'MHA-1-051':['blockBpRestriction','unblockedAttack'],
+ 'MHA-1-060':['ownTurnBp'],
+ 'MHA-1-085':['bpPerDirectFacedown'],
+ 'MHA-1-107':['printedImpact'],
+ 'MHA-2-012':['impactNull','blockBpRestriction'],
+ 'MHA-2-057':['blockBpRestriction'],
+ 'MHA-2-072':['step'],
+ 'MHA-3-002':['battleRemoveInstead','printedImpact'],
+ 'RNK-1-008':['printedAttackDamage','ownTurnBp','blockBpRestriction'],
+ 'RNK-1-011':['doubleAttackBpAtLeast'],
+ 'RNK-1-039':['blockBpRestriction','impactNull'],
+ 'RNK-1-040':['printedImpact'],
+ 'RNK-1-077':['printedAttackDamage','impactNull'],
+ 'RNK-1-106':['printedImpact'],
+ 'RNK-1-110':['impactNull'],
  // UA44BT EVA. Rugia HK span.raidBorder on 2026-11-19 encloses the whole
  // print of these fifteen. 041's top-card retirement replacement is inside
  // that frame with the on-play BP cut.
@@ -94,7 +120,6 @@ const RAID_BOX_FEATURES=Object.freeze({
  'KJN-1-074':["onPlay","main"],
  // UA53BT 鏈鋸人：官網數位圖沒有 rugia raidBorder 標記，以下依卡面突襲框內句子判定。
  // 登場時／退場時在框外的維持一般登場也會發動；框內啟動／攻擊結束等只在正面向上突襲狀態。
- 'CSM-1-017':["main"],
  'CSM-1-023':["main"],
  'CSM-1-047':["onRetire"],
  'CSM-1-048':["attackEnd"],
@@ -113,7 +138,6 @@ const RAID_BOX_FEATURES=Object.freeze({
  'MMM-1-083':["onAttack","lifeToHandDoubleAttack"],
  'MMM-1-090':["main"],
  'MMM-1-104':["passive","girlNameUnblockedDraw"],
- // MMM-1-110：卡圖只有〈巴 マミ〉那一行在突襲框內。登場時的減 AP 與起動在框外，一般登場也要發動。
  'MMM-2-001':["onPlay","onRetire"],
  'MMM-2-028':["onPlay","main"],
  'MMM-2-032':["onPlay","passive"],
@@ -125,15 +149,9 @@ const RAID_BOX_FEATURES=Object.freeze({
  'REZ-1-019':["onPlay","main"],
  'REZ-1-020':["onPlay","main"],
  'REZ-1-051':["onPlay"],
- // 2026-11-11 card images: 053 and 058 print the effect text on the
- // illustration under the raid bar, not inside a raid panel. 051 and 071
- // keep a solid panel, so only those timings stay raid-gated.
  'REZ-1-071':["onPlay","onAttack"],
  'REZ-1-077':["onPlay","passive"],
  'REZ-1-078':["onPlay","passive"],
- // 2026-11-11 card images: 089, 090 and 093 print the effect text on
- // the illustration under the raid bar, not inside a white raid panel.
- // 015's panel stays near-white; these three match the outside text of 027.
  'REZ-1-106':["onAttack","passive"],
  'REZ-2-058':["onPlay","onAttack","attackEndRestPrintedBp"],
  'REZ-2-062':["main"],
@@ -347,7 +365,35 @@ const RAID_BOX_FEATURES=Object.freeze({
  'UPD-1-092':["onPlay"],
  'UPD-1-106':["impactNull","onPlay"]
 });
+// The printed timings on these cards are all below the Raid bar, enclosed
+// by the thin border even on transparent backgrounds. Do not infer the
+// frame from the background colour. Name aliases, hand triggers, and the
+// battle replacement above the bar on RNK 090/106 remain independent.
+const enclosedTimings=new Set(['onPlay','onAttack','onBlock','onRetire','main']);
+const enclosedCards=new Set([
+ 'CSM-1-017','CSM-1-024','CSM-1-031','CSM-1-056','CSM-1-061',
+ 'CSM-1-066','IMC-1-012','IMC-1-016','IMC-1-020','IMC-1-024',
+ 'IMC-1-028','IMC-1-043','IMC-1-049','IMC-1-057','IMC-1-078',
+ 'IMC-1-087','IMC-1-094','IMC-1-102','IMC-1-106','IMC-1-112',
+ 'MHA-1-010','MHA-1-017','MHA-1-026','MHA-1-051','MHA-1-060',
+ 'MHA-1-081','MHA-1-085','MHA-1-090','MHA-1-107','MHA-2-009',
+ 'MHA-2-012','MHA-2-042','MHA-2-046','MHA-2-053','MHA-2-057',
+ 'MHA-2-072','MHA-3-002','MMM-1-110','REZ-1-027','REZ-1-040',
+ 'REZ-1-044','REZ-1-053','REZ-1-058','REZ-1-089','REZ-1-090',
+ 'REZ-1-093','RNK-1-008','RNK-1-011','RNK-1-018','RNK-1-039',
+ 'RNK-1-040','RNK-1-054','RNK-1-059','RNK-1-077','RNK-1-090',
+ 'RNK-1-106','RNK-1-110',
+]);
 const sets=new Map(Object.entries(RAID_BOX_FEATURES).map(([id,list])=>[id,new Set(list)]));
 export function raidBoxListed(id,feature){
- return sets.get(id)?.has(feature)===true;
+ return (enclosedCards.has(id)&&enclosedTimings.has(feature))||sets.get(id)?.has(feature)===true;
+}
+
+export function hasFaceUpRaidBase(physical){
+ return physical?.faceDown!==true&&!!physical?.stack?.some(base=>base&&base.faceDown!==true);
+}
+
+export function raidFeatureLive(definition,physical,feature){
+ return !raidBoxListed(definition.id,feature)||
+  (!!(definition.raidName||definition.raidTrait)&&hasFaceUpRaidBase(physical));
 }

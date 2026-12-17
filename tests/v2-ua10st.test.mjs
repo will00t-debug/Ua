@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createUniversalPack,validateUniversalDeck} from '../dist/universal-v2/pack.mjs';
@@ -772,16 +773,19 @@ test('MHA-1-107 raids a named character, deals impact, and draws only at three o
  hold(high.s,'MHA-1-107');
  const highHand=high.s.players[0].hand.length,highDeck=high.s.players[0].deck.length;
  [s]=play(high.pack,high.s,'MHA-1-107','front');
- assert.equal(s.players[0].hand.length,highHand);
- assert.equal(s.players[0].deck.length,highDeck-1);
+ assert.equal(s.players[0].hand.length,highHand-1);
+ assert.equal(s.players[0].deck.length,highDeck);
  const moved=open(bodies,{seed:10703});
  pay(moved.s,4,1);
+ for(let i=0;i<3;i++)seat(moved.s,1,'FILL-0'+(i+1),'front',i,true);
  const base=seat(moved.s,0,'MHA-1-106','energy',3,false);
  const raider=hold(moved.s,'MHA-1-107');
  const raids=legal(moved.pack,moved.s).filter(a=>a.type==='raid'&&a.uid===raider.uid);
  assert.ok(raids.some(a=>a.line!=='energy'&&a.baseUid===base.uid&&Number.isInteger(a.slot)));
  assert.ok(raids.some(a=>a.line==='energy'&&a.slot===3&&a.baseUid===base.uid));
+ const beforeRaid=moved.s.players[0].deck.length;
  s=act(moved.pack,moved.s,a=>a.type==='raid'&&a.uid===raider.uid&&a.line!=='energy');
+ assert.equal(s.players[0].deck.length,beforeRaid-1);
  const top=s.players[0].front.find(Boolean);
  assert.equal(top.cardId,'MHA-1-107');
  assert.equal(top.ready,true);
@@ -806,7 +810,7 @@ test('MHA-1-107 raids a named character, deals impact, and draws only at three o
  assert.throws(()=>dispatchUniversalAction(fixed.pack,fixed.s,
   {type:'raid',uid:hand.uid,baseUid:front.uid,line:'front',slot:1}),/not currently legal/);
  const impact=open(bodies,{seed:10706,phase:'attack'});
- const attacker=seat(impact.s,0,'MHA-1-107','front',0,true);
+ const attacker=withRaidBase(impact.s,0,seat(impact.s,0,'MHA-1-107','front',0,true));
  const blocker=seat(impact.s,1,'MHA-1-103','front',0,true);
  blankLife(impact.s,1);
  const life=impact.s.players[1].life.length+impact.s.players[1].lifeRevealed.length;

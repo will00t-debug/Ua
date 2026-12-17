@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // UA40BT/REZ-1-089–101. Official pages and card images checked 2026-11-11.
 // Each case plays that card. A shared sentence on another number is not evidence.
 // 101 is the starter printing UA40ST/REZ-1-101.
@@ -76,8 +77,9 @@ function walk(s,done){
  assert.ok(done(s),'walk missed '+(s.pending?.kind||s.phase));
  return s;
 }
-function play(s,id,line='front'){
+function play(s,id,line='front',raided=false){
  const card=pull(s,0,id);
+ if(raided)withRaidBase(s,0,card);
  s.players[0].hand.push(card);
  const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line===line);
  assert.ok(action,id+' '+line);
@@ -126,29 +128,26 @@ function order(s,uids){
  return s;
 }
 
-test('089, 090 and 093 print outside the raid panel',()=>{
- for(const feature of ['onPlay','onAttack','main','passive','blockBpRestriction','unblockedRestFront']){
-  assert.equal(raidBoxListed('REZ-1-089',feature),false,feature);
-  assert.equal(raidBoxListed('REZ-1-090',feature),false,feature);
-  assert.equal(raidBoxListed('REZ-1-093',feature),false,feature);
- }
+test('089, 090 and 093 print in Raid state',()=>{
+ for(const feature of ['main','blockBpRestriction','unblockedRestFront','impactNull'])assert.ok(raidBoxListed('REZ-1-089',feature));
+ for(const id of ['REZ-1-090','REZ-1-093'])for(const feature of ['onPlay','main'])assert.ok(raidBoxListed(id,feature));
  assert.equal(pack.cards['REZ-1-089'].impactNull,true);
  assert.equal(pack.cards['REZ-1-089'].raidImpactNull,false);
  assert.equal(pack.cards['REZ-1-051'].effects.onPlay.length,1);
  assert.equal(raidBoxListed('REZ-1-051','onPlay'),true);
 });
 
-test('REZ-1-089 blocks, rests and swaps without a raid stack',()=>{
+test('REZ-1-089 blocks, rests and swaps in Raid state',()=>{
  let s=purple(fresh(8901,{'REZ-1-089':2,'REZ-1-053':1,'REZ-1-069':2}),5);
  const low=seat(s,1,'REZ-1-006','front',0,true);
  const even=seat(s,1,'REZ-1-068','front',1,true);
  const tall=seat(s,1,'REZ-1-014','front',2,true);
  quietLife(s,1);
  let emilia;
- [s,emilia]=play(s,'REZ-1-089');
+ [s,emilia]=play(s,'REZ-1-089', undefined, true);
  assert.equal(s.pending,null);
  assert.equal(live(s,emilia.uid).ready,false);
- assert.equal(live(s,emilia.uid).stack?.length||0,0);
+ assert.equal(live(s,emilia.uid).stack?.length||0,1);
  assert.equal(universalImpactNull(packs,s,live(s,emilia.uid)),true);
  assert.equal(legal(s).some(a=>a.mode==='energySwap'&&a.uid===emilia.uid),false);
  live(s,emilia.uid).ready=true;
@@ -183,8 +182,8 @@ test('REZ-1-089 blocks, rests and swaps without a raid stack',()=>{
 
  let shield=purple(fresh(8902,{'REZ-1-089':1,'REZ-1-053':1,'REZ-1-069':2}),5);
  let body;
- [shield,body]=play(shield,'REZ-1-089');
- const hitter=seat(shield,1,'REZ-1-053','front',0,true);
+ [shield,body]=play(shield,'REZ-1-089', undefined, true);
+ const hitter=withRaidBase(shield,1,seat(shield,1,'REZ-1-053','front',0,true));
  quietLife(shield,0);
  shield=walk(shield,x=>x.active===1&&x.phase==='attack'&&!x.pending);
  const ownLife=shield.players[0].life.length;
@@ -198,7 +197,7 @@ test('REZ-1-089 blocks, rests and swaps without a raid stack',()=>{
 
  let swap=purple(fresh(8903,{'REZ-1-089':1}),5);
  let mover;
- [swap,mover]=play(swap,'REZ-1-089');
+ [swap,mover]=play(swap,'REZ-1-089', undefined, true);
  const from=swap.players[0].front.findIndex(c=>c?.uid===mover.uid);
  const held=swap.players[0].front[from];
  const displaced=swap.players[0].energy[0];
@@ -223,13 +222,13 @@ test('REZ-1-089 blocks, rests and swaps without a raid stack',()=>{
  assert.equal(assertUniversalMatch(packs,swap),true);
 });
 
-test('REZ-1-090 drops BP and readies from an ordinary play',()=>{
+test('REZ-1-090 drops BP and readies in Raid state',()=>{
  let s=purple(fresh(9001,{'REZ-1-090':1,'REZ-1-067':1,'REZ-1-072':1}),6);
  const tall=seat(s,1,'REZ-1-067','front',0,true);
  const small=seat(s,1,'REZ-1-072','front',1,true);
  let emilia;
- [s,emilia]=play(s,'REZ-1-090');
- assert.equal(live(s,emilia.uid).stack?.length||0,0);
+ [s,emilia]=play(s,'REZ-1-090', undefined, true);
+ assert.equal(live(s,emilia.uid).stack?.length||0,1);
  assert.equal(live(s,emilia.uid).ready,false);
  assert.equal(s.pending.kind,'effect-target');
  assert.equal(s.pending.optional,true);
@@ -348,14 +347,14 @@ test('REZ-1-092 draws and must discard; an empty deck does not invent a discard'
  assert.equal(assertUniversalMatch(packs,dry),true);
 });
 
-test('REZ-1-093 draws on an ordinary play and draws only after the rest',()=>{
+test('REZ-1-093 draws in Raid state and draws only after the rest',()=>{
  let s=purple(fresh(9301,{'REZ-1-093':1}),4);
  const deck=s.players[0].deck.length;
  let body;
- [s,body]=play(s,'REZ-1-093');
- assert.equal(live(s,body.uid).stack?.length||0,0);
+ [s,body]=play(s,'REZ-1-093', undefined, true);
+ assert.equal(live(s,body.uid).stack?.length||0,1);
  assert.equal(s.pending,null);
- assert.equal(s.players[0].deck.length,deck-2);
+ assert.equal(s.players[0].deck.length,deck-3);
  assert.equal(legal(s).some(a=>a.mode==='frontOnce'&&a.uid===body.uid),false);
  const ally=seat(s,0,'REZ-1-068','front',1,false);
  assert.equal(legal(s).some(a=>a.mode==='frontOnce'&&a.uid===body.uid),false);

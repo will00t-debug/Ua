@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // UA40BT/REZ-1-026–050. Official pages and card images checked 2026-11-11.
 // Each case plays that card. A shared sentence on another number is not evidence.
 import test from 'node:test';
@@ -74,8 +75,9 @@ function walk(s,done){
  assert.ok(done(s),'walk missed '+(s.pending?.kind||s.phase));
  return s;
 }
-function play(s,id,line='front'){
+function play(s,id,line='front',raided=false){
  const card=pull(s,0,id);
+ if(raided)withRaidBase(s,0,card);
  s.players[0].hand.push(card);
  const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line===line);
  assert.ok(action,id+' '+line);
@@ -119,10 +121,10 @@ function yellow5(s){
  return s;
 }
 
-test('026 to 044 on-play text is outside the raid bar',()=>{
+test('026 to 044 on-play text requires a Raid',()=>{
  for(const id of ['REZ-1-027','REZ-1-040','REZ-1-044']){
-  assert.equal(raidBoxListed(id,'onPlay'),false);
-  assert.equal(raidBoxListed(id,'onRetire'),false);
+  assert.equal(raidBoxListed(id,'onPlay'),true);
+  assert.equal(raidBoxListed(id,'onRetire'),true);
  }
 });
 
@@ -163,15 +165,15 @@ test('REZ-1-026 draws only after an event, and the color trigger skips one activ
  assert.equal(assertUniversalMatch(packs,s),true);
 });
 
-test('REZ-1-027 on-play runs from an ordinary play and from a raid',()=>{
+test('REZ-1-027 on-play runs in Raid state and from a raid',()=>{
  let plain=fresh(2701,{'REZ-1-027':1,'REZ-1-029':1,'REZ-1-031':1});
  plain=yellow5(plain);
  const deck=plain.players[0].deck.length;
  let emilia;
- [plain,emilia]=play(plain,'REZ-1-027');
+ [plain,emilia]=play(plain,'REZ-1-027', undefined, true);
  assert.equal(emilia.ready,false);
- assert.equal((emilia.stack||[]).length,0);
- assert.equal(plain.players[0].deck.length,deck);
+ assert.equal((emilia.stack||[]).length,1);
+ assert.equal(plain.players[0].deck.length,deck-1);
  assert.equal(plain.pending,null);
  assert.equal(discount(plain).filter.printedRequiredEnergyAtMost,3);
  for(const ap of plain.players[0].apCards)ap.ready=false;
@@ -193,7 +195,7 @@ test('REZ-1-027 on-play runs from an ordinary play and from a raid',()=>{
  for(const id of ['REZ-1-029','REZ-1-029','REZ-1-030','REZ-1-030'])
   mid.players[0].outside.push(pull(mid,0,id));
  const victim=seat(mid,1,'REZ-1-036','front',0,true);
- [mid]=play(mid,'REZ-1-027');
+ [mid]=play(mid,'REZ-1-027', undefined, true);
  assert.equal(mid.pending.kind,'effect-rest-outside-events');
  assert.equal(mid.pending.skipMin,8);
  let skipped=act(structuredClone(mid),{type:'chooseRestOutsideEvents',uid:null});
@@ -538,7 +540,7 @@ test('REZ-1-039 removes impact for that battle only',()=>{
  assert.equal(assertUniversalMatch(packs,shut.s),true);
 });
 
-test('REZ-1-040 draws on an ordinary play, and returns the raid base only after a raid',()=>{
+test('REZ-1-040 skips the draw on ordinary play and returns the base after a Raid',()=>{
  let plain=fresh(4001,{'REZ-1-040':1,'REZ-1-034':1});
  fuel(plain,['REZ-1-043','REZ-1-043','REZ-1-043','REZ-1-043']);
  plain=reach(plain,'main');
@@ -546,7 +548,7 @@ test('REZ-1-040 draws on an ordinary play, and returns the raid base only after 
  const deck=plain.players[0].deck.length;
  let played;
  [plain,played]=play(plain,'REZ-1-040');
- assert.equal(plain.players[0].deck.length,deck-2);
+ assert.equal(plain.players[0].deck.length,deck-1);
  assert.equal(played.ready,false);
  played.ready=true;
  plain=reach(plain,'attack');
@@ -635,7 +637,7 @@ test('REZ-1-043 adds blue energy only while active on the energy line',()=>{
  assert.equal(assertUniversalMatch(packs,s),true);
 });
 
-test('REZ-1-044 reveals in public from an ordinary play, then takes a blue AP1 non-Ferris',()=>{
+test('REZ-1-044 reveals in public in Raid state, then takes a blue AP1 non-Ferris',()=>{
  let s=fresh(4401,{'REZ-1-044':1,'REZ-1-034':1,'REZ-1-035':1,'REZ-1-042':1});
  fuel(s,['REZ-1-043','REZ-1-043','REZ-1-043','REZ-1-043']);
  s=reach(s,'main');
@@ -645,7 +647,7 @@ test('REZ-1-044 reveals in public from an ordinary play, then takes a blue AP1 n
  s.players[0].hand.push(shown);
  s.players[0].outside.push(otto,felix);
  let played;
- [s,played]=play(s,'REZ-1-044');
+ [s,played]=play(s,'REZ-1-044', undefined, true);
  assert.equal(played.ready,false);
  assert.equal(s.pending.kind,'effect-reveal-optional');
  let passed=act(structuredClone(s),{type:'chooseRevealOptional',uid:null});

@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // Round 15 D. Eight printed sentences use the shared operations.
 // Q454/Q463 stay open: a scaled discard does not add the BP window and
 // discarding zero cards does not open a retirement.
@@ -87,8 +88,9 @@ function readyAp(s,n,owner=0){
   if(index<n){card.inPlay=true;card.ready=true;}
  });
 }
-function play(s,id,line='front',slot){
+function play(s,id,line='front',slot,raided=false){
  const card=hold(s,0,id);
+ if(raided)withRaidBase(s,0,card);
  const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line===line&&
   (slot===undefined||a.slot===slot));
  assert.ok(action,'no play '+id+' '+line);
@@ -286,14 +288,14 @@ test('MHA-1-060 raids Midoriya, then pays one hand card once to activate someone
  assert.equal(universalBp(pack,s,raided),3500);
  s=open({'MHA-1-060':1,'MHA-1-057':4},6002);
  fuel(s,0,['MHA-1-057','MHA-1-057','MHA-1-057']);
- const alone=seat(s,0,'MHA-1-060','front',0,true);
+ const alone=withRaidBase(s,0,seat(s,0,'MHA-1-060','front',0,true));
  s.players[0].deck.push(...s.players[0].hand.splice(0));
  s=reach(s,'attack');
  s=act(s,{type:'attack',uid:alone.uid});
  assert.notEqual(s.pending?.kind,'effect-once-choice');
  s=open({'MHA-1-060':1,'MHA-1-057':4,'MHA-1-061':1,'MHA-1-056':1,'MHA-1-078':1},6003);
  fuel(s,0,['MHA-1-057','MHA-1-057','MHA-1-057']);
- const fighter=seat(s,0,'MHA-1-060','front',0,true);
+ const fighter=withRaidBase(s,0,seat(s,0,'MHA-1-060','front',0,true));
  const target=seat(s,0,'MHA-1-061','front',1,false);
  seat(s,0,'MHA-1-057','energy',3,false);
  seat(s,0,'MHA-1-056','front',2,false);
@@ -308,7 +310,7 @@ test('MHA-1-060 raids Midoriya, then pays one hand card once to activate someone
  assert.equal(s.onceEffectUses[0].includes('uid:'+fighter.uid),false);
  s=open({'MHA-1-060':1,'MHA-1-057':4,'MHA-1-061':1,'MHA-1-056':1,'MHA-1-078':1},6004);
  fuel(s,0,['MHA-1-057','MHA-1-057','MHA-1-057']);
- const body=seat(s,0,'MHA-1-060','front',0,true);
+ const body=withRaidBase(s,0,seat(s,0,'MHA-1-060','front',0,true));
  const ally=seat(s,0,'MHA-1-061','front',1,false);
  const named=seat(s,0,'MHA-1-057','energy',3,false);
  const heavy=seat(s,0,'MHA-1-056','front',2,false);
@@ -462,7 +464,7 @@ test('MHA-1-081 raids Todoroki, and damage closes when life falls below five',()
  readyAp(full,1);
  while(full.players[1].life.length>5)full.players[1].deck.push(full.players[1].life.pop());
  while(full.players[1].life.length<5)full.players[1].life.push(full.players[1].deck.pop());
- full=play(full,'MHA-1-081');
+ full=play(full,'MHA-1-081', undefined, undefined, true);
  assert.equal(legal(full).some(a=>a.mode==='hurt'),true);
  full.players[1].deck.push(...full.players[1].life.splice(0,full.players[1].life.length-4));
  assert.throws(()=>dispatchUniversalAction(pack,full,{type:'chooseEffectMode',mode:'hurt'}),

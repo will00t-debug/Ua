@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {UA05NC_MHA3_CARDS} from '../dist/mha/ua05nc-cards.mjs';
@@ -146,7 +147,7 @@ test('the book pack holds the eleven finished cards', ()=>{
 test('002 lowers up to two fronts of BP 1500 or more, once, and only from the front', ()=>{
  const pack=labPack(mhaBattleCard(shigaraki, UA05NC_MHA3_PROGRAMS['MHA-3-002']));
  let s=match(pack,'MHA-3-002',2);
- const actor=put(s,0,'MHA-3-002','front',0,true);
+ const actor=withRaidBase(s,0,put(s,0,'MHA-3-002','front',0,true));
  const low=put(s,1,'LAB-1000','front',0,true);
  const mid=put(s,1,'LAB-1500','front',1,true);
  const high=put(s,1,'LAB-2000','front',2,true);
@@ -154,13 +155,13 @@ test('002 lowers up to two fronts of BP 1500 or more, once, and only from the fr
  s=toPhase(pack,s,'main');
  assert.equal(legal(pack,s).some(a=>a.type==='activate'&&a.uid===actor.uid),true);
  let energy=match(pack,'MHA-3-002',3);
- const back=put(energy,0,'MHA-3-002','energy',0,true);
+ const back=withRaidBase(energy,0,put(energy,0,'MHA-3-002','energy',0,true));
  put(energy,1,'LAB-2000','front',0,true);
  energy=toPhase(pack,energy,'main');
  assert.equal(legal(pack,energy).some(a=>a.type==='activate'&&a.uid===back.uid),false);
 
  let none=match(pack,'MHA-3-002',4);
- const waiting=put(none,0,'MHA-3-002','front',0,true);
+ const waiting=withRaidBase(none,0,put(none,0,'MHA-3-002','front',0,true));
  put(none,1,'LAB-1000','front',0,true);
  none=toPhase(pack,none,'main');
  assert.equal(legal(pack,none).some(a=>a.type==='activate'&&a.uid===waiting.uid),false);
@@ -185,7 +186,7 @@ test('002 lowers up to two fronts of BP 1500 or more, once, and only from the fr
 test('002 sends an opponent who loses on its turn to removed and still hits with impact', ()=>{
  const pack=labPack(mhaBattleCard(shigaraki, UA05NC_MHA3_PROGRAMS['MHA-3-002']));
  let s=match(pack,'MHA-3-002',5);
- const winner=put(s,0,'MHA-3-002','front',0,true);
+ const winner=withRaidBase(s,0,put(s,0,'MHA-3-002','front',0,true));
  const blocker=put(s,1,'LAB-1500','front',0,true);
  const life=s.players[1].life.length;
  s=toPhase(pack,s,'attack');

@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // EX06BT MHA-2-001 through 036. Official rows stay in the vol.2 catalog.
 // Ready cards battle through the existing V2 pack. Pending cards stay out
 // of that pack. Set 1 remains 109, and 037–073 are not in these files.
@@ -489,7 +490,7 @@ test('MHA-2-009 buffs on entry and may pay one other hand card for a raiding Dek
  scene.s=reachMainAp(scene.pack,scene.s,0,1);
  fuel(scene.s,0,['MHA-2-014','MHA-2-015','MHA-2-006','MHA-2-010']);
  const base=seat(scene.s,0,'MHA-2-006','front',0,true);
- const self=hold(scene.s,0,'MHA-2-009');
+ const self=withRaidBase(scene.s,0,hold(scene.s,0,'MHA-2-009'));
  assert.equal(legalUniversalActions(scene.pack,scene.s).some(action=>
   action.type==='raid'&&action.uid===self.uid&&action.baseUid===base.uid),true);
  const other=hold(scene.s,0,'MHA-2-001');
@@ -510,7 +511,7 @@ test('MHA-2-009 buffs on entry and may pay one other hand card for a raiding Dek
  let paid=open(2109,[raidDeku]);
  paid.s=reachMainAp(paid.pack,paid.s,0,1);
  fuel(paid.s,0,['MHA-2-014','MHA-2-015','MHA-2-010','MHA-2-005']);
- const payer=hold(paid.s,0,'MHA-2-009');
+ const payer=withRaidBase(paid.s,0,hold(paid.s,0,'MHA-2-009'));
  const cost=hold(paid.s,0,'MHA-2-001');
  const guest=pull(paid.s,0,'RAID-DEKU');
  paid.s.players[0].outside.push(guest);
@@ -531,7 +532,7 @@ test('MHA-2-012 and 018 pay the printed hand or AP cost before the same Deku ent
  let ap=open(2012,[guest]);
  ap.s=reachMainAp(ap.pack,ap.s,0,2);
  fuel(ap.s,0,['MHA-2-014','MHA-2-015','MHA-2-006','MHA-2-010']);
- const striker=hold(ap.s,0,'MHA-2-012');
+ const striker=withRaidBase(ap.s,0,hold(ap.s,0,'MHA-2-012'));
  ap.s.players[0].outside.push(pull(ap.s,0,'REST-DEKU'));
  ap.s=act(ap.pack,ap.s,action=>action.type==='play'&&action.uid===striker.uid&&action.line==='front');
  assert.equal(legalUniversalActions(ap.pack,ap.s).some(action=>action.mode==='ap'),true);

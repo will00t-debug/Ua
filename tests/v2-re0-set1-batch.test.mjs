@@ -3899,8 +3899,8 @@ test('Subaru raids onto Subaru, draws, then may REST the raid base after retirem
  assert.ok(play);
  const deck=plain.players[0].deck.length;
  plain=dispatchUniversalAction(packs,plain,play);
- // 2026-11-11 card image: 【登場時】 sits on the white field under the raid bar.
- assert.equal(plain.players[0].deck.length,deck-1);
+ // The thin border encloses the draw as well as the retirement effect.
+ assert.equal(plain.players[0].deck.length,deck);
  assert.equal(at(plain,0,played.uid).ready,false);
  assert.equal(at(plain,0,played.uid).stack.length,0);
  at(plain,0,played.uid).ready=true;

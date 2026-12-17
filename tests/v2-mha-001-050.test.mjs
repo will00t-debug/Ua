@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {MHA_CATALOG} from '../dist/mha/catalog.mjs';
@@ -1147,21 +1148,21 @@ test('009 removes a battle loser on its turn, grants impact after payment, and d
 test('010 raids Shigaraki, removes one front of BP 2000 or less, and Q426 skips retirement',()=>{
  assert.equal(pack.cards['MHA-1-010'].raidName,'死柄木 弔');
  let energy=open(pack,10001);
- const back=put(energy,0,'MHA-1-010','energy',0,true);
+ const back=withRaidBase(energy,0,put(energy,0,'MHA-1-010','energy',0,true));
  put(energy,1,'MHA-1-015','front',0,true);
  energy=toPhase(energy,'main');
  assert.equal(acts(energy).some(a=>a.type==='activate'&&a.uid===back.uid),false);
  assert.throws(()=>use(energy,{type:'activate',uid:back.uid,mode:'frontOnce'}),/Action not currently legal/);
 
  let none=open(pack,10002);
- const waiting=put(none,0,'MHA-1-010','front',0,true);
+ const waiting=withRaidBase(none,0,put(none,0,'MHA-1-010','front',0,true));
  put(none,1,'MHA-1-016','front',0,true);
  none=toPhase(none,'main');
  assert.equal(acts(none).some(a=>a.type==='activate'&&a.uid===waiting.uid),false);
  assert.equal(none.mainAbilityUsedUids.includes(waiting.uid),false);
 
  let s=open(pack,10003);
- const actor=put(s,0,'MHA-1-010','front',0,true);
+ const actor=withRaidBase(s,0,put(s,0,'MHA-1-010','front',0,true));
  const low=put(s,1,'MHA-1-018','front',0,true);
  const high=put(s,1,'MHA-1-016','front',1,true);
  const rear=put(s,1,'MHA-1-015','energy',0,true);
@@ -1181,7 +1182,7 @@ test('010 raids Shigaraki, removes one front of BP 2000 or less, and Q426 skips 
  assert.equal(assertUniversalMatch(packs,s),true);
 
  let battle=open(pack,10004);
- const winner=put(battle,0,'MHA-1-010','front',0,true);
+ const winner=withRaidBase(battle,0,put(battle,0,'MHA-1-010','front',0,true));
  const twice=put(battle,1,'MHA-1-015','front',0,true);
  const deck=battle.players[1].deck.length;
  battle=toPhase(battle,'attack');
@@ -1192,7 +1193,7 @@ test('010 raids Shigaraki, removes one front of BP 2000 or less, and Q426 skips 
  assert.equal(assertUniversalMatch(packs,battle),true);
 
  let other=open(probe,10006);
- const body=put(other,0,'MHA-1-010','front',0,true);
+ const body=withRaidBase(other,0,put(other,0,'MHA-1-010','front',0,true));
  const sniper=toHand(other,1,'PROBE-SNIPER');
  other=untilActive(other,1,'main');
  other=use(other,findAct(other,a=>a.type==='play'&&a.uid===sniper.uid&&a.line==='front','snipe'));
@@ -1356,7 +1357,7 @@ test('003 gains 1000 BP only while three own activate-main characters are on the
  const foe=put(s,1,'MHA-1-018','front',0,true);
  s=toPhase(s,'main');
  assert.equal(universalBp(pack,s,live(s,0,afo.uid)),3000);
- put(s,0,'MHA-1-010','energy',1,true);
+ withRaidBase(s,0,put(s,0,'MHA-1-010','energy',1,true));
  assert.equal(universalBp(pack,s,live(s,0,afo.uid)),4000);
  assert.equal(universalBp(pack,s,live(s,1,foe.uid)),2000);
  assert.equal(assertUniversalMatch(packs,s),true);
@@ -1513,7 +1514,7 @@ test('026 raids Overhaul, mills up to three, and recovers Eri or another Shie Ha
  assert.equal(taken.pending,null);
 
  let impact=open(pack,2603);
- const winner=put(impact,0,'MHA-1-026','front',0,true);
+ const winner=withRaidBase(impact,0,put(impact,0,'MHA-1-026','front',0,true));
  put(impact,1,'MHA-1-015','front',0,true);
  const life=impact.players[1].life.length;
  impact=toPhase(impact,'attack');

@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCsmV2Pack} from '../dist/universal-v2/csm-pack.mjs';
@@ -147,7 +148,7 @@ function galleryText(model){
 
 test('CSM-1-061 raid box is attack win and leave replacement; ordinary entry does not draw on a battle win',()=>{
  assert.deepEqual(raidBoxListed('CSM-1-061','attackWin')&&raidBoxListed('CSM-1-061','leaveReplace'),true);
- assert.equal(raidBoxListed('CSM-1-061','onPlay'),false);
+ assert.equal(raidBoxListed('CSM-1-061','onPlay'),true);
  let s=open(6101,['CSM-1-061','CSM-1-057','CSM-1-060','CSM-1-062']);
  redFuel(s);
  const power=toHand(s,0,'CSM-1-061');
@@ -203,7 +204,7 @@ test('CSM-1-061 face-up raid draws one after winning a character battle and spen
  assertUniversalMatch(packs,once);
 });
 
-test('CSM-1-061 on-play Denji gate writes BP and must-block without a raid',()=>{
+test('CSM-1-061 on-play Denji gate writes BP and must-block in Raid state',()=>{
  let plain=open(6104,['CSM-1-061','CSM-1-060']);
  redFuel(plain,0,['CSM-1-060','CSM-1-060','CSM-1-060']);
  const alone=toHand(plain,0,'CSM-1-061');
@@ -215,7 +216,7 @@ test('CSM-1-061 on-play Denji gate writes BP and must-block without a raid',()=>
  let s=open(6105,['CSM-1-061','CSM-1-049','CSM-1-060']);
  redFuel(s,0,['CSM-1-060','CSM-1-060','CSM-1-060']);
  const denji=put(s,0,'CSM-1-049','front',1);
- const power=toHand(s,0,'CSM-1-061');
+ const power=withRaidBase(s,0,toHand(s,0,'CSM-1-061'));
  s=play(s,power.uid);
  const entered=live(s,0,power.uid);
  assert.equal(universalBp(pack,s,entered),5000);
@@ -286,7 +287,7 @@ test('CSM-1-061 keeps this-turn must-block after the printed Denji leaves',()=>{
  let s=open(6110,['CSM-1-061','CSM-1-049','CSM-1-060','CSM-1-062']);
  redFuel(s,0,['CSM-1-060','CSM-1-060','CSM-1-060']);
  const denji=put(s,0,'CSM-1-049','front',1);
- const power=toHand(s,0,'CSM-1-061');
+ const power=withRaidBase(s,0,toHand(s,0,'CSM-1-061'));
  s=play(s,power.uid);
  const entered=live(s,0,power.uid);
  assert.equal(entered.mustBlockGranted?.witnessUid,denji.uid);
@@ -313,11 +314,11 @@ test('CSM-1-061 keeps this-turn must-block after the printed Denji leaves',()=>{
  assertUniversalMatch(packs,s);
 });
 
-test('CSM-1-061 ordinary play accepts an alias Denji and still rejects a forged grant',()=>{
+test('CSM-1-061 Raid accepts an alias Denji and still rejects a forged grant',()=>{
  let s=open(6111,['CSM-1-061','CSM-1-048','CSM-1-060']);
  redFuel(s,0,['CSM-1-060','CSM-1-060','CSM-1-060']);
  const alias=put(s,0,'CSM-1-048','front',1);
- const power=toHand(s,0,'CSM-1-061');
+ const power=withRaidBase(s,0,toHand(s,0,'CSM-1-061'));
  s=play(s,power.uid);
  const entered=live(s,0,power.uid);
  assert.equal(universalBp(pack,s,entered),5000);
@@ -341,7 +342,7 @@ test('CSM-1-061 must-block expires next turn and a new entry does not keep the o
  redFuel(s,0,['CSM-1-001','CSM-1-060','CSM-1-060','CSM-1-060']);
  const denji=put(s,0,'CSM-1-049','front',1);
  put(s,0,'CSM-1-030','front',2);
- const power=toHand(s,0,'CSM-1-061');
+ const power=withRaidBase(s,0,toHand(s,0,'CSM-1-061'));
  s=play(s,power.uid);
  const entered=live(s,0,power.uid);
  assert.equal(entered.mustBlockGranted?.stamp,entered.fieldEntryStamp);
@@ -359,7 +360,7 @@ test('CSM-1-061 must-block expires next turn and a new entry does not keep the o
  redFuel(again,0,['CSM-1-001','CSM-1-060','CSM-1-060','CSM-1-060']);
  const witness=put(again,0,'CSM-1-049','front',1);
  put(again,0,'CSM-1-030','front',2);
- const first=toHand(again,0,'CSM-1-061');
+ const first=withRaidBase(again,0,toHand(again,0,'CSM-1-061'));
  again=play(again,first.uid);
  const grantedBody=live(again,0,first.uid);
  const grantedStamp=grantedBody.fieldEntryStamp;
@@ -376,11 +377,9 @@ test('CSM-1-061 must-block expires next turn and a new entry does not keep the o
  again=play(again,first.uid);
  const returned=live(again,0,first.uid);
  assert.notEqual(returned.fieldEntryStamp,grantedStamp);
- assert.equal(returned.mustBlockGranted?.stamp,returned.fieldEntryStamp);
- assert.equal(returned.mustBlockGranted?.witnessUid,witness.uid);
- assert.equal(returned.mustBlockGranted?.turn,again.turn);
+ assert.equal(returned.mustBlockGranted,undefined);
  assertUniversalMatch(packs,again);
- returned.mustBlockGranted={...returned.mustBlockGranted,stamp:grantedStamp};
+ returned.mustBlockGranted={...grantedBody.mustBlockGranted,stamp:grantedStamp};
  throwsForged(again,'Forged temporary physical battle grant');
 });
 
@@ -608,7 +607,7 @@ test('CSM-1-061 must-block remains after the beneficiary loses original effects'
   let s=open(seed,['CSM-1-061',id,'CSM-1-060','CSM-1-062']);
   redFuel(s,0,['CSM-1-060','CSM-1-060','CSM-1-060']);
   put(s,0,id,'front',1);
-  const power=toHand(s,0,'CSM-1-061');
+  const power=withRaidBase(s,0,toHand(s,0,'CSM-1-061'));
   s=play(s,power.uid);
   const entered=live(s,0,power.uid);
   assert.equal(universalBp(pack,s,entered),5000);
@@ -739,10 +738,10 @@ test('CSM-1-065 rests and activates one rested energy card once per turn',()=>{
  assertUniversalMatch(packs,s);
 });
 
-test('CSM-1-066 raid attack-end and end-phase swap stay in the box; entry draw and retirement do not',()=>{
+test('CSM-1-066 raid attack-end and end-phase swap stay in the box; entry draw and retirement also require a Raid',()=>{
  assert.equal(raidBoxListed('CSM-1-066','attackEnd'),true);
  assert.equal(raidBoxListed('CSM-1-066','phase'),true);
- assert.equal(raidBoxListed('CSM-1-066','onPlay'),false);
+ assert.equal(raidBoxListed('CSM-1-066','onPlay'),true);
  let raid=open(6601,['CSM-1-066','CSM-1-063','CSM-1-057','CSM-1-062','CSM-1-060']);
  redFuel(raid,0,['CSM-1-060','CSM-1-060']);
  const base=put(raid,0,'CSM-1-063','front',0);
@@ -776,7 +775,7 @@ test('CSM-1-066 raid attack-end and end-phase swap stay in the box; entry draw a
  const played=toHand(plain,0,'CSM-1-066');
  const before=plain.players[0].hand.length;
  plain=play(plain,played.uid);
- assert.equal(plain.players[0].hand.length,before);
+ assert.equal(plain.players[0].hand.length,before-1);
  plain=passToOwnAttack(plain);
  plain=use(plain,{type:'attack',uid:played.uid});
  plain=use(plain,{type:'chooseBlock',uid:null});
@@ -787,7 +786,7 @@ test('CSM-1-066 raid attack-end and end-phase swap stay in the box; entry draw a
 test('CSM-1-066 retirement ignores printed BP 4500 and can move the chosen energy character',()=>{
  let blocked=open(6603,['CSM-1-066','CSM-1-048','CSM-1-060','CSM-1-049','CSM-1-080','CSM-1-062']);
  redFuel(blocked,0,['CSM-1-060','CSM-1-060','CSM-1-060','CSM-1-060']);
- const himeno=put(blocked,1,'CSM-1-066','front',0);
+ const himeno=withRaidBase(blocked,1,put(blocked,1,'CSM-1-066','front',0));
  toOutside(blocked,1,'CSM-1-048');
  put(blocked,0,'CSM-1-049','front',0);
  put(blocked,1,'CSM-1-062','energy',0);
@@ -803,6 +802,15 @@ test('CSM-1-066 retirement ignores printed BP 4500 and can move the chosen energ
  const body=put(openRetire,1,'CSM-1-066','front',0);
  put(openRetire,0,'CSM-1-049','front',0);
  const mover=put(openRetire,1,'CSM-1-062','energy',0);
+ let plain=structuredClone(openRetire);
+ plain=play(plain,toHand(plain,0,'CSM-1-080').uid,'event');
+ plain=choose(plain,a=>a.uid===body.uid);
+ assert.ok(plain.players[1].outside.some(c=>c.uid===body.uid));
+ assert.notEqual(plain.pending?.step,'buffMoveFront');
+ assert.equal(plain.players[1].energy[0]?.uid,mover.uid);
+ assertUniversalMatch(packs,plain);
+
+ withRaidBase(openRetire,1,body);
  openRetire=play(openRetire,toHand(openRetire,0,'CSM-1-080').uid,'event');
  openRetire=choose(openRetire,a=>a.uid===body.uid);
  assert.equal(openRetire.pending?.step,'buffMoveFront');
@@ -1060,7 +1068,7 @@ test('CSM-1-075 buffs first, peels the chosen facedown, then readies one AP and 
  let s=open(7501,['CSM-1-075','CSM-1-056','CSM-1-060','CSM-1-062','CSM-1-067','CSM-1-057']);
  redFuel(s,0,['CSM-1-060','CSM-1-060']);
  const [bottom,mid,topCard]=top(s,0,['CSM-1-062','CSM-1-067','CSM-1-057']);
- const aki=toHand(s,0,'CSM-1-056');
+ const aki=withRaidBase(s,0,toHand(s,0,'CSM-1-056'));
  s=play(s,aki.uid);
  assert.equal(csmFacedowns(live(s,0,aki.uid)).map(c=>c.uid).join(','),
   [bottom.uid,mid.uid,topCard.uid].join(','));
@@ -1088,7 +1096,7 @@ test('CSM-1-075 buffs first, peels the chosen facedown, then readies one AP and 
  let skipped=open(7502,['CSM-1-075','CSM-1-056','CSM-1-060','CSM-1-062']);
  redFuel(skipped,0,['CSM-1-060','CSM-1-060']);
  top(skipped,0,['CSM-1-062']);
- const host=toHand(skipped,0,'CSM-1-056');
+ const host=withRaidBase(skipped,0,toHand(skipped,0,'CSM-1-056'));
  skipped=play(skipped,host.uid);
  skipped.players[0].apCards[0].ready=false;
  skipped.players[0].apCards[1].ready=false;
@@ -1232,7 +1240,7 @@ test('controller sees Chainsaw Man facedown cards and the opponent receives neit
  let s=open(7099,['CSM-1-056','CSM-1-060','CSM-1-062','CSM-1-067','CSM-1-057']);
  redFuel(s,0,['CSM-1-060','CSM-1-060']);
  const [bottom,mid,topCard]=top(s,0,['CSM-1-062','CSM-1-067','CSM-1-057']);
- const aki=toHand(s,0,'CSM-1-056');
+ const aki=withRaidBase(s,0,toHand(s,0,'CSM-1-056'));
  s=play(s,aki.uid);
  const host=live(s,0,aki.uid);
  const own=universalPublicView(pack,s,0).players[0].front.find(c=>c.uid===host.uid);

@@ -183,11 +183,12 @@ function playHayakawa(pack,s,owner){
  put(s,owner,'CSM-1-060','energy',1,true);
  const tucked=['CSM-1-062','CSM-1-067','CSM-1-057'].map(id=>take(s,owner,id));
  s.players[owner].deck.unshift(...tucked);
+ const base=put(s,owner,'CSM-1-052','front',0,false);
  const aki=take(s,owner,'CSM-1-056');
  s.players[owner].hand.push(aki);
  const packs=[pack,pack];
- const play=legalUniversalActions(packs,s).find(action=>action.type==='play'&&
-  action.uid===aki.uid&&action.line==='front'&&action.slot===0);
+ const play=legalUniversalActions(packs,s).find(action=>action.type==='raid'&&
+  action.uid===aki.uid&&action.baseUid===base.uid);
  if(!play)throw Error('CSM-1-056 cannot be played from this audit position');
  const next=dispatchUniversalAction(packs,s,play,{actor:owner});
  if(next.pending)throw Error('CSM-1-056 on-play opened an unexpected choice');
@@ -198,7 +199,7 @@ function playHayakawa(pack,s,owner){
 function hayakawaFacedown(){
  const pack=createCsmV2Pack();
  const built=open(pack,56056,[
-  'CSM-1-056','CSM-1-060','CSM-1-062','CSM-1-067','CSM-1-057'
+  'CSM-1-056','CSM-1-052','CSM-1-060','CSM-1-062','CSM-1-067','CSM-1-057'
  ],{'CSM-1-056':2,'CSM-1-060':4});
  built.state=playHayakawa(pack,built.state,0);
  built.state=playHayakawa(pack,built.state,1);
@@ -206,7 +207,7 @@ function hayakawaFacedown(){
  built.state.phase='main';
  built.state.pending=null;
  return finish(pack,built,
-  '稽核鍊鋸人裡向卡：雙方都已用早川秋的登場時，從牌組頂蓋三張。控制者看得到卡名與卡圖，對手只看到卡背。');
+  '稽核鍊鋸人裡向卡：雙方都已用早川秋的突襲登場效果，從牌組頂蓋三張。控制者看得到卡名與卡圖，對手只看到卡背。');
 }
 function act(pack,built,action){
  built.state=dispatchUniversalAction([pack,pack],built.state,action);
