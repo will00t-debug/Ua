@@ -19461,7 +19461,6 @@ function resolveChoice(s,a,pack){
    holdCsmFollow(s,q.csmFollow,false);
   }else throw Error('Invalid raid leave choice');
   if(q.postImpact)queueImpactAfterRetirement(pack,s,q.player,q.postImpact);
-  if(q.postImpact)queueImpactAfterRetirement(pack,s,q.player);
   if(q.retirementAfter||q.retirementTail){
    const retired=a.mode==='decline'&&q.mode==='retire';
    s.effectQueue.push(...(retired?q.retirementAfter||[]:[]),...(q.retirementTail||[]));
