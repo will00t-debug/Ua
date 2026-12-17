@@ -353,6 +353,30 @@ test('CSM-1-047 sees facedown Pochita under its Raid base on battle retirement',
  assertUniversalMatch(packs,s);
 });
 
+for(const tucked of [false,true])test('CSM-1-047 ordinary entry has no retirement effect, tucked='+tucked,()=>{
+ let s=open(47070,['CSM-1-047','CSM-1-040','CSM-1-022','CSM-1-008','CSM-1-041','CSM-1-060','CSM-1-043']);
+ redFuel(s);
+ const top=toHand(s,0,'CSM-1-047');
+ s=play(s,top.uid);
+ const unit=live(s,0,top.uid);
+ assert.equal(unit.stack?.length||0,0);
+ if(tucked){
+  const under=take(s,0,'CSM-1-041');
+  under.faceDown=true;under.ready=false;under.fieldEntryStamp=null;
+  unit.under=[under];
+ }
+ s=toPhase(s,'attack');
+ s=toPhase(use(s,{type:'next'}),'attack');
+ const attacker=put(s,1,'CSM-1-047','front',0);
+ const hand=s.players[0].hand.length;
+ s=use(s,{type:'attack',uid:attacker.uid});
+ s=use(s,{type:'chooseBlock',uid:top.uid});
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].hand.length,hand);
+ assert.ok(s.players[0].outside.some(c=>c.uid===top.uid));
+ assertUniversalMatch(packs,s);
+});
+
 test('CSM-1-047 impact null is raid-only and the facedown gate replays this card',()=>{
  let s=open(1050,['CSM-1-047','CSM-1-050','CSM-1-040','CSM-1-022','CSM-1-008','CSM-1-041','CSM-1-060']);
  const plain=put(s,0,'CSM-1-047','front',0);
@@ -361,11 +385,12 @@ test('CSM-1-047 impact null is raid-only and the facedown gate replays this card
  base.faceDown=false;
  plain.stack=[base];
  assert.equal(universalImpactNull(pack,s,plain),true);
- assert.equal(raidBoxListed('CSM-1-047','onRetire'),false);
+ assert.equal(raidBoxListed('CSM-1-047','onRetire'),true);
 
  fuel(s);
  put(s,0,'CSM-1-022','front',1);
  const host=put(s,1,'CSM-1-047','front',0);
+ host.stack=[take(s,1,'CSM-1-050')];
  const under=take(s,1,'CSM-1-041');
  under.faceDown=true;under.ready=false;under.fieldEntryStamp=null;
  host.under=[under];
@@ -388,10 +413,11 @@ test('CSM-1-047 impact null is raid-only and the facedown gate replays this card
  assert.deepEqual(census(s),before);
  assertUniversalMatch(packs,s);
 
- let draw=open(1051,['CSM-1-047','CSM-1-040','CSM-1-022','CSM-1-008']);
+ let draw=open(1051,['CSM-1-047','CSM-1-050','CSM-1-040','CSM-1-022','CSM-1-008']);
  fuel(draw);
  put(draw,0,'CSM-1-022','front',0);
  const bare=put(draw,1,'CSM-1-047','front',0);
+ bare.stack=[take(draw,1,'CSM-1-050')];
  const hand=draw.players[1].hand.length;
  draw=play(draw,toHand(draw,0,'CSM-1-040').uid,'event');
  draw=choose(draw,a=>a.mode==='pick'&&a.uid===bare.uid);
