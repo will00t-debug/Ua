@@ -1760,6 +1760,9 @@ function render(){
  const phasesEl=el('div',{class:'phaseBar','aria-label':'回合階段'});
  for(const [n,name] of [['start','開始'],['move','移動'],['main','主要'],['attack','攻擊']])
   phasesEl.append(el('span',{class:s.phase===n?'current':'',text:name}));
+ const turnLabel=el('strong',{class:'flow-turn',text:'第 '+s.turn+' 回合 · '+(s.active===0?'你的回合':'電腦回合')});
+ turnLabel.dataset.side=s.active===0?'self':'opponent';
+ phasesEl.prepend(turnLabel);
  middle.append(phasesEl);
  if(block){
   arena.classList.add('v2-blocking');
@@ -2662,8 +2665,8 @@ function syncMatchLobby(){
   const note=$(target);
   if(!note)continue;
   const count=deck?Object.values(deck.counts||{}).reduce((n,v)=>n+v,0):0;
-  const name=selector.selectedOptions?.[0]?.textContent||selector.value;
-  note.textContent=deck?'✓ '+name+' · '+count+' 張 · V2 可用':'此牌組尚未支援 V2，請改選其他牌組。';
+  note.classList.toggle("flow-valid",!!deck);
+  note.textContent=deck?'✓ '+count+' 張 · 可對戰':'此牌組尚未支援 V2，請改選其他牌組。';
  }
 }
 function markLobbyChanged(){
