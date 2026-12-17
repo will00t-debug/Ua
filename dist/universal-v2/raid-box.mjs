@@ -96,6 +96,7 @@ const RAID_BOX_FEATURES=Object.freeze({
  // 登場時／退場時在框外的維持一般登場也會發動；框內啟動／攻擊結束等只在正面向上突襲狀態。
  'CSM-1-017':["main"],
  'CSM-1-023':["main"],
+ 'CSM-1-047':["onRetire"],
  'CSM-1-048':["attackEnd"],
  'CSM-1-056':["phase","onAttack"],
  'CSM-1-061':["attackWin","leaveReplace"],
