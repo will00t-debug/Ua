@@ -1,0 +1,24 @@
+/* Only the opt-in sheet on the battle review route. */
+body.v2-battle-page #match-view dialog.ws-stats{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(450px,94vw);height:fit-content;
+ max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;white-space:normal;
+ padding:20px;border:1px solid #4d7eab;border-radius:16px;background:#101f34;color:#e7f3ff;
+ box-shadow:0 16px 54px #0009;text-align:left;line-height:1.55;font-size:15px
+}
+dialog.ws-stats::backdrop{background:#030a17c7}
+body.v2-battle-page #match-view dialog.ws-stats :is(p,ul,li,label,h2){
+ color:#e7f3ff;font:inherit;white-space:normal;max-height:none;overflow:visible;text-align:left
+}
+body.v2-battle-page #match-view dialog.ws-stats h2{font-size:19px;font-weight:750;margin:0}
+body.v2-battle-page #match-view dialog.ws-stats p{margin:10px 0;font-size:14px}
+body.v2-battle-page #match-view dialog.ws-stats ul{border-radius:10px;background:#17304c;padding:10px 14px;list-style:none;margin:10px 0}
+body.v2-battle-page #match-view dialog.ws-stats li{color:#bce5ff}
+body.v2-battle-page #match-view dialog.ws-stats label{display:flex;align-items:center;gap:8px;padding:8px 0;font-weight:700}
+body.v2-battle-page #match-view dialog.ws-stats [hidden]{display:none}
+body.v2-battle-page #match-view dialog.ws-stats [role=status]{color:#ffdb9c}
+body.v2-battle-page #match-view dialog.ws-stats input{width:20px;height:20px;min-height:0;margin:0;accent-color:#73d2ff}
+body.v2-battle-page #match-view dialog.ws-stats .ws-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:flex-end}
+body.v2-battle-page #match-view dialog.ws-stats :is(button,a){font-size:14px;min-height:42px}
+body.v2-battle-page #match-view dialog.ws-stats .ws-submit{background:#73d2ff;border-color:#73d2ff;color:#0b1e34;font-weight:700}
+body.v2-battle-page #match-view dialog.ws-stats button:disabled{opacity:.48;cursor:default}
+body.v2-battle-page #match-view dialog.ws-stats :focus-visible{outline:3px solid #ffdc82;outline-offset:3px}

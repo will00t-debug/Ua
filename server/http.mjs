@@ -3,6 +3,7 @@ import {stat} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {ApiError,createService} from './domain.mjs';
 import {coachHttp} from './coach.mjs';
+import {readWhiteSwordStats,WHITE_SWORD_STATS_PATH} from './white-sword-stats.mjs';
 import {openDatabase} from './sqlite.mjs';
 import {SOURCE_ONLINE_RELEASE,legacyClientRedirect} from '../worker/static-pages.mjs';
 
@@ -164,6 +165,12 @@ export async function createHandler({dataFile,staticRoot=null,uiRelease=SOURCE_O
      if(action==='rematch'&&method==='POST')return send(res,200,await service.rematch(token,code,await readBody(req)));
      if(action==='resign'&&method==='POST')return send(res,200,await service.resign(token,code,await readBody(req)));
      if(action==='cancel'&&method==='POST')return send(res,200,await service.cancel(token,code));
+    }
+    if(method==='POST'&&path===WHITE_SWORD_STATS_PATH){
+     const https=req.socket.encrypted||(process.env.UA_TRUST_PROXY==='1'&&secure);
+     const origin=req.headers.host&&(https?'https://':'http://')+req.headers.host;
+     const body=await readWhiteSwordStats(req.iterator({destroyOnReturn:false}),new Headers(req.headers),origin,url.search);
+     return send(res,200,await service.coach(token,{op:'whiteSwordStats',body}));
     }
     const coach=coachHttp(method,path);
     if(coach){
