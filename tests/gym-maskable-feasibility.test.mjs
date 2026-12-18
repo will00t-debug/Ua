@@ -396,3 +396,21 @@ test('the other seat keeps its own hand and misses the learner hidden hand',()=>
  for(let i=0;i<before.length;i++)if(before[i]!==changed[i])differs=true;
  assert.equal(differs,true);
 });
+
+test('coverage names printed cards and keeps private ids out',()=>{
+ const session=new GymSession();
+ session.reset({seed:194132,first:0,seat:0,policySeed:5,maxSteps:40,coverage:true});
+ assert.equal(session.actor(),0);
+ const mapped=session.mapLegal();
+ const note=session.noteCoverage(mapped);
+ assert.equal(typeof note.window,'boolean');
+ assert.equal(note.phase.length>0,true);
+ assert.equal(typeof note.raid.seen,'number');
+ assert.equal(typeof note.event.seen,'number');
+ const text=JSON.stringify(note);
+ assert.equal(text.includes('uid'),false);
+ assert.equal(/"(?:0|1)-\d+"/.test(text),false);
+ const index=ruleIndex(mapped);
+ session.learner(index);
+ assert.equal(session.learnerCoverage.phase,note.phase);
+});
