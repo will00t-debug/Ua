@@ -71,6 +71,7 @@ import {publicPreviewActionLabel,makeUniversalPreviewReplay,appendUniversalRepla
  collectPublicCardResults,publicPreviewTranscript} from './universal-v2/preview-replay.mjs';
 import {coachHeader,newCoachMatchId} from './universal-v2/coach-record.mjs';
 import {createCoachBattle} from './universal-v2/coach-battle.mjs?v=20261205undo1';
+import {newSwordShare,snapshotSwordShare,mountSwordShare} from './universal-v2/white-sword-stats.mjs?v=1';
 import {coachLiveNote,mountCoachReview} from './universal-v2/coach-review.mjs?v=20261104facedown1';
 import {DESKTOP_BATTLE_QUERY,isDesktopBattlefield,mountDesktopBattlefield}
  from './universal-v2/desktop-battle-ui.mjs?v=20261105ref1';
@@ -1278,7 +1279,8 @@ function saveBattleProgress(){
  if(!IS_BATTLE_PAGE||!app.launch||!app.state||!app.replay)return;
  try{
   const data={version:1,launchId:app.launch.config.id,state:app.state,replay:app.replay,
-   ...(whiteSwordV16On()?{v16History:app.v16History,swordMemory:app.swordMemory,aiFallbacks:app.aiFallbacks}:{}),
+   ...(whiteSwordV16On()?{v16History:app.v16History,swordMemory:app.swordMemory,aiFallbacks:app.aiFallbacks,
+    swordShare:snapshotSwordShare(app.swordShare)}:{}),
    history:app.history.slice(0,2500),recordNoted:app.recordNoted,
    aiCompletedSteps:app.aiCompletedSteps,lastAiProgress:app.lastAiProgress,
    coach:app.coachBattle?.snapshot?.()||null};
@@ -1306,6 +1308,7 @@ function restoreBattleProgress(){
   assertUniversalMatch(app.packs,data.state);
   app.state=data.state;app.replay=data.replay;
   if(cfg.whiteSwordV16){
+   app.swordShare=snapshotSwordShare(data.swordShare);
    app.swordMemory=guardMemory(data.swordMemory,data.state.turn);
    app.v16History=Array.isArray(data.v16History)?data.v16History.slice(-8):[];
    app.aiFallbacks=Number.isSafeInteger(data.aiFallbacks)?data.aiFallbacks:0;
@@ -1657,6 +1660,9 @@ function renderCoachReview(target){
    btn('重開對局',()=>startGame(),'btn small'),
    el('a',{href:'/coach.html',class:'btn small',text:'紀錄',title:'查看、匯出或刪除紀錄'})));
  if(outcome)header.append(el('p',{class:'note',text:outcome}));
+ if(IS_BATTLE_PAGE&&app.swordShare&&whiteSwordV16On()){
+  mountSwordShare(header.querySelector('.coach-review-actions'),{app,session,el,save:saveBattleProgress});
+ }
  target.replaceChildren(header);
  mountCoachReview(target,{
   packs:app.packs,replay:app.replay,
@@ -1965,7 +1971,9 @@ function applyAction(a){
   saveBattleProgress();
   app.selectedUid=null;app.raidBaseUid=null;app.entryMode=null;app.targetChoices=null;app.inspectionPaused=false;app.error='';app.allActions=false;
   app.lifeRaidKey=null;app.lifeRaidActivated=false;app.lifeRaidBoard=false;
-  maybeFinishCoach();render();driveAi();
+  maybeFinishCoach();
+  if(app.swordShare&&app.state.status==='finished')saveBattleProgress();
+  render();driveAi();
  }catch(e){
   const message=e?.message||String(e);
   console.error('V2 human action failure',a.type,openingStep,e);
@@ -1975,6 +1983,7 @@ function applyAction(a){
 function undoMove(){
  if(!app.undoStack.length||app.busy)return;
  const undo=app.undoStack.pop();
+ app.swordShare=null;
  resetAi();
  app.state=undo.state;app.history=undo.history;app.replay=undo.replay;
  app.v16History=undo.v16History;
@@ -2008,6 +2017,7 @@ function manualAiStep(){
   const previous=app.state;
   const replayIndex=app.replay.actions.length;
   app.state=dispatchUniversalAction(app.packs,app.state,move,{actor:1});
+  app.swordShare=null;
   assertUniversalMatch(app.packs,app.state);
   rememberAi(move,replayIndex);
   app.replay=appendUniversalReplay(app.replay,move,1);
@@ -2754,6 +2764,7 @@ async function startGame(){
  resetAi();
  app.v16History=[];
  app.swordMemory={};
+ app.swordShare=null;
  try{
   if(!IS_BATTLE_PAGE||!app.launch)throw Error('請先選擇牌組，再開始 V2 對戰。');
   const [mine,foe]=app.launch.decks;
@@ -2777,6 +2788,7 @@ async function startGame(){
    '｜起手牌調度階段'];
   app.replay=makeUniversalPreviewReplay(app.packs,{
    decks:[mine.counts,foe.counts],seed,first,openingMulligan:true,attackerChoosesLife:true});
+  if(whiteSwordV16On())app.swordShare=newSwordShare();
   void coachApi().begin(coachHeaderNow(newCoachMatchId()));
   saveBattleProgress();
   render();driveAi();

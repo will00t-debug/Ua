@@ -117,6 +117,22 @@ CREATE TABLE IF NOT EXISTS coach_policies (
   policy_json TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS white_sword_stats (
+  policy TEXT NOT NULL,
+  bucket TEXT NOT NULL,
+  ai_first INTEGER NOT NULL CHECK(ai_first IN (0,1)),
+  cover INTEGER NOT NULL CHECK(cover IN (0,1)),
+  wins INTEGER NOT NULL CHECK(wins>=0),
+  losses INTEGER NOT NULL CHECK(losses>=0),
+  PRIMARY KEY(policy,bucket,ai_first,cover)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS white_sword_receipts (
+  receipt_hash TEXT PRIMARY KEY,
+  quota_hash TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS white_sword_receipts_quota ON white_sword_receipts(quota_hash);
+CREATE INDEX IF NOT EXISTS white_sword_receipts_expiry ON white_sword_receipts(expires_at);
 `;
 
 // Existing account databases predate deck covers and the public-share flag.
@@ -253,6 +269,24 @@ export function createRepositories(sql){
    }else sql.run('UPDATE login_failures SET attempts=attempts+1 WHERE id=?',id);
   },
   clearFailure(id){sql.run('DELETE FROM login_failures WHERE id=?',id);},
+  expireWhiteSwordReceipts(now){
+   sql.run('DELETE FROM white_sword_receipts WHERE expires_at<=?',now);
+  },
+  hasWhiteSwordReceipt(key){
+   return !!sql.get('SELECT 1 FROM white_sword_receipts WHERE receipt_hash=?',key);
+  },
+  whiteSwordUsage(key){
+   return Number(sql.get('SELECT COUNT(*) AS n FROM white_sword_receipts WHERE quota_hash=?',key).n);
+  },
+  insertWhiteSwordReceipt(key,quota,expiry){
+   sql.run('INSERT INTO white_sword_receipts(receipt_hash,quota_hash,expires_at) VALUES(?,?,?)',key,quota,expiry);
+  },
+  addWhiteSwordResult(policy,bucket,first,cover,win){
+   sql.run(`INSERT INTO white_sword_stats(policy,bucket,ai_first,cover,wins,losses)
+    VALUES(?,?,?,?,?,?) ON CONFLICT(policy,bucket,ai_first,cover)
+    DO UPDATE SET wins=wins+excluded.wins,losses=losses+excluded.losses`,
+    policy,bucket,first,cover,win,1-win);
+  },
   pruneRooms(now){return pruneTable('rooms',now);},
   countOpenRooms(userId){return countOpen('rooms',userId);},
   listOpenRooms(userId){return listOpen('rooms',userId);},
