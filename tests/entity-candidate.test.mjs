@@ -11,7 +11,7 @@ import {
 } from '../training/gym-maskable/entity.mjs';
 import {SEARCH_INVENTORY} from '../training/gym-maskable/search-inventory.mjs';
 import {buildFixtures} from '../training/gym-maskable/hand-swap-fixture.mjs';
-import {GymSession} from '../training/gym-maskable/session.mjs';
+import {GymSession, blockChoice, blockFacts} from '../training/gym-maskable/session.mjs';
 
 const DECK=getDeck('white-sword');
 const RULES=matchRules('official');
@@ -232,6 +232,23 @@ test('a hand permutation keeps semantic actions and drops the hand index',()=>{
  assert.ok(built.swap.groups.length>=2);
  assert.equal(built.mulligan.cardless,true);
  assert.notEqual(built.mulligan.keep,built.mulligan.redraw);
+});
+
+test('a block window separates a legal blocker from a pass',()=>{
+ const facts=blockFacts([
+  {type:'chooseBlock',uid:null},
+  {type:'chooseBlock',uid:'1-2'},
+  {type:'next'}
+ ]);
+ assert.equal(facts.legalBlockers,1);
+ assert.equal(facts.legalPasses,1);
+ assert.equal(facts.opportunity,true);
+ assert.equal(blockChoice({type:'chooseBlock',uid:null}),'pass');
+ assert.equal(blockChoice({type:'chooseBlock',uid:'1-2'}),'assign');
+ assert.equal(blockChoice({type:'next'}),'');
+ const passOnly=blockFacts([{type:'chooseBlock',uid:null}]);
+ assert.equal(passOnly.opportunity,false);
+ assert.equal(passOnly.legalPasses,1);
 });
 
 test('lookahead stays unwired',()=>{

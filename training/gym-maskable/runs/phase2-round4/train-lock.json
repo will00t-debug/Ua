@@ -1,0 +1,75 @@
+{
+  "accepted": true,
+  "steps": 32768,
+  "hyper": {
+    "learning_rate": 0.0001,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "n_epochs": 4,
+    "ent_coef": 0.01,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "target_kl": 0.02,
+    "n_envs": 4,
+    "n_steps": 128,
+    "batch_size": 128
+  },
+  "projected_line_s": 1701.0,
+  "projected_six_s": 10206.0,
+  "line_wall_cap_s": 3156.8,
+  "rss_cap_mb": 8192,
+  "feasible_s": 14400,
+  "ppo_seeds": {
+    "1": 194491,
+    "2": 194492,
+    "3": 194493
+  },
+  "match_bases": {
+    "B-line-1": [
+      590000,
+      598000,
+      606000,
+      614000
+    ],
+    "B-line-2": [
+      622000,
+      630000,
+      638000,
+      646000
+    ],
+    "B-line-3": [
+      654000,
+      662000,
+      670000,
+      678000
+    ],
+    "C-line-1": [
+      686000,
+      694000,
+      702000,
+      710000
+    ],
+    "C-line-2": [
+      718000,
+      726000,
+      734000,
+      742000
+    ],
+    "C-line-3": [
+      750000,
+      758000,
+      766000,
+      774000
+    ]
+  },
+  "opponent": "official-v2",
+  "reward": "learner-seat normal terminal +1/-1; step_cap and repeated_position bootstrap; faults abort",
+  "comparison": [
+    0,
+    32768
+  ],
+  "stop": "Stop at 32768. A wall cap or a fault leaves the line short. Do not add steps and do not use an intermediate snapshot as the endpoint.",
+  "probe_weights": "deleted",
+  "mixed_projection": false
+}

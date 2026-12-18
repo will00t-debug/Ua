@@ -1,0 +1,34 @@
+{
+  "round": "phase2-ppo",
+  "excluded_match_seeds": [
+    [
+      590000,
+      781999
+    ],
+    [
+      582000,
+      589999
+    ]
+  ],
+  "probe_seeds": [
+    579800,
+    579801,
+    579802,
+    579803
+  ],
+  "seeds": [
+    580000,
+    580015
+  ],
+  "ppo_algo_seeds": [
+    194491,
+    194492,
+    194493
+  ],
+  "probe_algo_seed": 194499,
+  "official_eval_seeds": [
+    580000,
+    580015
+  ],
+  "note": "Official eval is the closed pair 580000-580015. Probe seeds are points. Training matches use the excluded range."
+}
