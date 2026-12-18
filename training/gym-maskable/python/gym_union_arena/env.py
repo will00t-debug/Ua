@@ -78,6 +78,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         coverage=False,
         trace=False,
         learner_policy=None,
+        representation="flat",
     ):
         if opponent_model is not None and not isinstance(opponent, str):
             raise ValueError("a frozen model replaces a named opponent")
@@ -103,6 +104,9 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.trace = bool(trace)
         if learner_policy is not None and learner_policy not in NAMED:
             raise ValueError("unknown learner policy")
+        if representation not in ("flat", "entity"):
+            raise ValueError("representation must be flat or entity")
+        self.representation = representation
         self.learner_policy = learner_policy
         self.seed_base = None if seed_base is None else int(seed_base)
         self._episode = 0
@@ -127,9 +131,11 @@ class UnionArenaSingleDeckEnv(gym.Env):
         if not spec.get("ok"):
             raise RuntimeError(spec.get("error") or "spec failed")
         self.families = list(spec.get("families") or [])
+        self.schema = dict(spec.get("entity") or {})
         self.action_space = spaces.Discrete(int(spec["actionDim"]))
+        obs_dim = int(self.schema["obsDim"] if self.representation == "entity" else spec["obsDim"])
         self.observation_space = spaces.Box(
-            low=-np.inf, high=np.inf, shape=(int(spec["obsDim"]),), dtype=np.float32
+            low=-np.inf, high=np.inf, shape=(obs_dim,), dtype=np.float32
         )
         self._mask = np.zeros(self.action_space.n, dtype=bool)
 
@@ -329,6 +335,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "policySeed": policy_seed, "maxSteps": self.max_steps, "debug": self.debug,
             "coverage": self.coverage, "trace": self.trace,
             "advance": named, "policy": self.opponent if named else "rule",
+            "entity": self.representation == "entity",
         })
         view = self._require_clean(view)
         if not named:
@@ -432,6 +439,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "phase": view.get("phase") or "",
             "pending_kind": view.get("pendingKind") or "",
             "engine_ms": self.last_engine_ms,
+            "entity_ms": view.get("entityMs"),
             "wire_bytes": self.last_bytes,
         }
         if self.debug and view.get("digest"):

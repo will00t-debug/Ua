@@ -20,6 +20,7 @@ import {
  ACTION_DIM,ACTION_FAMILIES,ContractError,HISTORY_CAP,OBS_DIM,assertObservationMatches,
  canonicalAction,encodeObservation,legalActionMap,observationLayout,publicShape
 } from './encode.mjs';
+import {encodePosition,schema as entitySchema} from './entity.mjs';
 
 const DECK=getDeck('white-sword');
 const PACK=DECK.pack;
@@ -96,8 +97,9 @@ export class GymSession{
   this.learnerTrace=null;
   this.earlyTurns=[];
   this.earlyByActor=[[],[]];
+  this.entityMode=false;
  }
- reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false,coverage=false,trace=false}={}){
+ reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false,coverage=false,trace=false,entity=false}={}){
   if(!Number.isInteger(seed))throw new ContractError('bad-seed');
   if(first!==0&&first!==1)throw new ContractError('bad-first');
   if(seat!==0&&seat!==1)throw new ContractError('bad-seat');
@@ -129,6 +131,7 @@ export class GymSession{
   this.learnerTrace=null;
   this.earlyTurns=[];
   this.earlyByActor=[[],[]];
+  this.entityMode=entity===true;
   this.state=newComparedMatch([PACK,PACK],[COUNTS,COUNTS],seed,first,RULES);
   noteProgress(this.loop,this.state);
   return this.view(0);
@@ -471,16 +474,22 @@ export class GymSession{
   const audience=ended?this.seat:(this.actor()??this.seat);
   let observation=null;
   let mapped=null;
+  let entityMs=0;
   if(!this.fault&&this.state){
    try{
-    observation=encodeObservation(PACK,this.state,audience,this.history,this.first);
     if(this.state.status==='playing'&&!ended&&this.actor()===audience)
      mapped=legalActionMap(PACK,this.state);
+    if(this.entityMode){
+     const startedEncode=performance.now();
+     observation=encodePosition(PACK,this.state,audience,this.history,this.first,mapped).observation;
+     entityMs=performance.now()-startedEncode;
+    }else observation=encodeObservation(PACK,this.state,audience,this.history,this.first);
    }catch(error){this.fail(error);}
   }
   const mask=Buffer.alloc(ACTION_DIM);
   if(mapped)for(const index of mapped.byIndex.keys())mask[index]=1;
-  const obs=observation||new Float32Array(OBS_DIM);
+  const width=this.entityMode?entitySchema().obsDim:OBS_DIM;
+  const obs=observation||new Float32Array(width);
   const body={
    ok:true,actor:this.state?.status==='playing'&&!this.endReason?this.actor():null,
    seat:this.seat,first:this.first,status:this.state?.status||'error',
@@ -496,7 +505,7 @@ export class GymSession{
    learnerDecision:this.learnerDecision||'',
    ...(this.coverage?{coverage:this.learnerCoverage}:{}),
    ...(this.trace?{trace:this.learnerTrace}:{}),
-   actionDim:ACTION_DIM,obsDim:OBS_DIM,
+   actionDim:ACTION_DIM,obsDim:width,entityMs,
    obs:Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).toString('base64'),
    mask:mask.toString('base64'),
    decision:this.decisionKind||this.state?.pending?.kind||this.state?.phase||'',
@@ -657,7 +666,9 @@ function handle(session,request){
  if(cmd==='ping')return {ok:true,pong:true,actionDim:ACTION_DIM,obsDim:OBS_DIM,engineMs:0};
  if(cmd==='spec')return {
   ok:true,actionDim:ACTION_DIM,obsDim:OBS_DIM,
-  families:ACTION_FAMILIES,pendingNote:'fixed catalogs',engineMs:0
+  families:ACTION_FAMILIES,pendingNote:'fixed catalogs',
+  entity:{...entitySchema(),flatObsDim:OBS_DIM||null},
+  engineMs:0
  };
  if(cmd==='reset'){
   session.reset(request);
