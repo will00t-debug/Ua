@@ -1,0 +1,138 @@
+"""Bridge tests. Seeds start at 194120, outside the earlier research blocks."""
+
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+os.chdir(ROOT)
+
+from gym_union_arena import UnionArenaSingleDeckEnv
+
+
+def _legal(env):
+    mask = env.action_masks()
+    picks = np.flatnonzero(mask)
+    assert picks.size >= 1
+    return int(picks[0])
+
+
+def test_reset_matches_width_and_mask():
+    env = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, debug=True)
+    obs, info = env.reset(seed=194120, options={"first": 0, "match_seed": 194120, "policy_seed": 7})
+    assert obs.shape == env.observation_space.shape
+    assert obs.dtype == np.float32
+    assert np.isfinite(obs).all()
+    mask = env.action_masks()
+    assert mask.shape == (env.action_space.n,)
+    assert mask.dtype == bool
+    assert int(mask.sum()) == info["legal_count"]
+    assert info["seat"] == 0
+    assert info["first"] == 0
+    assert info["fault"] is False
+    assert "digest" in info
+    env.close()
+
+
+def test_same_seed_replays_and_seats_differ():
+    left = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, debug=True)
+    right = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, debug=True)
+    options = {"first": 0, "match_seed": 194121, "policy_seed": 8}
+    obs_l, info_l = left.reset(seed=194121, options=options)
+    obs_r, info_r = right.reset(seed=194121, options=options)
+    assert info_l["digest"] == info_r["digest"]
+    assert np.array_equal(obs_l, obs_r)
+    action = _legal(left)
+    step_l = left.step(action)
+    step_r = right.step(action)
+    assert step_l[4]["digest"] == step_r[4]["digest"]
+    other = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, debug=True, seat=1)
+    _, info_o = other.reset(seed=194121, options={"first": 0, "match_seed": 194121, "policy_seed": 8, "seat": 1})
+    assert info_o["seat"] == 1
+    assert info_o["first"] == 0
+    assert info_o["digest"] != info_l["digest"]
+    for env in (left, right, other):
+        env.close()
+
+
+def test_callable_opponent_sees_the_other_seat():
+    actors = []
+
+    def opponent(view):
+        actors.append(view["actor"])
+        mask = np.frombuffer(__import__("base64").b64decode(view["mask"]), dtype=np.uint8)
+        picks = np.flatnonzero(mask[: int(view["actionDim"])])
+        assert picks.size >= 1
+        return int(picks[0])
+
+    env = UnionArenaSingleDeckEnv(opponent=opponent, randomize_first=False, debug=True)
+    env.reset(seed=194122, options={"first": 0, "match_seed": 194122, "policy_seed": 9})
+    env.step(_legal(env))
+    assert 1 in actors
+    assert all(actor == 1 for actor in actors)
+    env.close()
+
+
+def test_illegal_index_is_not_a_win():
+    env = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, debug=True)
+    _, before = env.reset(seed=194123, options={"first": 0, "match_seed": 194123, "policy_seed": 10})
+    mask = env.action_masks()
+    illegal = int(np.flatnonzero(~mask)[0])
+    _obs, reward, terminated, truncated, info = env.step(illegal)
+    assert reward == 0.0
+    assert terminated is False
+    assert truncated is True
+    assert info["fault"] is True
+    assert info["end_reason"] == "illegal"
+    assert info["winner"] is None
+    assert info["digest"] == before["digest"]
+    env.close()
+
+
+def test_named_opponents_act_legally_once():
+    env = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, timeout_s=30)
+    env.reset(seed=194124, options={"first": 0, "match_seed": 194124, "policy_seed": 11})
+    for name in ("random", "rule", "frozen-a", "ppo-b", "official-v2"):
+        view = env._rpc({"cmd": "one", "policy": name})
+        assert view["fault"] is False, view.get("error")
+        assert view.get("endReason") in (None, "normal")
+    env.close()
+
+
+def test_two_envs_do_not_share_a_process():
+    a = UnionArenaSingleDeckEnv(opponent="random", randomize_first=False, debug=True)
+    b = UnionArenaSingleDeckEnv(opponent="random", randomize_first=False, debug=True)
+    _, ia = a.reset(seed=194125, options={"first": 0, "match_seed": 194125, "policy_seed": 21})
+    _, ib = b.reset(seed=194126, options={"first": 1, "match_seed": 194126, "policy_seed": 22})
+    assert a.proc.pid != b.proc.pid
+    assert ia["digest"] != ib["digest"]
+    a.close()
+    b.close()
+
+
+def test_maskable_ppo_can_read_the_mask():
+    from sb3_contrib import MaskablePPO
+
+    env = UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False)
+    obs, _info = env.reset(seed=194127, options={"first": 0, "match_seed": 194127, "policy_seed": 12})
+    model = MaskablePPO(
+        "MlpPolicy", env, n_steps=8, batch_size=8, learning_rate=1e-4,
+        gamma=0.995, verbose=0, seed=0,
+    )
+    action, _state = model.predict(obs, action_masks=env.action_masks(), deterministic=True)
+    assert bool(env.action_masks()[int(action)])
+    env.close()
+
+
+if __name__ == "__main__":
+    test_reset_matches_width_and_mask()
+    test_same_seed_replays_and_seats_differ()
+    test_callable_opponent_sees_the_other_seat()
+    test_illegal_index_is_not_a_win()
+    test_named_opponents_act_legally_once()
+    test_two_envs_do_not_share_a_process()
+    test_maskable_ppo_can_read_the_mask()
+    print("python tests passed")
