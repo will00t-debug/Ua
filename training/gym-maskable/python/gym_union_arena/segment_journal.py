@@ -49,10 +49,49 @@ def _clock(value):
     return round(float(value), 3)
 
 
-def resume_record(step: int, seeds: list, program: str, process_s="unrecorded") -> dict:
+def _count(value):
+    if value == "unrecorded":
+        return "unrecorded"
+    return int(value)
+
+
+def segment_counts(valid_samples, model_steps, discarded_steps, interaction_steps, elapsed_s) -> dict:
+    """One side of a segment row. Incremental and cumulative are written separately."""
+    return {
+        "valid_samples": _count(valid_samples),
+        "model_steps": _count(model_steps),
+        "discarded_steps": _count(discarded_steps),
+        "interaction_steps": _count(interaction_steps),
+        "elapsed_s": _clock(elapsed_s),
+    }
+
+
+def start_record(*, seeds: list, program: str, schema_version: int, bc_sha256: str, segment_id: int = 1) -> dict:
+    return {
+        "kind": "start",
+        "segment_id": int(segment_id),
+        "schema_version": int(schema_version),
+        "bc_sha256": bc_sha256,
+        "optimizer": "new",
+        "resumed_from": None,
+        "rng": "new",
+        "env_state": "new",
+        "restored_match": False,
+        "match_seeds": [int(seed) for seed in seeds],
+        "program": program,
+        "incremental": segment_counts(0, 0, 0, 0, 0.0),
+        "cumulative": segment_counts(0, 0, 0, 0, 0.0),
+        "faults": [],
+        "discarded": False,
+        "note": "Fresh MaskablePPO from the BC snapshot. The optimizer state starts empty.",
+    }
+
+
+def resume_record(step: int, seeds: list, program: str, process_s="unrecorded", segment_id="unrecorded") -> dict:
     """The zip restores weights and the learner step count, not the match or RNG."""
     return {
         "kind": "resume",
+        "segment_id": segment_id if segment_id == "unrecorded" else int(segment_id),
         "resumed_from": int(step),
         "rng": "reset",
         "env_state": "reset",
@@ -67,6 +106,8 @@ def resume_record(step: int, seeds: list, program: str, process_s="unrecorded") 
         "elapsed_s": "unrecorded",
         "process_s": _clock(process_s),
         "cumulative_s": "unrecorded",
+        "incremental": segment_counts("unrecorded", "unrecorded", "unrecorded", "unrecorded", "unrecorded"),
+        "cumulative": segment_counts("unrecorded", "unrecorded", "unrecorded", "unrecorded", "unrecorded"),
         "note": "Steps before this resume were not in the flushed journal and stay unrecorded.",
     }
 
@@ -81,9 +122,20 @@ def update_record(
     elapsed_s: float,
     cumulative_s,
     process_s="unrecorded",
+    segment_id="unrecorded",
+    valid_samples_delta="unrecorded",
+    model_steps_delta="unrecorded",
+    discarded_steps_delta="unrecorded",
+    interaction_delta="unrecorded",
+    elapsed_delta="unrecorded",
+    valid_samples_total="unrecorded",
+    model_steps_total="unrecorded",
+    discarded_steps_total="unrecorded",
+    interaction_total="unrecorded",
 ) -> dict:
     return {
         "kind": "update",
+        "segment_id": segment_id if segment_id == "unrecorded" else int(segment_id),
         "learner_steps": int(learner_steps),
         "interaction_steps": int(interaction_steps),
         "valid_rollout_steps": int(rollout_steps),
@@ -97,6 +149,12 @@ def update_record(
         "elapsed_s": _clock(elapsed_s),
         "process_s": _clock(process_s),
         "cumulative_s": _clock(cumulative_s),
+        "incremental": segment_counts(
+            valid_samples_delta, model_steps_delta, discarded_steps_delta, interaction_delta, elapsed_delta,
+        ),
+        "cumulative": segment_counts(
+            valid_samples_total, model_steps_total, discarded_steps_total, interaction_total, cumulative_s,
+        ),
     }
 
 
@@ -108,9 +166,18 @@ def discard_record(
     program: str,
     cumulative_s,
     process_s="unrecorded",
+    segment_id="unrecorded",
+    discarded_steps_delta="unrecorded",
+    interaction_delta="unrecorded",
+    valid_samples_total="unrecorded",
+    model_steps_total="unrecorded",
+    discarded_steps_total="unrecorded",
+    interaction_total="unrecorded",
+    diagnostic="unrecorded",
 ) -> dict:
     return {
         "kind": "discarded",
+        "segment_id": segment_id if segment_id == "unrecorded" else int(segment_id),
         "interaction_steps": int(interaction_steps),
         "valid_rollout_steps": 0,
         "completed_update_steps": None,
@@ -124,6 +191,11 @@ def discard_record(
         "elapsed_s": "unrecorded",
         "process_s": _clock(process_s),
         "cumulative_s": _clock(cumulative_s),
+        "diagnostic": diagnostic,
+        "incremental": segment_counts(0, 0, discarded_steps_delta, interaction_delta, "unrecorded"),
+        "cumulative": segment_counts(
+            valid_samples_total, model_steps_total, discarded_steps_total, interaction_total, cumulative_s,
+        ),
         "note": "The unfinished rollout was not kept as a training sample.",
     }
 

@@ -1,0 +1,300 @@
+{
+  "started": "2026-12-02 23:42 台北時間",
+  "finished": "2026-12-03 00:29 台北時間",
+  "wall_min": 41.35,
+  "git": "65cb4935623019c4c2c8ca4c46157e453edddd94",
+  "schema_version": 3,
+  "games": 768,
+  "model_games": 704,
+  "normal": 768,
+  "improvement": {
+    "B": {
+      "incomplete": true,
+      "missing": [
+        "B-line-1"
+      ],
+      "reliable": false,
+      "holm": null
+    },
+    "C": {
+      "bc": {
+        "n": 16,
+        "mean": 0.5104,
+        "low": 0.4419,
+        "high": 0.579,
+        "p": 0.750504,
+        "p_raw": 0.7505044501534026,
+        "above_half": false,
+        "below_half": false
+      },
+      "ppo": {
+        "n": 16,
+        "mean": 0.5938,
+        "low": 0.5066,
+        "high": 0.6809,
+        "p": 0.036688,
+        "p_raw": 0.03668828509604486,
+        "above_half": true,
+        "below_half": false
+      },
+      "difference": {
+        "n": 16,
+        "mean": 0.0833,
+        "low": -0.0084,
+        "high": 0.1751,
+        "p": 0.07188,
+        "excludes_zero": false,
+        "seeds_higher": 13,
+        "seeds_lower": 3,
+        "seeds_tie": 0
+      },
+      "bc_skipped": [],
+      "ppo_skipped": [],
+      "missing": [],
+      "holm": null,
+      "reliable": false
+    }
+  },
+  "lines": {
+    "B-line-1": {
+      "incomplete": true
+    },
+    "B-line-2": {
+      "bc": {
+        "n": 16,
+        "mean": 0.5469,
+        "low": 0.447,
+        "high": 0.6468,
+        "p": 0.33317,
+        "p_raw": 0.3331701359154774,
+        "above_half": false,
+        "below_half": false
+      },
+      "ppo": {
+        "n": 16,
+        "mean": 0.6562,
+        "low": 0.5197,
+        "high": 0.7928,
+        "p": 0.027591,
+        "p_raw": 0.02759109391478728,
+        "above_half": true,
+        "below_half": false
+      },
+      "difference": {
+        "n": 16,
+        "mean": 0.1094,
+        "low": -0.0279,
+        "high": 0.2467,
+        "p": 0.110198,
+        "excludes_zero": false,
+        "seeds_higher": 6,
+        "seeds_lower": 2,
+        "seeds_tie": 8
+      },
+      "bc_skipped": [],
+      "ppo_skipped": [],
+      "missing": []
+    },
+    "B-line-3": {
+      "bc": {
+        "n": 16,
+        "mean": 0.4219,
+        "low": 0.3162,
+        "high": 0.5275,
+        "p": 0.135902,
+        "p_raw": 0.13590237012122375,
+        "above_half": false,
+        "below_half": false
+      },
+      "ppo": {
+        "n": 16,
+        "mean": 0.5938,
+        "low": 0.4662,
+        "high": 0.7213,
+        "p": 0.138035,
+        "p_raw": 0.13803484396804977,
+        "above_half": false,
+        "below_half": false
+      },
+      "difference": {
+        "n": 16,
+        "mean": 0.1719,
+        "low": -0.021,
+        "high": 0.3647,
+        "p": 0.076892,
+        "excludes_zero": false,
+        "seeds_higher": 7,
+        "seeds_lower": 3,
+        "seeds_tie": 6
+      },
+      "bc_skipped": [],
+      "ppo_skipped": [],
+      "missing": []
+    },
+    "C-line-1": {
+      "bc": {
+        "n": 16,
+        "mean": 0.4844,
+        "low": 0.4079,
+        "high": 0.5608,
+        "p": 0.669227,
+        "p_raw": 0.6692274972949908,
+        "above_half": false,
+        "below_half": false
+      },
+      "ppo": {
+        "n": 16,
+        "mean": 0.6406,
+        "low": 0.5122,
+        "high": 0.769,
+        "p": 0.033904,
+        "p_raw": 0.03390359162939363,
+        "above_half": true,
+        "below_half": false
+      },
+      "difference": {
+        "n": 16,
+        "mean": 0.1562,
+        "low": 0.0034,
+        "high": 0.3091,
+        "p": 0.045712,
+        "excludes_zero": true,
+        "seeds_higher": 9,
+        "seeds_lower": 2,
+        "seeds_tie": 5
+      },
+      "bc_skipped": [],
+      "ppo_skipped": [],
+      "missing": []
+    },
+    "C-line-2": {
+      "bc": {
+        "n": 16,
+        "mean": 0.5625,
+        "low": 0.4593,
+        "high": 0.6657,
+        "p": 0.216248,
+        "p_raw": 0.21624836513726664,
+        "above_half": false,
+        "below_half": false
+      },
+      "ppo": {
+        "n": 16,
+        "mean": 0.7031,
+        "low": 0.5724,
+        "high": 0.8338,
+        "p": 0.004734,
+        "p_raw": 0.004733938535274896,
+        "above_half": true,
+        "below_half": false
+      },
+      "difference": {
+        "n": 16,
+        "mean": 0.1406,
+        "low": -0.0051,
+        "high": 0.2863,
+        "p": 0.057453,
+        "excludes_zero": false,
+        "seeds_higher": 6,
+        "seeds_lower": 2,
+        "seeds_tie": 8
+      },
+      "bc_skipped": [],
+      "ppo_skipped": [],
+      "missing": []
+    },
+    "C-line-3": {
+      "bc": {
+        "n": 16,
+        "mean": 0.4844,
+        "low": 0.3815,
+        "high": 0.5872,
+        "p": 0.750504,
+        "p_raw": 0.7505044501534026,
+        "above_half": false,
+        "below_half": false
+      },
+      "ppo": {
+        "n": 16,
+        "mean": 0.4375,
+        "low": 0.3234,
+        "high": 0.5516,
+        "p": 0.261135,
+        "p_raw": 0.2611353942269564,
+        "above_half": false,
+        "below_half": false
+      },
+      "difference": {
+        "n": 16,
+        "mean": -0.0469,
+        "low": -0.2024,
+        "high": 0.1086,
+        "p": 0.530229,
+        "excludes_zero": false,
+        "seeds_higher": 3,
+        "seeds_lower": 4,
+        "seeds_tie": 9
+      },
+      "bc_skipped": [],
+      "ppo_skipped": [],
+      "missing": []
+    }
+  },
+  "beats_v2": {
+    "kinds": {
+      "B": {
+        "incomplete": true,
+        "reliable": false,
+        "holm": null
+      },
+      "C": {
+        "rate": {
+          "n": 16,
+          "mean": 0.5938,
+          "low": 0.5066,
+          "high": 0.6809,
+          "p": 0.036688,
+          "p_raw": 0.03668828509604486,
+          "above_half": true,
+          "below_half": false
+        },
+        "skipped": [],
+        "holm": null,
+        "reliable": false
+      }
+    }
+  },
+  "mirror": {
+    "n": 16,
+    "mean": 0.5,
+    "low": 0.5,
+    "high": 0.5,
+    "p": 1.0,
+    "p_raw": 1.0,
+    "above_half": false,
+    "below_half": false
+  },
+  "block": {
+    "legal_blocker_opportunities": 4051,
+    "assigned": 1688,
+    "passed": 2363,
+    "other": 0,
+    "unrecorded": 0
+  },
+  "latency": {
+    "bc": "1.610／1.801 ms",
+    "ppo": "1.615／1.831 ms",
+    "bc_e2e": "14.776／224.490 ms",
+    "ppo_e2e": "14.878／200.546 ms"
+  },
+  "rss_mb": 378.8,
+  "opening_conflicts": 0,
+  "missing_endpoints": [
+    "B-line-1"
+  ],
+  "answers": {
+    "improvement": "有組別缺少 32768 終點，B／C 的 Holm 家族沒有成立。缺少終點的組別不另用兩條線重算。",
+    "lines": "有終點的線的配對差方向不一致。區間整個不含 0 的是 C-line-1。這個單線區間不取代整組，也不納入 Holm 家族。",
+    "beats": "有組別沒有 32768 終點，超越 v2 的 Holm 家族沒有成立。"
+  }
+}
