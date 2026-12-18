@@ -1,0 +1,59 @@
+{
+  "round": 7,
+  "learns_ppo": false,
+  "fits_weights": false,
+  "teacher": "official-v2",
+  "switch": {
+    "own_turns_before_change": 3,
+    "rule": "The opening side covers every learner decision before that seat's fourth own turn has started. An own turn starts at the first decision where active equals the learner seat, the turn number is new and at least 1, and the phase is not setup. That includes the turn's start, move, main and attack. Setup and the opening mulligan stay on the opening side and do not consume an own turn. Cross-turn blocks or triggers while fewer than four own turns have started stay on the opening side. A pending chain latches the side of its first decision and is not switched until pending is clear, even if the turn number changes inside that chain. The match, its seed and its engine RNG are not reset.",
+    "groups": {
+      "baseline": "imitation for the whole game",
+      "opening": "official v2 for the opening side, imitation from the fourth own turn",
+      "midlate": "imitation for the opening side, official v2 from the fourth own turn",
+      "mirror": "official v2 for the whole game"
+    }
+  },
+  "models": ["bc-1", "bc-2", "bc-3"],
+  "eval": {
+    "seed_start": 540000,
+    "planned_seeds": 32,
+    "fallback_seeds": 16,
+    "budget_minutes": 70,
+    "probe_seeds": [539900, 539901, 539902, 539903],
+    "probe_specs": ["bc-1-baseline", "bc-1-opening", "bc-1-midlate", "v2-mirror"],
+    "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+    "primary_comparisons": 6,
+    "holm_alpha": 0.05,
+    "reliable_line": "A line's correction is reliable when its seed-level paired win-rate difference against its own baseline is positive and the Holm-adjusted two-sided p is below 0.05.",
+    "reliable_type": "A correction type has a reliable benefit when at least two of its three lines are reliable.",
+    "recommendation": "If the opening correction is a reliable type, the next study is a more complete opening policy. If the midlate correction is a reliable type and autonomous choice-agreement is at least 0.10 below the teacher-state choice-agreement, the next study may label autonomous states or consider a candidate-action network. If neither type is reliable, do not name a bottleneck. Do not change the switch turn or the seed count after seeing a win rate."
+  },
+  "diagnosis": {
+    "seeds": [530000, 530001],
+    "lines": [1, 2, 3],
+    "cells": [[0, 0], [0, 1], [1, 0], [1, 1]],
+    "agreement_drop": 0.10,
+    "labels": ["agree", "equivalent", "end_vs_continue", "different_type", "different_card", "different_line", "different_target", "other"],
+    "note": "Differences are not errors. equivalent means both actions were dispatched on separate clones and the public position digests matched. The live match is not dispatched and its digest must stay the same across the reference query."
+  },
+  "excluded_match_seeds": [
+    [196000, 196031],
+    [210000, 239999],
+    [240000, 280031],
+    [300000, 307999],
+    [320000, 435126],
+    [459900, 460031],
+    [479900, 480031],
+    [499900, 500239],
+    [519900, 520031],
+    [530000, 530001],
+    [539900, 539903],
+    [540000, 540063]
+  ],
+  "hashes": {
+    "bc-1": ["training/gym-maskable/runs/round6/line-1/bc.zip", "6a5747c7d1a4f98a531aebfd4e7e3e9815e4c6d4ee510dc221a90cddeb377146"],
+    "bc-2": ["training/gym-maskable/runs/round6/line-2/bc.zip", "29dfdc2a540c2e779d7011dabd2b32a3ba96b65dc58f78582c2b4ba4125bb139"],
+    "bc-3": ["training/gym-maskable/runs/round6/line-3/bc.zip", "e6ee0d2f0f4336414018d1bb8f4470e666f981effe73418b409180f4f11c54ac"],
+    "official-v2": ["training/white-sword-ai/weights/v2-capped.json", "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"]
+  }
+}
