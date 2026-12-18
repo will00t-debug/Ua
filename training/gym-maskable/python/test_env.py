@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.chdir(ROOT)
 
-from gym_union_arena import UnionArenaSingleDeckEnv
+from gym_union_arena import TrainingAbort, UnionArenaSingleDeckEnv
 
 
 def _legal(env):
@@ -81,14 +81,16 @@ def test_illegal_index_is_not_a_win():
     _, before = env.reset(seed=194123, options={"first": 0, "match_seed": 194123, "policy_seed": 10})
     mask = env.action_masks()
     illegal = int(np.flatnonzero(~mask)[0])
-    _obs, reward, terminated, truncated, info = env.step(illegal)
-    assert reward == 0.0
-    assert terminated is False
-    assert truncated is True
-    assert info["fault"] is True
-    assert info["end_reason"] == "illegal"
-    assert info["winner"] is None
-    assert info["digest"] == before["digest"]
+    try:
+        env.step(illegal)
+    except TrainingAbort as error:
+        assert error.reason == "illegal"
+        text = open(error.path, encoding="utf-8").read()
+        assert "illegal" in text
+        assert "0-" not in text and "1-" not in text
+    else:
+        raise AssertionError("illegal action was returned as a transition")
+    assert env._view.get("digest") == before["digest"]
     env.close()
 
 
