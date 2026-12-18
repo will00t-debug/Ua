@@ -364,10 +364,11 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self._remember(view)
         return self._obs.copy(), self._reward(), self._terminated(), self._truncated(), self._info()
 
-    def collect_mirror(self, seed: int, first: int, file: str = "", max_steps: int = 600, timeout: float = 180, store: bool = True) -> dict:
+    def collect_mirror(self, seed: int, first: int, file: str = "", max_steps: int = 600, timeout: float = 180, store: bool = True, paired: bool = False) -> dict:
         view = self._rpc({
             "cmd": "collect", "seed": int(seed), "first": int(first),
             "file": file, "maxSteps": int(max_steps), "store": store,
+            "paired": bool(paired),
         }, timeout=timeout)
         if view.get("fault") or view.get("ok") is False:
             self._abort(view.get("endReason") or "illegal", view.get("error") or "collect failed")

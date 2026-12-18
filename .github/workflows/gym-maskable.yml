@@ -5,11 +5,13 @@ on:
     paths:
       - 'training/gym-maskable/**'
       - 'tests/gym-maskable-feasibility.test.mjs'
+      - 'tests/entity-candidate.test.mjs'
       - '.github/workflows/gym-maskable.yml'
   push:
     paths:
       - 'training/gym-maskable/**'
       - 'tests/gym-maskable-feasibility.test.mjs'
+      - 'tests/entity-candidate.test.mjs'
       - '.github/workflows/gym-maskable.yml'
 
 permissions:
@@ -32,10 +34,13 @@ jobs:
       - name: Install the Gymnasium stack
         run: python -m pip install -r training/gym-maskable/requirements.txt
       - name: Node contract
-        run: node --test tests/gym-maskable-feasibility.test.mjs
+        run: |
+          node --test tests/gym-maskable-feasibility.test.mjs
+          node --test tests/entity-candidate.test.mjs
       - name: Action mask, SubprocVecEnv, and a tiny MaskablePPO learn
         env:
           PYTHONPATH: training/gym-maskable/python
         run: |
           python training/gym-maskable/python/test_env.py
           python training/gym-maskable/python/test_train.py
+          python training/gym-maskable/python/test_entity_policy.py
