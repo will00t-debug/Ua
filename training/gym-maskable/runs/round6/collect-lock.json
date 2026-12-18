@@ -1,0 +1,20 @@
+{
+  "games": 240,
+  "seed_start": 500000,
+  "budget_minutes": 70.0,
+  "projected_minutes": {
+    "240": 14.57,
+    "120": 7.29,
+    "60": 3.64
+  },
+  "projection_exceeds_budget": false,
+  "probe_seeds": [
+    499900,
+    499901,
+    499902,
+    499903
+  ],
+  "probe_wall_s": 14.573,
+  "includes_winners": false,
+  "locked_before_collection": true
+}

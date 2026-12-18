@@ -7,8 +7,8 @@ import {matchRules,newComparedMatch} from '../dist/universal-v2/ai-v3/opening.mj
 import {dispatchUniversalAction,legalUniversalActions} from '../dist/universal-v2/engine.mjs';
 import {digest,positionSlice} from '../training/white-sword-nn/loop.mjs';
 import {
- ACTION_DIM,ACTION_FAMILIES,PHASES,canonicalAction,encodeAction,encodeObservation,
- legalActionMap,pairIndex,publicShape
+ ACTION_DIM,ACTION_FAMILIES,PHASES,assertObservationMatches,canonicalAction,encodeAction,
+ encodeObservation,legalActionMap,pairIndex,publicShape
 } from '../training/gym-maskable/encode.mjs';
 import {GymSession,ruleIndex} from '../training/gym-maskable/session.mjs';
 
@@ -414,3 +414,80 @@ test('coverage names printed cards and keeps private ids out',()=>{
  session.learner(index);
  assert.equal(session.learnerCoverage.phase,note.phase);
 });
+
+test('live energy, AP, phase and board cards match the observation',()=>{
+ let sawPlay=false;
+ let sawSplit=false;
+ let sawDrop=false;
+ for(let seed=194150;seed<194158&&!(sawPlay&&sawSplit&&sawDrop);seed++){
+  const session=new GymSession();
+  session.reset({seed,first:0,seat:0,policySeed:3,maxSteps:400,trace:true});
+  let kept=null;
+  for(let step=0;step<240&&session.state.status==='playing'&&!session.endReason;step++){
+   const actor=session.actor();
+   const mapped=session.mapLegal();
+   assertMapped(session.state);
+   const before=assertObservationMatches(DECK.pack,session.state,actor,session.history,session.first);
+   if(!sawSplit&&before.green>0&&mapped.byIndex.size>1){
+    const extra=[...mapped.byIndex.entries()].find(([,action])=>action.type==='extraDraw');
+    if(extra){
+     session.applyIndex(extra[0]);
+     const now=session.actor();
+     if(now==null||session.endReason)break;
+     const after=assertObservationMatches(DECK.pack,session.state,now,session.history,session.first);
+     assert.equal(after.green,before.green);
+     assert.ok(after.ap<before.ap);
+     sawSplit=true;
+     continue;
+    }
+   }
+   const energyPlay=generatorEnergyIndex(session.state,mapped);
+   if(energyPlay!=null){
+    const action=mapped.byIndex.get(energyPlay);
+    const card=session.state.players[actor].hand.find(item=>item.uid===action.uid);
+    session.applyIndex(energyPlay);
+    const now=session.actor();
+    if(now!=null&&!session.endReason){
+     const seen=assertObservationMatches(DECK.pack,session.state,now,session.history,session.first);
+     assert.ok(seen.green>before.green);
+     kept={id:card.cardId,owner:actor};
+     sawPlay=true;
+    }
+    continue;
+   }
+   if(kept&&actor===kept.owner&&before.green>0){
+    const move=[...mapped.byIndex.entries()].find(([,action])=>{
+     if(action.type!=='move')return false;
+     const card=session.state.players[actor].energy.find(item=>item?.uid===action.uid);
+     return card?.cardId===kept.id;
+    });
+    if(move){
+     session.applyIndex(move[0]);
+     const now=session.actor();
+     if(now!=null&&!session.endReason){
+      const seen=assertObservationMatches(DECK.pack,session.state,now,session.history,session.first);
+      assert.ok(seen.green<before.green);
+      sawDrop=true;
+      kept=null;
+     }
+     continue;
+    }
+   }
+   session.applyIndex(ruleIndex(mapped));
+  }
+ }
+ assert.equal(sawPlay,true);
+ assert.equal(sawSplit,true);
+ assert.equal(sawDrop,true);
+});
+
+function generatorEnergyIndex(state,mapped){
+ const actor=state.pending?.player??state.active;
+ for(const [index,action] of mapped.byIndex){
+  if(action.type!=='play'||action.line!=='energy'||action.from)continue;
+  const card=state.players[actor].hand.find(item=>item?.uid===action.uid);
+  const printed=DECK.pack.cards[card?.cardId];
+  if(printed&&printed.gen>0&&(printed.energy||0)===0)return index;
+ }
+ return null;
+}
