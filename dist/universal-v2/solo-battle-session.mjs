@@ -47,9 +47,24 @@ export function isDesignatedWhiteSword(packId,counts){
 
 function checkWhiteSwordV16({whiteSwordV16,whiteSwordV2,decks}){
  if(whiteSwordV16===undefined||whiteSwordV16===false)return;
- if(whiteSwordV16!==true||whiteSwordV2===true||!Array.isArray(decks)||decks.length!==2||
-    !decks.every(d=>isDesignatedWhiteSword(d?.title,d?.counts)))
-  throw Error('白劍 AI V16 僅限雙方使用指定的 50 張白劍牌組，不能同時啟用白劍 v2。');
+ // Preserve the existing handoff flag. Only the computer in seat 1 needs
+ // the designated list. Both decks still pass the normal V2 checks.
+ if(whiteSwordV16!==true||(whiteSwordV2!==undefined&&whiteSwordV2!==false)||
+    !Array.isArray(decks)||decks.length!==2||
+    !isDesignatedWhiteSword(decks[1]?.title,decks[1]?.counts))
+  throw Error('白劍 AI 需要電腦使用指定的 50 張白劍牌組，不能同時啟用白劍 v2。');
+}
+
+function validatedStoredDeck(entry){
+ if(!isPlain(entry)||typeof entry.title!=='string'||
+   typeof entry.packVersion!=='string'||typeof entry.name!=='string'||
+   entry.name.length>65||!isPlain(entry.counts)||Object.keys(entry.counts).length>50)
+  throw Error('Invalid stored battle deck');
+ const pack=officialV2Pack(entry.title);
+ if(pack.version!==entry.packVersion)throw Error('Rule pack changed');
+ const issues=validateUniversalDeck(pack,entry.counts);
+ if(issues.length)throw Error('Stored deck no longer playable');
+ return {pack,counts:{...entry.counts},label:entry.name};
 }
 
 export function prepareSoloBattle({mine,foe,first,difficulty,recordDeckId=null,whiteSwordV2=false,whiteSwordV16=false,now=Date.now(),nonce=0}){
@@ -81,6 +96,10 @@ export function prepareSoloBattle({mine,foe,first,difficulty,recordDeckId=null,w
 export function saveSoloBattle(storage,config){
  if(!storage?.setItem)throw Error('此瀏覽器不支援開局暫存。');
  checkWhiteSwordV16(config);
+ if(config.whiteSwordV16===true){
+  validatedStoredDeck(config.decks[0]);
+  validatedStoredDeck(config.decks[1]);
+ }
  storage.setItem(SOLO_BATTLE_ENTRY_KEY,JSON.stringify(config));
  try{storage.removeItem(SOLO_BATTLE_PROGRESS_KEY);}catch{}
 }
@@ -102,17 +121,7 @@ export function loadSoloBattle(storage,{now=Date.now()}={}){
   return null;
  try{
   checkWhiteSwordV16(data);
-  const decks=data.decks.map(entry=>{
-   if(!isPlain(entry)||typeof entry.title!=='string'||
-    typeof entry.packVersion!=='string'||typeof entry.name!=='string'||
-    entry.name.length>65||!isPlain(entry.counts)||Object.keys(entry.counts).length>50)
-    throw Error('Invalid stored battle deck');
-   const pack=officialV2Pack(entry.title);
-   if(pack.version!==entry.packVersion)throw Error('Rule pack changed');
-   const issues=validateUniversalDeck(pack,entry.counts);
-   if(issues.length)throw Error('Stored deck no longer playable');
-   return {pack,counts:{...entry.counts},label:entry.name};
-  });
+  const decks=data.decks.map(validatedStoredDeck);
   if(data.whiteSwordV2===true&&!isDesignatedWhiteSword(decks[1].pack.id,decks[1].counts))
    throw Error('Stored opponent is not the designated white-sword deck');
   return {config:data,decks,packs:decks.map(d=>d.pack)};

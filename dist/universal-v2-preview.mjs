@@ -39,8 +39,8 @@ import {V2_EDITOR_TRANSFER_KEY} from './v2-editor-compat.mjs?v=20261201gim2c';
 import {generateMatchSeed} from './v2-match-random-seed.mjs';
 import {recordDeckResult} from './deck-records.mjs';
 import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveSoloFirst,matchesSoloFirst,
- SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst&ws=16';
-import {WHITE_SWORD_V16_POLICY,appendV16History,buildV16Request} from './universal-v2/white-sword-v16/bridge.mjs';
+ SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY,isDesignatedWhiteSword} from './universal-v2/solo-battle-session.mjs?ws=97';
+import {WHITE_SWORD_V16_POLICY,appendV16History,buildV16Request,guardMemory,resolveSwordAction} from './universal-v2/white-sword-v16/bridge.mjs?ws=97';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043';
@@ -208,7 +208,7 @@ function pushHistory(text){
 }
 let publicMoveSerial=0;
 function notePublicMove(packs,before,after,action,player){
- if(whiteSwordV16On())app.v16History=appendV16History(packs,after,player,action,app.v16History);
+ if(whiteSwordV16On()&&swordDeck(0))app.v16History=appendV16History(packs,after,player,action,app.v16History);
  const cards=collectPublicCardResults(packs,before,after,action);
  if(!cards.length)return;
  const actor=player===0?'你':'電腦';
@@ -1278,7 +1278,7 @@ function saveBattleProgress(){
  if(!IS_BATTLE_PAGE||!app.launch||!app.state||!app.replay)return;
  try{
   const data={version:1,launchId:app.launch.config.id,state:app.state,replay:app.replay,
-   ...(whiteSwordV16On()?{v16History:app.v16History,aiFallbacks:app.aiFallbacks}:{}),
+   ...(whiteSwordV16On()?{v16History:app.v16History,swordMemory:app.swordMemory,aiFallbacks:app.aiFallbacks}:{}),
    history:app.history.slice(0,2500),recordNoted:app.recordNoted,
    aiCompletedSteps:app.aiCompletedSteps,lastAiProgress:app.lastAiProgress,
    coach:app.coachBattle?.snapshot?.()||null};
@@ -1306,6 +1306,7 @@ function restoreBattleProgress(){
   assertUniversalMatch(app.packs,data.state);
   app.state=data.state;app.replay=data.replay;
   if(cfg.whiteSwordV16){
+   app.swordMemory=guardMemory(data.swordMemory,data.state.turn);
    app.v16History=Array.isArray(data.v16History)?data.v16History.slice(-8):[];
    app.aiFallbacks=Number.isSafeInteger(data.aiFallbacks)?data.aiFallbacks:0;
   }
@@ -1941,7 +1942,7 @@ function applyAction(a){
   // Only accepted human actions consume an undo slot. The reducer and replay
   // are immutable transitions; history and public popup arrays are copied.
   const undoPoint={state:previous,history:app.history.slice(),replay:app.replay,
-   v16History:app.v16History,
+   v16History:app.v16History,swordMemory:app.swordMemory,
    publicMoves:app.publicMoves.slice(),aiCompletedSteps:app.aiCompletedSteps,
    aiFallbacks:app.aiFallbacks,lastAiProgress:app.lastAiProgress,
    coachLastAi:app.coachBattle?.session?.lastAi||null,coachStepKey:null};
@@ -1977,6 +1978,7 @@ function undoMove(){
  resetAi();
  app.state=undo.state;app.history=undo.history;app.replay=undo.replay;
  app.v16History=undo.v16History;
+ app.swordMemory=undo.swordMemory;
  app.publicMoves=undo.publicMoves;
  app.aiCompletedSteps=undo.aiCompletedSteps;app.aiFallbacks=undo.aiFallbacks;
  app.lastAiProgress=undo.lastAiProgress;
@@ -2131,9 +2133,17 @@ const SEARCH_PREVIEW_KEY='ua-ai-v3-preview';
 const HYBRID_MAIN_KEY='ua-hybrid-main-v1';
 const HYBRID_START_KEY='ua-hybrid-start-hard-v1';
 const ATTACK_DIAGNOSTIC_KEY='ua-attack-diagnostic';
+function swordDeck(side){
+ const entry=IS_BATTLE_PAGE?app.launch?.decks?.[side]:
+  validatedLobbyChoice($(side===1?'ai-title':'my-title'),decks,designatedReady);
+ return isDesignatedWhiteSword(entry?.pack?.id,entry?.counts);
+}
+function swordLabel(){
+ return swordDeck(0)?'白劍 AI · 兩命防守（內戰）':'白劍 AI · 兩命防守（跨牌組）';
+}
 function whiteSwordV16On(){
  if(IS_BATTLE_PAGE)return app.launch?.config?.whiteSwordV16===true;
- return !!$('white-sword-ai-v16')?.checked&&$('my-title')?.value==='white-sword'&&$('ai-title')?.value==='white-sword';
+ return !!$('white-sword-ai-v16')?.checked&&swordDeck(1);
 }
 function whiteSwordOn(){
  // A per-match setting, not an account-wide model replacement.
@@ -2143,9 +2153,12 @@ function whiteSwordOn(){
 function refreshWhiteSwordChoice(){
  const v16=$('white-sword-ai-v16');
  if(v16){
-  const mirror=$('my-title')?.value==='white-sword'&&$('ai-title')?.value==='white-sword';
-  if(!mirror)v16.checked=false;
-  v16.disabled=!mirror;
+  const canUse=swordDeck(1);
+  if(!canUse)v16.checked=false;
+  v16.disabled=!canUse;
+  const hint=$('white-sword-ai-v16-note');
+  if(hint)hint.textContent=!canUse?'電腦選白劍即可啟用，玩家可用任一合法牌組。':
+   swordDeck(0)?'內戰使用 V16 搭配保命策略。':'跨牌組使用困難 AI 搭配白劍攻防策略。';
  }
  const box=$('white-sword-ai-v2');
  if(!box)return;
@@ -2210,7 +2223,7 @@ function paintAiPolicy(){
  const routed=policy===HYBRID_MAIN_POLICY||policy===HYBRID_START_HARD_POLICY;
  const route=routed&&lane?' · 上一手 '+lane+'/'+source:'';
  const text=policy===WHITE_SWORD_V16_POLICY
-  ?'白劍 AI V16'+(app.aiFallbacks?' · 困難備援 '+app.aiFallbacks+' 次':'')
+  ?swordLabel()+(app.aiFallbacks?' · 困難備援 '+app.aiFallbacks+' 次':'')
   :'目前 AI policy：'+policy+route;
  const live=$('ai-policy-live');
  if(live)live.textContent=text;
@@ -2276,7 +2289,7 @@ function stopV16Worker(){
 function v16WorkerHandle(){
  if(v16Worker)return v16Worker;
  try{
-  v16Worker=new Worker(new URL('./universal-v2/white-sword-v16/browser-worker.mjs',import.meta.url),{type:'module'});
+  v16Worker=new Worker(new URL('./universal-v2/white-sword-v16/browser-worker.mjs?ws=97',import.meta.url),{type:'module'});
   return v16Worker;
  }catch{return null;}
 }
@@ -2343,15 +2356,20 @@ function driveSearchPreview(sequence,policy=null){
   const actor=1;
   const requestId=++searchRequest;
   const stateVersion=(app.aiStateVersion=(app.aiStateVersion||0)+1);
+  if(v16){
+   const key=app.state.turn+'|'+app.state.active+'|'+app.state.phase;
+   if(app.aiPhaseKey!==key){app.aiPhaseKey=key;app.aiPhaseCount=0;}
+  }
   const request=v16?buildV16Request(app.packs,app.state,{
-   requestId,stateVersion,steps:app.replay.actions.length,history:app.v16History
+   requestId,stateVersion,steps:app.replay.actions.length,history:app.v16History,
+   memory:app.swordMemory,actionsInPhase:app.aiPhaseCount
   }):buildAiV3Request(app.packs,app.state,actor,{
    requestId,stateVersion,seed:policy===HYBRID_START_HARD_POLICY?1:stateVersion,
    nodes:MATCH_LIMITS.nodes,ms:MATCH_LIMITS.ms,
    ...(hybrid?{policy}:{})
   });
   let settled=false;
-  const finish=(action,reason,search=null)=>{
+  const finish=(action,reason,search=null,memory=null)=>{
    if(settled||sequence!==app.sequence||stateVersion!==app.aiStateVersion)return;
    settled=true;
    if(reason==='worker-timeout'){
@@ -2367,9 +2385,17 @@ function driveSearchPreview(sequence,policy=null){
      const rejected=Number(document.documentElement.dataset.aiRejected||'0')+1;
      document.documentElement.dataset.aiRejected=String(rejected);
     }
-    const choice=accepted.ok?accepted.action:chooseProgressSafeAiAction(app.packs,app.state,{
-     difficulty:'hard',actionsInPhase:app.aiPhaseCount
-    }).action;
+    let choice=accepted.action;
+    if(!accepted.ok){
+     // Even on timeout the specialist fallback receives a masked state.
+     const safe=v16?request?.state:app.state;
+     const backup=safe?chooseProgressSafeAiAction(app.packs,safe,{
+      difficulty:'hard',actionsInPhase:app.aiPhaseCount
+     }).action:null;
+     const resolved=v16?resolveSwordAction(request,backup):backup;
+     choice=currentLegal.find(a=>JSON.stringify(a)===JSON.stringify(resolved))||
+      currentLegal.find(a=>a.type==='next')||currentLegal[0];
+    }
     const decision=app.state;
     let diagnostic=null;
     if(attackDiagnoseOn()&&decision?.phase==='attack'&&!decision.pending){
@@ -2380,6 +2406,7 @@ function driveSearchPreview(sequence,policy=null){
      }catch{diagnostic=null;}
     }
     commitAiAction(choice,accepted.ok?reason:reason||accepted.reason);
+    if(v16&&accepted.ok&&memory)app.swordMemory=guardMemory(memory,decision.turn);
     if(v16&&(!accepted.ok||reason))paintAiPolicy();
     if(diagnostic)pushHistory(formatAttackDiagnostic(diagnostic));
     if(app.autoMoves%20===0)assertUniversalMatch(app.packs,app.state);
@@ -2443,9 +2470,10 @@ function driveSearchPreview(sequence,policy=null){
    worker.removeEventListener('message',onMessage);
    if(v16)worker.removeEventListener('error',onV16Error);
    rememberAiRoute(data);
-   const accepted=acceptAiV3Result({requestId,stateVersion,actor,legal},{...data,legal:undefined});
+   const action=v16?resolveSwordAction(request,data.action):data.action;
+   const accepted=acceptAiV3Result({requestId,stateVersion,actor,legal},{...data,action,legal:undefined});
    if(!accepted.ok){finish(null,accepted.reason,data.search||null);return;}
-   finish(accepted.action,null,data.search||null);
+   finish(accepted.action,v16?data.fallback||null:null,data.search||null,data.memory);
   };
   worker.addEventListener('message',onMessage);
   if(v16)worker.addEventListener('error',onV16Error,{once:true});
@@ -2674,7 +2702,10 @@ async function importAccountLobbyDecks(){
   prependAccountLobbyRows(rows);
   // A choice made while the account list was loading stays. Otherwise apply
   // a previously saved account deck now that its option exists.
-  if(!whiteSwordV16On()&&$('my-title').value===mineAtStart&&$('ai-title').value===foeAtStart) restoreMatchLobby();
+  if($('my-title').value===mineAtStart&&$('ai-title').value===foeAtStart){
+    if(!whiteSwordV16On())restoreMatchLobby();
+    else if(new URLSearchParams(location.search).get('ai')==='white-sword')restoreMatchLobby(true);
+   }
   syncMatchLobby();
   paintAiPolicy();
  }
@@ -2722,6 +2753,7 @@ async function launchBattle(){
 async function startGame(){
  resetAi();
  app.v16History=[];
+ app.swordMemory={};
  try{
   if(!IS_BATTLE_PAGE||!app.launch)throw Error('請先選擇牌組，再開始 V2 對戰。');
   const [mine,foe]=app.launch.decks;
@@ -2810,7 +2842,7 @@ function rememberMatchLobby(){
   difficulty:$('ai-level').value,first:$('first-player').value
  }));}catch{/* Browser may disable storage; match setup still works. */}
 }
-function restoreMatchLobby(){
+function restoreMatchLobby(playerOnly=false){
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(V2_MATCH_SETUP_STORAGE_KEY)||'null');}catch{}
  if(!saved||typeof saved!=='object')return;
@@ -2821,6 +2853,7 @@ function restoreMatchLobby(){
   mine.value.startsWith('builder-')||mine.value.startsWith('classic-');
  const has=(select,value)=>[...select.options].some(x=>x.value===value&&!x.disabled);
  if(!imported&&has(mine,saved.mine))mine.value=saved.mine;
+ if(playerOnly)return;
  if(has(opponent,saved.opponent))opponent.value=saved.opponent;
  if(['easy','normal','hard','learned'].includes(saved.difficulty))$('ai-level').value=saved.difficulty;
  if(['human','ai','random'].includes(saved.first))$('first-player').value=saved.first;
@@ -2854,6 +2887,11 @@ if(!IS_BATTLE_PAGE){
  }
  if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='white-sword-v16'&&designatedReady.has('white-sword')){
   $('my-title').value='white-sword';
+  $('ai-title').value='white-sword';
+  if(whiteSwordToggle)whiteSwordToggle.checked=false;
+  mirrorToggle.checked=true;
+ }
+ if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='white-sword'&&designatedReady.has('white-sword')){
   $('ai-title').value='white-sword';
   if(whiteSwordToggle)whiteSwordToggle.checked=false;
   mirrorToggle.checked=true;
@@ -2985,7 +3023,7 @@ if(!IS_BATTLE_PAGE){
   app.recordDeckId=loaded.config.recordDeckId;
   const banner=$('battle-matchup');
   if(banner)banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+
-   ' · '+(loaded.config.whiteSwordV16?'白劍 AI V16':AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
+   ' · '+(loaded.config.whiteSwordV16?swordLabel():AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
   if(!restoreBattleProgress())void startGame();
   else{
    const saved=app.pendingCoach;
