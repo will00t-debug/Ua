@@ -164,6 +164,44 @@ def test_engine_total_counts_the_whole_episode():
     env.close()
 
 
+def test_frozen_opponent_uses_its_own_turn_and_stays_frozen():
+    endpoint = ROOT / "training" / "gym-maskable" / "runs" / "round2" / "step-32768.zip"
+    env = UnionArenaSingleDeckEnv(
+        opponent="rule", opponent_model=str(endpoint), randomize_first=False,
+        max_steps=400, timeout_s=60,
+    )
+    seen_block = False
+    seen_trigger = False
+    seen_cross = False
+    try:
+        for seed in range(194710, 194726):
+            env.reset(options={"match_seed": seed, "first": seed & 1, "seat": 0, "policy_seed": 9})
+            for _ in range(80):
+                catalog = env.catalog()
+                attack = next((row for row in catalog if row["type"] == "attack"), None)
+                other = next((row for row in catalog if row["type"] != "next"), None)
+                chosen = attack or other or catalog[0]
+                _obs, _reward, terminated, truncated, info = env.step(int(chosen["index"]))
+                assert info["learner_choice"]
+                if terminated or truncated:
+                    break
+            report = env.opponent_report()
+            seen_block = seen_block or report["by_decision"].get("block", 0) > 0
+            seen_trigger = seen_trigger or any(key.startswith("chooseTrigger") for key in report["by_choice"])
+            seen_cross = seen_cross or report["cross_turn"] > 0
+            if seen_block and seen_trigger and seen_cross:
+                break
+        report = env.opponent_report()
+        assert report["decisions"] > 0
+        assert report["unchanged"] is True
+        assert seen_block, report
+        assert seen_trigger, report
+        assert seen_cross, report
+        assert "0-" not in json.dumps(report)
+    finally:
+        env.close()
+
+
 if __name__ == "__main__":
     test_reset_matches_width_and_mask()
     test_same_seed_replays_and_seats_differ()
@@ -173,4 +211,5 @@ if __name__ == "__main__":
     test_two_envs_do_not_share_a_process()
     test_maskable_ppo_can_read_the_mask()
     test_engine_total_counts_the_whole_episode()
+    test_frozen_opponent_uses_its_own_turn_and_stays_frozen()
     print("python tests passed")
