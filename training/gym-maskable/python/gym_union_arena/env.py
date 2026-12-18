@@ -26,15 +26,17 @@ ROOT = Path(__file__).resolve().parents[4]
 SESSION = ROOT / "training" / "gym-maskable" / "session.mjs"
 DIAGNOSTICS = ROOT / "training" / "gym-maskable" / "diagnostics"
 NAMED = ("random", "rule", "official-v2", "frozen-a", "ppo-b")
-FAULTS = ("engine_error", "timeout", "illegal")
-BOOTSTRAP = ("step_cap", "repeated_position", "representation_cap")
+FAULTS = ("engine_error", "timeout", "illegal", "representation", "representation_cap")
+BOOTSTRAP = ("step_cap", "repeated_position")
 
 
 def sample_disposition(end_reason, fault=False) -> str:
     """How a finished episode may enter a rollout.
 
-    A fault is excluded. A normal ending is a terminal +1/-1.
-    A step cap or repeated position bootstraps the value and is not a loss.
+    A fault or a representation failure is excluded. It is not stored as a
+    zero-reward transition. A normal ending is a terminal +1/-1 and does not
+    bootstrap. A step cap or repeated position bootstraps from the real
+    post-action observation of the learner seat.
     """
     if fault or end_reason in FAULTS or end_reason == "communication":
         return "exclude"
@@ -69,6 +71,15 @@ class LegalActionGuard(gym.Wrapper):
     def action_masks(self) -> np.ndarray:
         return self.env.action_masks()
 
+    def catalog(self):
+        return self.env.catalog()
+
+    def fail_next_view(self, code: str = "outside-cap") -> None:
+        self.env.fail_next_view(code)
+
+    def debug_finish(self, winner: int):
+        return self.env.debug_finish(winner)
+
     def step(self, action):
         mask = self.env.action_masks()
         if not bool(mask[int(action)]):
@@ -96,6 +107,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         trace=False,
         learner_policy=None,
         representation="flat",
+        entity_version=2,
     ):
         if opponent_model is not None and not isinstance(opponent, str):
             raise ValueError("a frozen model replaces a named opponent")
@@ -124,7 +136,12 @@ class UnionArenaSingleDeckEnv(gym.Env):
             raise ValueError("unknown learner policy")
         if representation not in ("flat", "entity"):
             raise ValueError("representation must be flat or entity")
+        if entity_version not in (2, 3):
+            raise ValueError("entity version must be 2 or 3")
+        if representation != "entity" and int(entity_version) != 2:
+            raise ValueError("flat observations stay on schema version 2")
         self.representation = representation
+        self.entity_version = int(entity_version)
         self.learner_policy = learner_policy
         self.seed_base = None if seed_base is None else int(seed_base)
         self._episode = 0
@@ -145,7 +162,11 @@ class UnionArenaSingleDeckEnv(gym.Env):
             bufsize=0,
         )
         self.node_pid = self.proc.pid
-        spec = self._rpc({"cmd": "spec"})
+        spec = self._rpc({
+            "cmd": "spec",
+            "version": self.entity_version,
+            "entity": self.representation == "entity",
+        })
         if not spec.get("ok"):
             raise RuntimeError(spec.get("error") or "spec failed")
         self.families = list(spec.get("families") or [])
@@ -225,23 +246,17 @@ class UnionArenaSingleDeckEnv(gym.Env):
         raise TrainingAbort(reason, path)
 
     def _require_clean(self, view: dict) -> dict:
+        # A position that cannot be encoded after the action is not a sample.
+        # The previous observation, a zero vector, and the next reset are not
+        # substitutes for that missing post-action position.
         error = str(view.get("error") or "")
-        # The outside pile can exceed the fixed observation slots. That is a
-        # representation limit, so the episode is cut and the value bootstraps.
-        # It is not stored as a win, a loss, or an engine-fault sample.
-        if "outside-cap" in error:
-            view = dict(view)
-            view["endReason"] = "representation_cap"
-            view["fault"] = False
-            view["winner"] = None
-            if getattr(self, "_obs", None) is not None:
-                view["obs"] = base64.b64encode(np.ascontiguousarray(self._obs, dtype=np.float32).tobytes()).decode("ascii")
-            self._remember(view)
-            return view
         reason = view.get("endReason")
-        if view.get("fault") or reason in FAULTS:
-            self._remember(view)
-            self._abort(reason or "fault", view.get("error") or reason or "fault")
+        missing = view.get("encoded") is False or not view.get("obs")
+        failed = bool(view.get("fault")) or reason in FAULTS or missing
+        if failed:
+            self._view = {key: value for key, value in view.items() if key != "obs"}
+            self._done = True
+            self._abort(reason or "representation", error or reason or "missing post-action observation")
         return view
 
     def _kill(self, reason: str) -> None:
@@ -253,13 +268,12 @@ class UnionArenaSingleDeckEnv(gym.Env):
 
     def _remember(self, view: dict) -> None:
         self._view = view
-        if "obs" in view:
-            obs = _decode_obs(view["obs"])
-            if obs.shape != self.observation_space.shape:
-                raise RuntimeError("observation width changed")
-            self._obs = obs
-        else:
-            self._obs = np.zeros(self.observation_space.shape, dtype=np.float32)
+        if not view.get("obs"):
+            self._abort(view.get("endReason") or "representation", "missing post-action observation")
+        obs = _decode_obs(view["obs"])
+        if obs.shape != self.observation_space.shape:
+            raise RuntimeError("observation width changed")
+        self._obs = obs
         if "mask" in view:
             self._mask = _decode_mask(view["mask"], self.action_space.n)
         self._done = bool(view.get("endReason")) or view.get("status") != "playing"
@@ -374,6 +388,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "coverage": self.coverage, "trace": self.trace,
             "advance": named, "policy": self.opponent if named else "rule",
             "entity": self.representation == "entity",
+            "entityVersion": self.entity_version,
         })
         view = self._require_clean(view)
         if not named:
@@ -433,6 +448,22 @@ class UnionArenaSingleDeckEnv(gym.Env):
             raise RuntimeError("named learner action was illegal")
         return index
 
+    def debug_finish(self, winner: int):
+        """Encode the live position as a normal ending. Debug only, not a played game."""
+        if not self.debug:
+            raise RuntimeError("normal-end probe requires debug")
+        view = self._require_clean(self._rpc({"cmd": "debug-finish", "winner": int(winner)}))
+        self._remember(view)
+        return self._obs.copy(), self._reward(), self._terminated(), self._truncated(), self._info()
+
+    def fail_next_view(self, code: str = "outside-cap") -> None:
+        """Ask the debug engine to fail the next encode. Not used in training."""
+        if not self.debug:
+            raise RuntimeError("representation probe requires debug")
+        view = self._rpc({"cmd": "fail-next-view", "code": code})
+        if view.get("ok") is False:
+            raise RuntimeError(view.get("error") or "probe refused")
+
     def action_masks(self) -> np.ndarray:
         return self._mask.copy()
 
@@ -447,7 +478,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
 
     def _truncated(self) -> bool:
         reason = (self._view or {}).get("endReason")
-        return reason in ("step_cap", "repeated_position", "representation_cap", "engine_error", "timeout", "illegal")
+        return reason in BOOTSTRAP
 
     def _info(self) -> dict:
         view = self._view or {}
@@ -478,6 +509,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "active": view.get("active"),
             "phase": view.get("phase") or "",
             "pending_kind": view.get("pendingKind") or "",
+            "encoded": view.get("encoded"),
             "engine_ms": self.last_engine_ms,
             "entity_ms": view.get("entityMs"),
             "wire_bytes": self.last_bytes,
