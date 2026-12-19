@@ -1,5 +1,6 @@
 import {WHITE_SWORD_V16_POLICY,guardMemory} from './bridge.mjs?ws=97';
 import {chooseV16,resetV16} from './index.mjs';
+import {planTurn} from './plan.mjs';
 import {refine} from './guard.mjs';
 import {chooseProgressSafeAiAction} from '../ai-driver-safety.mjs';
 import {isDesignatedWhiteSword} from '../solo-battle-session.mjs?ws=97';
@@ -22,9 +23,17 @@ export function handleV16Request(message){
   }):null;
   const base=cross?hard.action:chooseV16({pack,state,first:state.first,steps,history});
   const memory=guardMemory(message.memory,state.turn);
-  const changed=refine(pack,state,base,1,memory);
+  let changed=refine(pack,state,base,1,memory);
+  let fallback=hard?.reason??null;
+  if(message.legacy697!==true&&state.phase==='main'&&!state.pending&&state.active===1){
+   try{
+    changed=planTurn(pack,state,changed?.action??base,1,changed?.memory??memory)??changed;
+   }catch{
+    fallback='turn-planning-error';
+   }
+  }
   if(changed)resetV16();
-  return {...response,action:changed?.action??base,error:null,fallback:hard?.reason??null,memory:changed?.memory??memory,
+  return {...response,action:changed?.action??base,error:null,fallback,memory:changed?.memory??memory,
    strategy:cross?'white-sword-guard-cross':'white-sword-guard-mirror'};
  }catch{
   resetV16();

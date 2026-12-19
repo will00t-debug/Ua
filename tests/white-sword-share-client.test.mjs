@@ -235,3 +235,48 @@ test('the real review handler and progress snapshot keep sharing independent of 
  assert.equal(target.find('nav').children.at(-2).disabled,true);
  assert.equal(requests.length,1);
 });
+test('R113 consent shares only the existing fields with a distinct policy for a Renruki game',async()=>{
+ const fixture=game(),{app}=fixture;
+ app.swordRevision='ws113';
+ app.launch.config.decks[0].counts=list('renruki');
+ app.state.initialCounts[0]=list('renruki');
+ const ui=mount(fixture);
+ ui.open.send();
+ assert.equal(ui.input.checked,false);
+ await ui.submit.send();
+ assert.equal(ui.requests.length,0);
+ ui.consent();
+ await ui.submit.send();
+ assert.deepEqual(JSON.parse(ui.requests[0][1].body),{version:1,optIn:true,policy:'ws113',bucket:'renruki',
+  aiFirst:false,aiWon:true,cover:true,receipt});
+});
+test('Renruki link selects random initiative without starting play or touching consent',()=>{
+ const start=source.indexOf("if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='renruki-vs-white-sword'");
+ const end=source.indexOf("mirrorToggle?.addEventListener('change'",start);
+ assert.ok(start>0&&end>start);
+ const ids={'ai-title':{},'my-title':{},'first-player':{}};
+ const toggle={checked:false},other={checked:true};
+ let shown=[];
+ const elements={...ids,'renruki-recording':{hidden:true,append(...nodes){shown=nodes;}},
+  'coach-consent':{parentElement:{label:true},checked:false},'coach-notice':{notice:true}};
+ const run=new Function('mirrorToggle','whiteSwordToggle','location','designatedReady','$','document',source.slice(start,end));
+ run(toggle,other,{search:'?ai=renruki-vs-white-sword'},new Set(['renruki','white-sword']),id=>elements[id],{});
+ assert.deepEqual(Object.values(ids).map(x=>x.value),['white-sword','renruki','random']);
+ assert.deepEqual([toggle.checked,other.checked,elements['renruki-recording'].hidden],[true,false,false]);
+ assert.equal(elements['coach-consent'].checked,false);
+ assert.deepEqual(shown,[{label:true},{notice:true}]);
+ assert.doesNotMatch(source.slice(start,end),/setConsent|launchBattle|startGame|location\.assign/);
+});
+test('only a newly tagged R113 match has the new coaching version, even after restore',()=>{
+ const start=source.indexOf('function coachHeaderNow(');
+ const end=source.indexOf('function coachStatusText()',start);
+ const app={launch:{decks:[{counts:{}}]},aiDifficulty:'hard'};
+ const get=new Function('app','whiteSwordV16On','coachHeader','aiPolicyFor',
+  source.slice(start,end)+'\nreturn coachHeaderNow;');
+ for(const [revision,on,expected] of [['ws113',true,'white-sword-r113'],['ws113',false,'hard'],['ws697',true,'hard'],[undefined,true,'hard']]){
+  app.swordRevision=revision;
+  assert.equal(get(app,()=>on,h=>h,x=>x)('match').aiVersion,expected);
+ }
+ assert.ok(source.includes("app.swordRevision=data.swordRevision==='ws113'?'ws113':'ws697'"));
+ assert.ok(source.includes("app.swordRevision==='ws697')request.legacy697=true"));
+});

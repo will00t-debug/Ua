@@ -2,6 +2,7 @@
 import {learnReport} from './universal-v2/learn-policy.mjs';
 import {coachConsentEnabled,createCoachUploader} from './universal-v2/coach-client.mjs';
 import {createDecisionQueue} from './universal-v2/coach-queue.mjs';
+import {exportRenrukiTraining} from './universal-v2/renruki-training.mjs';
 const root=document.querySelector('#coach-app');
 const h=(tag,props={},...children)=>{
  const node=document.createElement(tag);
@@ -160,7 +161,29 @@ async function render(){
   await render();
  });
  actions.append(exportButton,jsonlButton,learn,deleteAll);
- root.append(actions,report,h('div',{id:'coach-list',class:'coach-list'}));
+ const renruki=h('div',{class:'coach-actions'});
+ const inspect=h('button',{type:'button',text:'統計戀露紀錄'});
+ const save=h('button',{type:'button',text:'匯出戀露訓練檔'});
+ const status=h('p',{role:'status',class:'note'});
+ const info=h('p',{text:'僅收錄你使用指定紫戀露對戰白劍 R113、正常結束且已上傳步驟連續的單人對局。檔案含當時你可見的手牌與選牌，請妥善保存。'});
+ async function prepare(saveFile){
+  inspect.disabled=save.disabled=true;
+  status.textContent='正在核對戀露紀錄…';
+  try{
+   const data=await api('/api/coach/export');
+   if(data?.anonymousId!==listed.anonymousId)throw Error();
+   const file=exportRenrukiTraining(data);
+   const {games,decisions}=file.summary;
+   status.textContent='可用 '+games+' 場，有選擇的決策 '+decisions+' 步（含重抽，扣除唯一選項及牌面資訊不足的步驟）。'+
+    (games?'':'請先在單人對戰開啟「教 AI」紀錄，並確認步驟已上傳。');
+   if(saveFile&&games)download('ua-v2-renruki-r113.json',file);
+  }catch{status.textContent='無法核對戀露紀錄，請重新整理並確認登入狀態。';}
+  finally{inspect.disabled=save.disabled=false;}
+ }
+ inspect.addEventListener('click',()=>prepare(false));
+ save.addEventListener('click',()=>prepare(true));
+ renruki.append(inspect,save);
+ root.append(actions,report,info,renruki,status,h('div',{id:'coach-list',class:'coach-list'}));
  const list=root.querySelector('#coach-list');
  if(!listed.matches.length)list.append(h('p',{text:'還沒有紀錄。在電腦對戰裡打開同意開關後，每一步會自動記下來。'}));
  for(const match of listed.matches){

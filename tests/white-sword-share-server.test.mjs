@@ -146,6 +146,12 @@ for(const fixture of [nodeFixture,workerFixture])test(fixture.name+' requires sa
  assert.equal(rows('SELECT sum(wins+losses) AS n FROM white_sword_stats')[0].n,22);
  assert.equal((await call({token,url:'/api/logout',body:{}})).status,200);
  assert.equal((await call({token,body:sample(20)})).status,401);
+ // Versions share the same rate limit, but never the same result row.
+ assert.deepEqual(await call({token:other,body:{...sample(40),policy:'ws113'}}),accepted);
+ assert.deepEqual(rows(stats+" WHERE policy='ws113'"),
+  [{policy:'ws113',bucket:'aot',ai_first:1,cover:1,wins:0,losses:1}]);
+ assert.equal(rows(stats+" WHERE policy='ws697'").reduce((n,r)=>n+r.wins+r.losses,0),22);
+
 });
 
 test('rolling limit survives sign-in and restart, expires separately from totals and rolls back failures',async t=>{

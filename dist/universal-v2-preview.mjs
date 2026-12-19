@@ -71,7 +71,7 @@ import {publicPreviewActionLabel,makeUniversalPreviewReplay,appendUniversalRepla
  collectPublicCardResults,publicPreviewTranscript} from './universal-v2/preview-replay.mjs';
 import {coachHeader,newCoachMatchId} from './universal-v2/coach-record.mjs';
 import {createCoachBattle} from './universal-v2/coach-battle.mjs?v=20261205undo1';
-import {newSwordShare,snapshotSwordShare,mountSwordShare} from './universal-v2/white-sword-stats.mjs?v=1';
+import {newSwordShare,snapshotSwordShare,mountSwordShare} from './universal-v2/white-sword-stats.mjs?v=113';
 import {coachLiveNote,mountCoachReview} from './universal-v2/coach-review.mjs?v=20261104facedown1';
 import {DESKTOP_BATTLE_QUERY,isDesktopBattlefield,mountDesktopBattlefield}
  from './universal-v2/desktop-battle-ui.mjs?v=20261105ref1';
@@ -1280,7 +1280,7 @@ function saveBattleProgress(){
  try{
   const data={version:1,launchId:app.launch.config.id,state:app.state,replay:app.replay,
    ...(whiteSwordV16On()?{v16History:app.v16History,swordMemory:app.swordMemory,aiFallbacks:app.aiFallbacks,
-    swordShare:snapshotSwordShare(app.swordShare)}:{}),
+    swordRevision:app.swordRevision,swordShare:snapshotSwordShare(app.swordShare)}:{}),
    history:app.history.slice(0,2500),recordNoted:app.recordNoted,
    aiCompletedSteps:app.aiCompletedSteps,lastAiProgress:app.lastAiProgress,
    coach:app.coachBattle?.snapshot?.()||null};
@@ -1308,6 +1308,8 @@ function restoreBattleProgress(){
   assertUniversalMatch(app.packs,data.state);
   app.state=data.state;app.replay=data.replay;
   if(cfg.whiteSwordV16){
+   // Sessions saved before R113 keep their original AI and stats bucket.
+   app.swordRevision=data.swordRevision==='ws113'?'ws113':'ws697';
    app.swordShare=snapshotSwordShare(data.swordShare);
    app.swordMemory=guardMemory(data.swordMemory,data.state.turn);
    app.v16History=Array.isArray(data.v16History)?data.v16History.slice(-8):[];
@@ -1564,7 +1566,8 @@ function coachApi(){
 }
 function coachHeaderNow(matchId){
  return coachHeader({matchId,packs:app.packs,counts:app.launch.decks[0].counts,
-  aiVersion:aiPolicyFor(app.aiDifficulty),engineVersion:app.state?.version});
+  aiVersion:app.swordRevision==='ws113'&&whiteSwordV16On()?'white-sword-r113':aiPolicyFor(app.aiDifficulty),
+  engineVersion:app.state?.version});
 }
 function coachStatusText(){
  const coach=app.coachBattle,session=coach?.session;
@@ -1572,7 +1575,7 @@ function coachStatusText(){
  if(session?.signedIn===false)return '已同意，但尚未登入，不會上傳。';
  if(session?.lastError)return session.lastError;
  const queued=coach.queued||0;
- return '已上傳 '+(session?.uploaded||0)+' 筆，佇列 '+(queued)+' 筆。只記錄你看得到的決策，AI 操作不會混進示範。要讓電腦用這些紀錄，請到教 AI 頁學習，再選「學習」難度。';
+ return '已上傳 '+(session?.uploaded||0)+' 筆，佇列 '+(queued)+' 筆。示範只包含你當時能看到的決策，單人除錯重播另存。要讓電腦用這些紀錄，請到教 AI 頁學習，再選「學習」難度。';
 }
 function coachStatusShort(){
  const coach=app.coachBattle,session=coach?.session;
@@ -2149,7 +2152,8 @@ function swordDeck(side){
  return isDesignatedWhiteSword(entry?.pack?.id,entry?.counts);
 }
 function swordLabel(){
- return swordDeck(0)?'白劍 AI · 兩命防守（內戰）':'白劍 AI · 兩命防守（跨牌組）';
+ const revision=app.swordRevision==='ws697'?'#697':'R113';
+ return '白劍 AI · 兩命防守 '+revision+(swordDeck(0)?'（內戰）':'（跨牌組）');
 }
 function whiteSwordV16On(){
  if(IS_BATTLE_PAGE)return app.launch?.config?.whiteSwordV16===true;
@@ -2168,7 +2172,7 @@ function refreshWhiteSwordChoice(){
   v16.disabled=!canUse;
   const hint=$('white-sword-ai-v16-note');
   if(hint)hint.textContent=!canUse?'電腦選白劍即可啟用，玩家可用任一合法牌組。':
-   swordDeck(0)?'內戰使用 V16 搭配保命策略。':'跨牌組使用困難 AI 搭配白劍攻防策略。';
+   swordDeck(0)?'內戰使用 V16 搭配兩命防守與回合規劃。':'跨牌組使用困難 AI 搭配白劍攻防與回合規劃。';
  }
  const box=$('white-sword-ai-v2');
  if(!box)return;
@@ -2299,7 +2303,7 @@ function stopV16Worker(){
 function v16WorkerHandle(){
  if(v16Worker)return v16Worker;
  try{
-  v16Worker=new Worker(new URL('./universal-v2/white-sword-v16/browser-worker.mjs?ws=97',import.meta.url),{type:'module'});
+  v16Worker=new Worker(new URL('./universal-v2/white-sword-v16/browser-worker.mjs?ws=97&r=113',import.meta.url),{type:'module'});
   return v16Worker;
  }catch{return null;}
 }
@@ -2378,6 +2382,7 @@ function driveSearchPreview(sequence,policy=null){
    nodes:MATCH_LIMITS.nodes,ms:MATCH_LIMITS.ms,
    ...(hybrid?{policy}:{})
   });
+  if(v16&&request&&app.swordRevision==='ws697')request.legacy697=true;
   let settled=false;
   const finish=(action,reason,search=null,memory=null)=>{
    if(settled||sequence!==app.sequence||stateVersion!==app.aiStateVersion)return;
@@ -2788,6 +2793,8 @@ async function startGame(){
    '｜起手牌調度階段'];
   app.replay=makeUniversalPreviewReplay(app.packs,{
    decks:[mine.counts,foe.counts],seed,first,openingMulligan:true,attackerChoosesLife:true});
+  app.swordRevision=whiteSwordV16On()?'ws113':null;
+  if(app.swordRevision&&$('battle-matchup'))$('battle-matchup').textContent=mine.label+' vs '+foe.label+' · '+swordLabel();
   if(whiteSwordV16On())app.swordShare=newSwordShare();
   void coachApi().begin(coachHeaderNow(newCoachMatchId()));
   saveBattleProgress();
@@ -2907,6 +2914,20 @@ if(!IS_BATTLE_PAGE){
   $('ai-title').value='white-sword';
   if(whiteSwordToggle)whiteSwordToggle.checked=false;
   mirrorToggle.checked=true;
+ }
+ // A preset selects only the matchup. Never grant recording consent from a link.
+ if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='renruki-vs-white-sword'&&
+    designatedReady.has('renruki')&&designatedReady.has('white-sword')){
+  $('my-title').value='renruki';
+  $('ai-title').value='white-sword';
+  $('first-player').value='random';
+  if(whiteSwordToggle)whiteSwordToggle.checked=false;
+  mirrorToggle.checked=true;
+  const info=$('renruki-recording');
+  if(info){
+   info.hidden=false;
+   info.append($('coach-consent').parentElement,$('coach-notice'));
+  }
  }
  mirrorToggle?.addEventListener('change',()=>{
   if(mirrorToggle.checked&&whiteSwordToggle)whiteSwordToggle.checked=false;
@@ -3038,6 +3059,8 @@ if(!IS_BATTLE_PAGE){
    ' · '+(loaded.config.whiteSwordV16?swordLabel():AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
   if(!restoreBattleProgress())void startGame();
   else{
+   if(banner&&app.swordRevision==='ws697')
+    banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+' · '+swordLabel();
    const saved=app.pendingCoach;
    void (async()=>{
     await ensureLearnedPolicy();
