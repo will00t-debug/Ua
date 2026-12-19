@@ -17,7 +17,7 @@ const digest=data=>createHash('sha256').update(data).digest('hex');
 function validate(body){
  if(!body||typeof body!=='object'||Array.isArray(body)||
     Object.keys(body).length!==KEYS.length||!KEYS.every(k=>Object.hasOwn(body,k))||
-    body.version!==1||body.optIn!==true||body.policy!=='ws697'||!BUCKETS.has(body.bucket)||
+    body.version!==1||body.optIn!==true||!['ws697','ws113'].includes(body.policy)||!BUCKETS.has(body.bucket)||
     typeof body.aiFirst!=='boolean'||typeof body.aiWon!=='boolean'||typeof body.cover!=='boolean'||
     typeof body.receipt!=='string'||!/^[0-9a-f]{32}$/.test(body.receipt))throw invalid();
  return body;

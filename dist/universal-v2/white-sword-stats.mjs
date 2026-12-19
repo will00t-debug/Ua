@@ -62,6 +62,7 @@ const errors={
 export function mountSwordShare(nav,{app,session,el,save,fetchImpl=globalThis.fetch}){
  const stats=swordStatSummary(app,session?.label);
  if(!stats)return;
+ const policy=app.swordRevision==='ws113'?'ws113':'ws697';
  const marker=app.swordShare;
  const input=el('input',{type:'checkbox',autocomplete:'off'});
  const submit=el('button',{type:'button',class:'ws-submit',text:'送出本局統計',disabled:true});
@@ -75,7 +76,7 @@ export function mountSwordShare(nav,{app,session,el,save,fetchImpl=globalThis.fe
   el('p',{text:'自願分享這一局，供離線分析與改進白劍 AI。與「教 AI」個人紀錄分開，略過不影響遊玩。'}),
   el('ul',{},
    el('li',{text:'你的牌組分類　'+names.get(stats.bucket)}),
-   el('li',{text:'白劍 AI（ws697）　'+(stats.aiFirst?'先攻':'後攻')+'、'+(stats.aiWon?'勝':'敗')}),
+   el('li',{text:'白劍 AI（'+policy+'）　'+(stats.aiFirst?'先攻':'後攻')+'、'+(stats.aiWon?'勝':'敗')}),
    el('li',{text:'兩命提前防守　'+(stats.cover?'有':'無')})),
   el('p',{text:'只累加分組統計，合併後無法單獨撤回。本功能不傳牌表、手牌、牌序或操作紀錄。'}),
   el('p',{text:'需登入。另傳格式版本、同意標記及隨機收據。網站用帳號摘要與收據防重，每 24 小時限 20 局。防重紀錄到期後於下次提交時清除。'}),
@@ -108,7 +109,7 @@ export function mountSwordShare(nav,{app,session,el,save,fetchImpl=globalThis.fe
   const live=swordStatSummary(app,session.label);
   if(!live||JSON.stringify(live)!==JSON.stringify(stats))return;
   const {bucket,aiFirst,aiWon,cover}=live;
-  const body={version:1,optIn:true,policy:'ws697',bucket,aiFirst,aiWon,cover,receipt:marker.receipt};
+  const body={version:1,optIn:true,policy,bucket,aiFirst,aiWon,cover,receipt:marker.receipt};
   marker.pending=true;
   input.checked=false;
   status.textContent='正在送出…';
