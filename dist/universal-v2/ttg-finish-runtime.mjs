@@ -117,13 +117,20 @@ export function collectRaidWitnesses(pack,s,owner,raider,baseCard){
  }
  return out.concat(waiting);
 }
+// Local TTG-1-027 timing: count facedowns after both witness groups.
+// Other Raid prints still allow deferring a witness past entry.
+export function raidWitnessesFirst(entryJobs){
+ return entryJobs?.some(job=>job.op==='facedownEntryScale')===true;
+}
 function queueRaidFollowup(s,owner,pending,nowJobs,laterJobs){
- s.effectQueue.unshift(...laterJobs);
+ const entryLast=raidWitnessesFirst(pending.entryJobs);
+ if(!entryLast)s.effectQueue.unshift(...laterJobs);
  if(pending.baseJobs.length&&pending.entryJobs.length)
   s.effectQueue.unshift({op:'openRaidOrder',owner,baseUid:pending.baseUid,
    raidUid:pending.raidUid,baseJobs:pending.baseJobs,entryJobs:pending.entryJobs,
    raidJobs:pending.raidJobs});
  else s.effectQueue.unshift(...pending.baseJobs,...pending.entryJobs,...pending.raidJobs);
+ if(entryLast)s.effectQueue.unshift(...laterJobs);
  s.effectQueue.unshift(...nowJobs);
 }
 function witnessUsed(s,owner,witness){
