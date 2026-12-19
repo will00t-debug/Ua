@@ -1575,7 +1575,7 @@ function coachStatusText(){
  if(session?.signedIn===false)return '已同意，但尚未登入，不會上傳。';
  if(session?.lastError)return session.lastError;
  const queued=coach.queued||0;
- return '已上傳 '+(session?.uploaded||0)+' 筆，佇列 '+(queued)+' 筆。只記錄你看得到的決策，AI 操作不會混進示範。要讓電腦用這些紀錄，請到教 AI 頁學習，再選「學習」難度。';
+ return '已上傳 '+(session?.uploaded||0)+' 筆，佇列 '+(queued)+' 筆。示範只包含你當時能看到的決策，單人除錯重播另存。要讓電腦用這些紀錄，請到教 AI 頁學習，再選「學習」難度。';
 }
 function coachStatusShort(){
  const coach=app.coachBattle,session=coach?.session;
@@ -2923,14 +2923,10 @@ if(!IS_BATTLE_PAGE){
   $('first-player').value='random';
   if(whiteSwordToggle)whiteSwordToggle.checked=false;
   mirrorToggle.checked=true;
-  const options=document.querySelector('.flow-options');
-  if(options){
-   options.open=true;
-   const info=$('renruki-recording');
-   if(info){
-    info.hidden=false;
-    options.querySelector('summary')?.after(info,$('coach-consent').parentElement,$('coach-notice'));
-   }
+  const info=$('renruki-recording');
+  if(info){
+   info.hidden=false;
+   info.append($('coach-consent').parentElement,$('coach-notice'));
   }
  }
  mirrorToggle?.addEventListener('change',()=>{

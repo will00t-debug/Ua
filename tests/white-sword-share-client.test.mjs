@@ -255,11 +255,16 @@ test('Renruki link selects random initiative without starting play or touching c
  const end=source.indexOf("mirrorToggle?.addEventListener('change'",start);
  assert.ok(start>0&&end>start);
  const ids={'ai-title':{},'my-title':{},'first-player':{}};
- const toggle={checked:false},other={checked:true},opts={open:false};
+ const toggle={checked:false},other={checked:true};
+ let shown=[];
+ const elements={...ids,'renruki-recording':{hidden:true,append(...nodes){shown=nodes;}},
+  'coach-consent':{parentElement:{label:true},checked:false},'coach-notice':{notice:true}};
  const run=new Function('mirrorToggle','whiteSwordToggle','location','designatedReady','$','document',source.slice(start,end));
- run(toggle,other,{search:'?ai=renruki-vs-white-sword'},new Set(['renruki','white-sword']),id=>ids[id],{querySelector:()=>opts});
+ run(toggle,other,{search:'?ai=renruki-vs-white-sword'},new Set(['renruki','white-sword']),id=>elements[id],{});
  assert.deepEqual(Object.values(ids).map(x=>x.value),['white-sword','renruki','random']);
- assert.deepEqual([toggle.checked,other.checked,opts.open],[true,false,true]);
+ assert.deepEqual([toggle.checked,other.checked,elements['renruki-recording'].hidden],[true,false,false]);
+ assert.equal(elements['coach-consent'].checked,false);
+ assert.deepEqual(shown,[{label:true},{notice:true}]);
  assert.doesNotMatch(source.slice(start,end),/setConsent|launchBattle|startGame|location\.assign/);
 });
 test('only a newly tagged R113 match has the new coaching version, even after restore',()=>{

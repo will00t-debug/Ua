@@ -20,6 +20,12 @@
   .sword-v16-pick input{width:18px;height:18px;accent-color:#4ae2b1;margin:0}
   .sword-v16-pick strong{font-size:15px}
   .sword-v16-pick small{font-size:12px}
+  #renruki-recording{padding:12px 16px;background:#201d38;border:1px solid #76619f;border-radius:10px;color:#eee7ff;line-height:1.55}
+  #renruki-recording p{font-size:14px;margin:4px 0}
+  #renruki-recording a{color:#b1e8ff;text-decoration:underline}
+  #renruki-recording .coach-consent{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
+  #renruki-recording input{width:20px;height:20px;margin:0;accent-color:#bfa5ff}
+  #renruki-recording #coach-notice{font-size:13px;color:#d8d1e7}
  </style>
 </head>
 <body class="v2-arena-theme">
@@ -105,6 +111,10 @@
     </div>
    </section>
    </div>
+   <section id="renruki-recording" aria-label="戀露練習紀錄" hidden>
+    <strong>紫戀露練習紀錄</strong>
+    <p>想留下打法，請先<a href="/online.html" target="_blank" rel="noopener">登入</a>，再勾選下方選項。用指定紫戀露對白劍 R113 打完整局後，可到<a href="/coach.html">教 AI</a>統計場數或匯出訓練檔。賽後分享勝負統計無法記下打法。</p>
+   </section>
    <details class="flow-options"><summary>進階設定</summary>
      <p class="shuffle-note"><span aria-hidden="true">⤨</span> 每場新對局都會自動重新洗牌，不需要輸入牌序代碼。</p>
      <label class="coach-consent" for="ai-v3-preview"><input id="ai-v3-preview" type="checkbox"> 完整回合搜尋預覽</label>
@@ -125,9 +135,8 @@
       <button type="button" id="use-difficulty-ai">回到這場難度</button>
      </div>
      <p class="note">這四個按鈕只寫在這台瀏覽器，重新整理後仍是剛才選的那一個。原版 AI v3 是 ai-v3-beam-1。主階段混合是 hybrid-main-v1。新混合 AI 是 hybrid-start-hard-v1。回到這場難度會關掉三者，電腦沿用上面選的簡單、普通、困難或學習。正式站和其他玩家不受影響。</p>
-     <p id="renruki-recording" class="note" hidden>紫戀露對白劍 R113　若要收集自己的戀露打法，請先<a href="/online.html" target="_blank" rel="noopener">登入</a>，再勾選下方選項並打完整局。到「教 AI」可查看場數或匯出戀露訓練檔。只分享賽後統計不會記錄打法。</p>
      <label class="coach-consent" for="coach-consent"><input id="coach-consent" type="checkbox"> 提供對戰紀錄改善 AI</label>
-     <p id="coach-notice" class="note">預設關閉，選擇會記住。開啟後，單人對電腦與線上對戰都會在背景記錄你自己的決策，包括當時可見的手牌、合法選項和你的選擇。單人完賽或投降時也會另存含洗牌種子與操作的除錯重播，可還原牌序。戀露訓練檔不含這份重播。關閉會立刻停止並清掉尚未上傳的佇列。線上對戰只記錄已同意的你，不取得對手的隱藏手牌。不收集姓名、密碼或聊天內容。需要登入。上傳之後，到 <a href="/coach.html">教 AI</a> 按「用這些紀錄學習」，再把難度選成「學習」，電腦才會用這個模型。</p>
+     <p id="coach-notice" class="note">需要登入，預設關閉，這台瀏覽器會記住選擇。開啟後，單人和線上對戰都會上傳你當時可見的手牌、合法選項和決策。單人完賽或投降時另存含私密選牌及洗牌種子的除錯重播，可還原牌序。戀露訓練檔不含重播。關閉會停止上傳並清除待傳佇列。到<a href="/coach.html">教 AI</a>可管理紀錄。</p>
    </details>
    <div class="setup-bottom">
     <div class="setup-assurance"><span>已驗證 V2 牌組才能進入對戰</span><span>官方合法操作由 V2 引擎判定</span></div>
