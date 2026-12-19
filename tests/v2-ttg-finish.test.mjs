@@ -477,6 +477,51 @@ test('TTG-033 adds active energy and can tuck itself under an Arc Gurren Lagann 
  assertUniversalMatch(ttg,s);
 });
 
+// TTG-004 is earned by the Raid. Its target can first appear in the two
+// cards drawn by TTG-033, even though the character is on the front line.
+for(const [baseId,drawId,attach] of [
+ ['TTG-1-009','TTG-1-004',true],
+ ['TTG-1-002','TTG-1-009',true],
+ ['TTG-1-009','TTG-1-058',false]
+])test('TTG-033 draw before TTG-004 checks '+drawId+' over '+baseId,()=>{
+ let s=endTurn(fresh(90401));
+ fuel(s,1,3,40);
+ const field=place(s,1,'TTG-1-033','energy',3);
+ const base=place(s,1,baseId,'front',0);
+ const viral=place(s,1,'TTG-1-004','front',1);
+ s=toPhase(s,'main');
+ const pl=s.players[1];
+ pl.deck.push(...pl.hand.splice(0));
+ const arc=hold(s,1,'TTG-1-027');
+ const target=take(s,1,drawId);
+ const other=take(s,1,'TTG-1-029');
+ pl.deck.unshift(other,target);
+ const before=pl.deck.length;
+ s=go(s,act(s,a=>a.type==='raid'&&a.uid===arc.uid&&a.baseUid===base.uid));
+ assert.deepEqual(s.pending.witnesses.map(w=>w.uid),[field.uid,viral.uid]);
+ for(const uid of [field.uid,viral.uid])
+  s=go(s,act(s,a=>a.type==='chooseRaidWitness'&&a.uid===uid&&a.when==='now'));
+ assert.equal(s.pending.kind,'effect-raid-witness-move');
+ s=go(s,act(s,a=>a.mode==='move'));
+ assert.equal(s.players[1].deck.length,before-2);
+ if(attach){
+  assert.equal(s.pending.kind,'effect-raid-attach');
+  assert.equal(s.pending.sourceUid,viral.uid);
+  assert.deepEqual(s.pending.choices,[target.uid]);
+  const skipped=go(s,act(s,a=>a.type==='chooseRaidAttach'&&a.uid===null));
+  assert.equal(skipped.pending?.kind,'effect-facedown-scale');
+  assert.ok(skipped.players[1].hand.some(c=>c.uid===target.uid));
+  assert.equal(skipped.onceEffectUses[1].includes('ヴィラル|raidAttach'),false);
+  assert.throws(()=>dispatchUniversalAction(ttg,s,{type:'chooseRaidAttach',uid:other.uid}));
+  s=go(s,act(s,a=>a.type==='chooseRaidAttach'&&a.uid===target.uid));
+  assert.equal(s.players[1].deck.length,before-3);
+  assert.ok(live(s,1,arc.uid).under.some(c=>c.uid===target.uid&&c.faceDown));
+ }
+ assert.equal(s.onceEffectUses[1].includes('ヴィラル|raidAttach'),attach);
+ assert.equal(s.pending.kind,'effect-facedown-scale');
+ assertUniversalMatch(ttg,s);
+});
+
 // UA56BT/TTG-1-033: 同名每回合一次 is shared across all copies,
 // including witnesses earned by the very same Raid before any has resolved.
 function duplicateArcWitnessScene(seed){
