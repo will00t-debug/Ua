@@ -47,7 +47,7 @@ import {refreshFieldActive,expireContinuousStates,pruneContinuousStates,
  attemptFieldActive as commitFieldActive,originalEffectsDisabled,selectionApSurcharge,hasFrontEnergyPermission,
  effectChoiceProtected} from './continuous-states.mjs?v=20261201gim2c';
 import {bindFinishApi,finishJob,legalFinishPending,resolveFinishChoice,
- collectRaidWitnesses} from './ttg-finish-runtime.mjs';
+ collectRaidWitnesses,raidWitnessesFirst} from './ttg-finish-runtime.mjs';
 import {raidBoxListed,raidFeatureLive,hasFaceUpRaidBase} from './raid-box.mjs';
 import {applyMcrJob,legalMcrPending,resolveMcrPending,assertMcrPending,
  mcrEventReady,restNameLockReady,queueMcrAttackEnd,noteMcrFieldLeave} from './mcr-wave.mjs?v=20261125mcr4';
@@ -21696,7 +21696,11 @@ function legalPending(pack,s){
  }
  if(q.kind==='life-batch-order')return [
   ...q.choices.map(uid=>({type:'chooseLifeOrder',uid})),
-  ...(q.entries||[]).map(e=>({type:'chooseLifeEffect',key:e.key}))];
+  // In simultaneous LIFE checks, only hold back this particular Raid's
+  // entry while witnesses for that top are still waiting.
+  ...(q.entries||[]).filter(e=>!raidWitnessesFirst(e.jobs)||
+   !q.entries.some(other=>other.jobs.some(j=>j.op==='openRaidWitness'&&j.raidUid===e.sourceUid)))
+   .map(e=>({type:'chooseLifeEffect',key:e.key}))];
  if(q.kind==='phase-order')return q.entries.map(x=>({type:'choosePhaseOrder',key:x.key}));
  if(q.kind==='retirement-order')return q.entries.map(x=>({type:'chooseRetirementOrder',key:x.key}));
  if(q.kind==='effect-move-order')return q.entries.map(x=>({type:'chooseMoveEffectOrder',key:x.key}));
