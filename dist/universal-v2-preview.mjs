@@ -3054,12 +3054,13 @@ if(!IS_BATTLE_PAGE){
   app.launch=loaded;app.packs=loaded.packs;
   app.aiDifficulty=loaded.config.difficulty;
   app.recordDeckId=loaded.config.recordDeckId;
-  const restored=restoreBattleProgress();
   const banner=$('battle-matchup');
   if(banner)banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+
    ' · '+(loaded.config.whiteSwordV16?swordLabel():AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
-  if(!restored)void startGame();
+  if(!restoreBattleProgress())void startGame();
   else{
+   if(banner&&app.swordRevision==='ws697')
+    banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+' · '+swordLabel();
    const saved=app.pendingCoach;
    void (async()=>{
     await ensureLearnedPolicy();
