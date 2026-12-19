@@ -46,6 +46,9 @@ export const V2_PENDING_LABELS=Object.freeze({
  'effect-facedown-up-to':'查看下方裏向卡，最多公開 2 張加入手牌',
  'effect-remove-trait-kit':'可將 4 張特徵卡移入移除區',
  'effect-tuck-per-energy':'可依必要能量各放 1 張角色到此卡下',
+ 'effect-raid-witness-order':'選擇要在突襲登場效果之前或之後結算',
+ 'effect-raid-witness-move':'是否將此卡裏向放到突襲角色下？',
+ 'effect-raid-attach':'從手牌或場外選擇 1 張卡裏向放到突襲角色下。從手牌放入時抽 1 張。',
  'effect-raid-top-instead':'退場時可改將突襲最上層放到場外',
  'effect-pay-hand-kit':'將 2 張手牌放到場外',
  'effect-retire-replay':'退場其他前線角色後再發動登場效果',
@@ -1849,8 +1852,8 @@ export function uiActionLabel(action,{pack,state}={}){
    const down=Number.isInteger(state?.pending?.bp)?state.pending.bp:0;
    return '本回合使 '+name()+' BP－'+down;
   }
-  case 'chooseRaidWitness':return action.when==='now'?'先結算突襲見證':
-   action.when==='later'?'稍後結算突襲見證':'不使用突襲見證';
+  case 'chooseRaidWitness':return (action.when==='now'?'先結算':action.when==='later'?
+   '登場效果後結算':'不使用')+'「'+name()+'」的突襲見證';
   case 'chooseRaidAttach':return action.uid===null?'不放入突襲角色下':'將 '+name()+' 裏向放在突襲角色下';
   case 'chooseRaidWitnessMove':return action.mode==='move'?'把此卡裏向放在突襲角色下':'不移動此卡';
   case 'chooseLookTake':return action.uid===null?'不加入手牌':'加入手牌：'+name();
