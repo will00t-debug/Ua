@@ -82,8 +82,8 @@ test('mobile board shares one prevalidated legal set per render and freezes sele
  assert.ok(!slots.includes('legalUniversalActions('),
   'classic V2 board must reuse one validated legal list per render');
  assert.match(script,/legal=legalUniversalActions\(app.packs,s\)/);
- assert.match(script,/legacyPlayer\(v,1,legal\)/);
- assert.match(script,/legacyPlayer\(v,0,legal\)/);
+ assert.match(script,/legacyPlayer\(v,1,legal,choice\)/);
+ assert.match(script,/legacyPlayer\(v,0,legal,choice\)/);
  assert.match(script,/legacyCommands\(legal\)/);
  assert.match(script,/pendingDialog\(legal,v\)/);
  assert.match(script,/app.aiDifficulty=\$\('ai-level'\).value/);

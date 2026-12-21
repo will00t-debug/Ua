@@ -558,115 +558,10 @@ function moveClickPlan({selectedUid,slotUid,line,slot,legal}){
  if(slotUid&&options.some(action=>action.uid===slotUid))return {type:'choose-mover',uid:slotUid};
  return {type:'select'};
 }
-const NORMAL_BOARD_ENTRY=new Set([
- 'play','chooseOutsideExactRest','chooseOutsideColorApRest','chooseOutsideTraitApRest',
- 'chooseOutsideActivePair','chooseOutsideNameRest','chooseOutsideRest',
- 'chooseOutsidePrintedRest','chooseOutsidePrintedActive','chooseOutsidePrinted',
- 'chooseHandNamedRest','chooseHandRest','chooseHandRestCap','chooseHandGirlRest',
- 'chooseMayHandRest','chooseOppFrontRest',
- 'chooseRemovedEnter','chooseNamedZoneDeploy',
-  'chooseOutsideUse','chooseOutsideReferenced','chooseRestReenter',
-  'chooseDeployOutside','chooseOutsideExcept','chooseOutsideColorRest',
-  'chooseOutsideColorTraitActive','chooseHandFreshName','chooseHandRestEntry',
-  'chooseRaidBaseRest','chooseRaidBottomActive','chooseHandFrontActive','chooseDeploySelfActive'
-]);
-// kmr, kjn and aot2 character entry use this set too: select the physical card,
-// then 突襲進場 or 普通進場 only when the print allows both.
-// Ordinary entry taps the destination cell. Raid taps the base, then the
-// destination cell, the same two clicks as a paid Raid.
-// Do not list one execute button per destination. A REST-only print such as
-// Epsilon, Beta, or a raidless yellow Zeke stays normal entry and does not
-// invent Raid.
-const MODE_BOARD_ENTRY=new Set([
- 'choosePrintedRestRaid','chooseOutsideRestOrRaid','chooseHandRestOrRaid','chooseHandActiveOrRaid','chooseTopScript',
- 'chooseNamedOutside','chooseOutsideTraitlessRest','chooseRemovedRestPair',
- 'chooseOutsideOrRest','chooseSayakaReenter','kmr','kjn','aot2'
-]);
-function boardEntryMode(action){
- if(!action||typeof action.uid!=='string'||!action.uid)return null;
- if(!Number.isInteger(action.slot)||action.slot<0||action.slot>3)return null;
- if(action.type==='raid'){
-  if(action.line!=null&&action.line!=='front'&&action.line!=='energy')return null;
-  return 'raid';
- }
- if(action.line!=='front'&&action.line!=='energy')return null;
- if(action.type==='play'||NORMAL_BOARD_ENTRY.has(action.type))return 'normal';
- if(action.type==='chooseRemovedOkabeRaid'||action.type==='chooseOutsideRaid')return 'raid';
- if(action.type==='chooseTrigger'&&(action.mode==='color'||action.mode==='colorOutside'))
-  return 'normal';
- // Same gate as the solo page. A RAID life action becomes a board gesture
- // only after the player chooses 突襲 and the revealed card uid is stamped on.
- if(action.type==='chooseTrigger'&&action.mode==='raid')return 'raid';
- if(!MODE_BOARD_ENTRY.has(action.type))return null;
- // Epsilon and Beta print REST entry only. mode dest is that cell.
- // Do not treat any other kjn mode as Raid.
- if(action.type==='kjn')return action.mode==='dest'?'normal':null;
- if(action.mode==='raid')return 'raid';
- if(action.mode==='enter'||action.mode==='place'||action.mode==='rest'||action.mode==='active')return 'normal';
- return null;
-}
-function boardEntrySelection(legal,uid){
- const mine=(Array.isArray(legal)?legal:[]).filter(action=>
-  boardEntryMode(action)&&action.uid===uid);
- const normal=mine.filter(action=>boardEntryMode(action)==='normal');
- const raid=mine.filter(action=>boardEntryMode(action)==='raid');
- // Only effects explicitly presenting both entry modes require a mode button.
- // Paid hand cards choose ordinary entry by cell, or Raid by tapping a base.
- const paidRaid=raid.some(action=>action.type==='raid');
- return {normal,raid,needsMode:normal.length>0&&raid.length>0&&!paidRaid};
-}
-function entryDestination(action,line,slot,slotUid){
- const dest=action.line==='energy'?'energy':'front';
- if(dest!==line||action.slot!==slot)return false;
- if(typeof action.replaceUid==='string')return action.replaceUid===slotUid;
- if(boardEntryMode(action)==='raid'&&action.baseUid&&slotUid&&action.baseUid===slotUid)
-  return true;
- if(slotUid&&action.baseUid&&action.baseUid!==slotUid)return false;
- return !slotUid;
-}
-function entryClickPlan({selectedUid,entryMode,raidBaseUid=null,line,slot,slotUid,legal}){
- const selection=boardEntrySelection(legal,selectedUid);
- if(!selection.normal.length&&!selection.raid.length)return {type:'idle'};
- const paidRaid=selection.raid.some(action=>action.type==='raid');
- // Standard paid play: empty legal cell = ordinary entry. Tapping a legal
- // Raid base enters the two-step base -> destination flow; no mode button.
- if(paidRaid){
-  // Once a base is fixed, a second occupied card is a destination click,
-  // even if that card is also a legal Raid base.
-  if(raidBaseUid){
-   const hits=selection.raid.filter(action=>action.baseUid===raidBaseUid&&
-    entryDestination(action,line,slot,slotUid));
-   return hits.length?{type:'entry',mode:'raid',actions:hits}:{type:'entry-wait',mode:'raid'};
-  }
-  const baseCandidate=slotUid&&selection.raid.some(action=>action.baseUid===slotUid);
-  if(entryMode!=='normal'&&baseCandidate)return {type:'raid-base',baseUid:slotUid};
-  // An explicitly entered Raid gesture cannot silently become ordinary play
-  // by clicking another occupied cell before choosing its legitimate base.
-  if(entryMode==='raid')return {type:'entry-wait',mode:'raid'};
-  const hits=selection.normal.filter(action=>entryDestination(action,line,slot,slotUid));
-  return hits.length?{type:'entry',mode:'normal',actions:hits}:{type:'entry-wait',mode:'normal'};
- }
- // Effect entry, including kmr and EX15BT/BLC-4-054: choose the card, then
- // 普通進場 or 突襲進場 only when both are printed. Ordinary entry taps the
- // cell. Raid uses the same base, then destination, clicks as a paid Raid.
- const mode=entryMode==='raid'&&selection.raid.length?'raid':
-  entryMode==='normal'&&selection.normal.length?'normal':
-  selection.needsMode?null:selection.raid.length?'raid':'normal';
- if(!mode)return {type:'entry-mode'};
- if(mode==='raid'&&selection.raid.some(action=>action.baseUid)){
-  if(raidBaseUid){
-   const hits=selection.raid.filter(action=>action.baseUid===raidBaseUid&&
-    entryDestination(action,line,slot,slotUid));
-   return hits.length?{type:'entry',mode:'raid',actions:hits}:{type:'entry-wait',mode:'raid'};
-  }
-  const baseCandidate=slotUid&&selection.raid.some(action=>action.baseUid===slotUid);
-  if(baseCandidate)return {type:'raid-base',baseUid:slotUid};
-  return {type:'entry-wait',mode:'raid'};
- }
- const hits=(mode==='raid'?selection.raid:selection.normal)
-  .filter(action=>entryDestination(action,line,slot,slotUid));
- return hits.length?{type:'entry',mode,actions:hits}:{type:'entry-wait',mode};
-}
+// Loaded with the battle UI, shared with the solo renderer.
+function boardEntryMode(action){return battleUi?.boardEntryMode(action)??null;}
+function boardEntrySelection(legal,uid){return battleUi.boardEntrySelection(legal,uid);}
+function entryClickPlan(input){return battleUi.entryClickPlan(input);}
 // Keep these two functions identical to dist/universal-v2/life-raid-flow.mjs.
 // This page stays import-free so the table test can run the file as a script.
 function lifeRaidStage({raid,actions,activated=false,boarding=false}={}){
@@ -838,12 +733,14 @@ function clickZoneCard(card){
  app.zone=null;
  render();
 }
-function zone(title,cards,engineSeat){
+function zone(title,cards,engineSeat,fieldPick){
  const kind=title==='能源線'?'energy':'front';
  const ready=tableReady();
  const slots=(cards||[]).map((card,index)=>{
   const mine=engineSeat===app.room?.seat;
-  const plan=mine?fieldPlan(engineSeat,kind,index,card):{type:'select'};
+  const cell=mine?fieldPick?.cells?.get(kind+index):null;
+  const plan=cell?{type:'entry',mode:fieldPick.raid?'raid':'normal',actions:[cell]}:
+   mine?fieldPlan(engineSeat,kind,index,card):{type:'select'};
   const blocking=mine?inlineBlock(app.room,legalChoices()):null;
   const canBlock=!!(blocking&&kind==='front'&&card&&blocking.blockers.some(action=>action.uid===card.uid));
   const selected=!!(card&&card.uid===app.pick?.uid);
@@ -861,12 +758,17 @@ function zone(title,cards,engineSeat){
    (plan.mode==='raid'?(kind==='energy'?'突襲留後線':'突襲進場'):
     replacing?'替換並移入移除區':'普通進場'):
    plan.type==='raid-base'?'選為突襲底座':canBlock?'阻擋':'';
-  const spoken=[card?.name||card?.cardId||'空位',place].filter(Boolean).join('，');
+  const target=fieldPick?.targets.get(card?.uid);
+  const targetLabel=target?.mode==='massUnpick'?'已選取':target?fieldPick.label:'';
+  const spoken=[card?.name||card?.cardId||'空位',targetLabel||place].filter(Boolean).join('，');
   if(battleUi)return battleUi.onlineBattleCard({el,card,src:cardSrc(card),classes,
    label:spoken,index,line:kind,placement:place,
     definition:onlineCardDefinition(card?.cardId),
    attacking:!!card&&kind==='front'&&app.room.view.battle?.uid===card.uid,
-   blocking:canBlock,click:clickable?()=>clickField(engineSeat,kind,index,card):null,
+   blocking:canBlock,targetLabel,
+   click:fieldPick?.pickBase&&ready&&target?()=>{app.pick={uid:null,raidBaseUid:target.uid};render();}:
+    cell&&ready?()=>sendAction(cell.index):fieldPick?(ready&&target?()=>sendAction(target.index):null):
+    clickable?()=>clickField(engineSeat,kind,index,card):null,
    inspect:card?()=>openOnlineCard(card):null,
    onFacedown:card?()=>openOnlineFacedown(card):null});
   return cardBox(card,{className:classes,click:clickable?()=>clickField(engineSeat,kind,index,card):null,label:spoken});
@@ -986,6 +888,7 @@ function playHint(room){
   if(!pick.uid)return '先選擇要登場的角色。手牌直接點；場外或移除區請先打開該區。';
   if(selection.needsMode&&pick.entryMode!=='normal'&&pick.entryMode!=='raid')
    return '再選擇登場方式：普通進場或突襲進場。';
+  if(selection.raid.some(a=>a.type==='chooseAttackEndRaid'))return '底座已固定，請點突襲登場位置。';
   if(selection.raid.some(a=>a.type==='raid'))return pick.raidBaseUid?
    '一般突襲：已選好底座，請點合法登場位置（可點後線底座原位）。':
    pick.entryMode==='raid'?
@@ -1301,7 +1204,7 @@ function effectEntryGallery(room){
    img?el('span',{class:'online-inspection-art',
      style:'display:block;width:100%;max-width:96px;max-height:138px;aspect-ratio:63/88;overflow:hidden'},img):null,
    el('strong',{text:name}),
-   el('small',{text:canEnter?'選擇登場 · 再點位置':'選擇下方效果'}));
+   el('small',{text:entries.some(a=>a.uid===uid&&a.type==='chooseHandReenterUnder')?'將這張手牌放到場外，再點前線格子讓角色回場':canEnter?'選擇登場 · 再點位置':'選擇下方效果'}));
   grid.append(tile);
   if(options.length){
    const actions=el('div',{class:'online-inspection-options','aria-label':name+' 的合法操作'});
@@ -1494,7 +1397,7 @@ function matchView(){
   const placing=!!placement||!!app.pick?.uid&&legalChoices().some(action=>boardEntryMode(action));
   return battleUi.renderOnlineBattle({room,el,siteHeader:arenaHeader(),notices:notices(),
    renderLine:zone,hand:ownHand(you),actions,choices:legalChoices(),log,consent:consentControl(),
-   selectedUid:app.pick?.uid,paused:app.inspectionPaused&&!placement,placing,
+   selectedUid:app.pick?.uid,raidBaseUid:app.pick?.raidBaseUid,onResetBase:()=>{app.pick=null;render();},paused:app.inspectionPaused&&!placement,placing,
    publicCards:(view.openTriggers||[]).length?view.openTriggers:(lastPublic?.cards||[]).filter(card=>card?.cardId&&[0,1].includes(card.owner)),
    blocking:inlineBlock(room,legalChoices()),onAction:sendAction,
    onPause:()=>{app.inspectionPaused=true;render();},onResume:()=>{app.inspectionPaused=false;render();},

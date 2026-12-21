@@ -3,6 +3,7 @@
 // and event-use history. This file does not import the engine.
 // Q2079: use-time identity, not a retroactive rewrite.
 import {cardHasName,cardCountsAsEvent} from './field-conditions.mjs';
+import {hasFaceUpRaidBase} from './raid-box.mjs';
 import {originalEffectsDisabled} from './continuous-states.mjs';
 
 const DENJI='デンジ';
@@ -41,12 +42,17 @@ export function csmEventUseCount(s,owner,card,exceptUid=null){
  return n;
 }
 
+// AP planning also calls this with an ID-only card reader.
+function makimaAuraSource(c,id){
+ return id==='CSM-1-022'||(id==='CSM-1-024'&&hasFaceUpRaidBase(c));
+}
+
 export function csmAlsoEventAuraLive(s,owner,card){
  if(s.csmAlsoEventGrant?.[owner]===s.turn)return true;
  for(const c of s.players[owner]?.front||[]){
   if(!c||originalEffectsDisabled(s,c))continue;
   const id=card(c)?.id;
-  if(id==='CSM-1-022'||id==='CSM-1-024')return true;
+  if(makimaAuraSource(c,id))return true;
  }
  return false;
 }
@@ -60,7 +66,7 @@ function csmAlsoEventAuraAt(s,owner,order,card){
  // only front-line moves after this hand use, starting from the current board.
  const makimaIds=new Set(['CSM-1-022','CSM-1-024']);
  const frontAtUse=new Set((s.players[owner]?.front||[]).filter(c=>
-  c&&makimaIds.has(card(c)?.id)&&!originalEffectsDisabled(s,c)).map(c=>c.uid));
+  c&&makimaAuraSource(c,card(c)?.id)&&!originalEffectsDisabled(s,c)).map(c=>c.uid));
  const moves=s.zoneMoveEvents||[];
  for(let i=moves.length-1;i>=0;i--){
   const e=moves[i];
@@ -70,7 +76,14 @@ function csmAlsoEventAuraAt(s,owner,order,card){
   // Undo the move. front->outside restores Makima's earlier aura; a later
   // hand->front must not make an earlier character play count as an event.
   if(e.to==='front')frontAtUse.delete(e.uid);
-  if(e.from==='front')frontAtUse.add(e.uid);
+  if(e.from==='front'){
+   // The base moves under the top immediately before a Raid entry.
+   // A later ordinary replay of the same physical card starts a new stay.
+   const entry=moves.slice(0,i).findLast(m=>m.uid===e.uid&&
+    (m.to==='front'||m.to==='energy')&&m.from!=='front'&&m.from!=='energy');
+   if(e.cardId==='CSM-1-022'||(entry&&moves.some(m=>m.order===entry.order-1&&
+    m.to==='raid-under'&&m.sourceUid===e.uid&&m.reason==='rule')))frontAtUse.add(e.uid);
+  }
  }
  return frontAtUse.size>0;
 }

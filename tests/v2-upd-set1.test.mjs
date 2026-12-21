@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {dispatchRoom} from '../server/domain.mjs';
+import {fieldChoice,inspectedPlacement} from '../dist/universal-v2/field-choice-ui.mjs';
 import {updCatalog,UPD_BOOSTER_RARITIES,UPD_RAID_FRAME_IDS} from '../dist/upd/catalog.mjs';
 import {updDisplayImage} from '../dist/upd/art.mjs';
 import {updSharedProgram} from '../dist/universal-v2/upd/programs.mjs';
@@ -1184,6 +1185,9 @@ test('UPD-1-006 Q2510 swaps full lines together without removing either characte
  s=act(s,a=>a.mode==='massPick'&&a.uid===energy.uid);
  const confirm=legalUniversalActions(pack,s).find(a=>a.mode==='massConfirm');
  assert.match(uiActionLabel(confirm,{pack,state:s}),/2 張角色/);
+ const massPick=fieldChoice(universalPublicView(pack,s,0),legalUniversalActions(pack,s));
+ assert.equal(massPick.targets.get(step.uid).mode,'massUnpick');
+ assert.deepEqual(massPick.skip,confirm);
  s=dispatchUniversalAction(pack,s,confirm);
  assert.ok(legalUniversalActions(pack,s).every(a=>a.replaceUid===undefined));
  assert.match(uiActionLabel(legalUniversalActions(pack,s)[0],{pack,state:s}),/玉藻十字|タマモ|013/);
@@ -1758,6 +1762,7 @@ test('a Haru Urara draw waits until Rice Shower completes its two-card cost and 
  assert.equal(s.players[0].deck[0].uid,top);
  s=act(s,a=>a.mode==='discard'&&a.uid===ordinary.uid);
  assert.equal(s.players[0].hand.length,0);
+ assert.equal(fieldChoice(universalPublicView(pack,s,0),legalUniversalActions(pack,s)).skip.mode,'skipActive');
  s=act(s,a=>a.mode==='skipActive');
  s=act(s,a=>a.mode==='buff'&&a.uid===ally.uid);
  assert.deepEqual(s.players[0].hand.map(c=>c.uid),[top]);
@@ -2085,6 +2090,10 @@ for(const retire of [false,true])test('UPD-1-060 online: finish deck-bottom orde
  mine=choose(a=>a.mode==='pick'&&a.uid===palmer.uid);
  assert.equal(mine.inspection.stage,'restSlot');
  assert.equal(mine.inspection.placementUid,palmer.uid);
+ const slots=fieldChoice(mine.view,legalUniversalActions(pack,room.match));
+ const seen=universalPrivateChoices(pack,room.match,0).inspected;
+ assert.ok(inspectedPlacement(slots,room.match.pending,seen)?.cells.has('front1'));
+ assert.equal(inspectedPlacement(slots,room.match.pending,seen.filter(c=>c.uid!==palmer.uid)),null);
  assert.ok(mine.inspection.cards.some(c=>c.uid===palmer.uid));
  assert.ok(mine.choices.every(a=>a.type==='uma'&&a.mode==='fieldSlot'&&!a.uid));
  assert.equal(view(1).inspection,null);
@@ -2155,6 +2164,8 @@ for(const full of [false,true])test('UPD-1-067 online: revealed Teio goes from c
  mine=choose(a=>a.mode==='restEnter');
  assert.equal(mine.inspection.stage,'enterSlot');
  assert.equal(mine.inspection.placementUid,teio.uid);
+ const slots=fieldChoice(mine.view,legalUniversalActions(pack,room.match));
+ assert.ok(inspectedPlacement(slots,room.match.pending,universalPrivateChoices(pack,room.match,0).inspected));
  assert.deepEqual(mine.inspection.cards.map(c=>c.uid),[teio.uid]);
  assert.ok(mine.choices.every(a=>a.type==='uma'&&a.mode==='slot'&&!a.uid));
  assert.equal(view(1).inspection,null);
@@ -2289,12 +2300,26 @@ test('UPD-1-043 puts one current-energy character under the deck, then adds up t
  assert.equal(s.pending.choices.includes(groove.uid),false);
  assert.equal(s.pending.choices.includes(printedFour.uid),false);
  assert.equal(s.pending.choices.includes(taxed.uid),false);
+ const legal=legalUniversalActions(pack,s);
+ const direct=fieldChoice(universalPublicView(pack,s,0),legal);
+ assert.deepEqual([...direct.targets.keys()].sort(),[creek.uid,border.uid].sort());
+ assert.equal(direct.targets.get(creek.uid),legal.find(a=>a.uid===creek.uid));
+ const room={code:'ABCD2345',status:'playing',revision:1,first:0,match:s,log:[],updatedAt:1,
+  seats:[0,1].map(side=>({userId:'user'+side,username:'玩家'+side,title:'upd',battleCounts:counts}))};
+ const repos={pruneRooms(){},loadRoom:()=>structuredClone(room),saveRoom(){}};
+ const mine=dispatchRoom(repos,{op:'view',code:room.code,userId:'user0'},2).public;
+ assert.equal(mine.inspection,null);
+ const online=fieldChoice(mine.view,mine.choices,mine.seat,true);
+ assert.equal(online.targets.get(border.uid),mine.choices.find(a=>a.uid===border.uid));
+ assert.equal(fieldChoice(mine.view,mine.choices,1,true),null);
+ assert.equal(fieldChoice(mine.view,[...mine.choices,mine.choices[0]],0,true),null);
  assert.equal(uiActionLabel({type:'uma',mode:'bottom',uid:creek.uid},{pack,state:s}),
   '將 '+pack.cards['UPD-1-010'].name+' 放到牌庫下面');
  s=act(s,a=>a.type==='uma'&&a.mode==='bottom'&&a.uid===creek.uid);
  assert.equal(s.pending.op,'lookFiltered');
  assert.equal(s.pending.take,undefined);
  assert.equal(s.players[0].deck.at(-1).uid,creek.uid);
+ assert.equal(fieldChoice(universalPublicView(pack,s,0),legalUniversalActions(pack,s)),null);
  assert.deepEqual(s.pending.uids,[eventA.uid,oguri.uid,haru.uid,eventB.uid]);
  const looked=universalPrivateChoices(pack,s,0);
  assert.deepEqual(looked.inspected.map(card=>card.uid),s.pending.uids);

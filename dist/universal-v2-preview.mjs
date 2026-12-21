@@ -1,3 +1,4 @@
+import {fieldChoice,showFieldChoice,inspectedPlacement} from './universal-v2/field-choice-ui.mjs';
 import {makeUmaHandPlacementPicker} from './universal-v2/uma-hand-placement-ui.mjs?v=20261207upd16';
 import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // Experimental manual UNION ARENA V2 browser preview.
@@ -38,7 +39,8 @@ import {V2_EDITOR_TRANSFER_KEY} from './v2-editor-compat.mjs?v=20261201gim2c';
 import {generateMatchSeed} from './v2-match-random-seed.mjs';
 import {recordDeckResult} from './deck-records.mjs';
 import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveSoloFirst,matchesSoloFirst,
- SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY} from './universal-v2/solo-battle-session.mjs?v=20261201randomfirst';
+ SOLO_BATTLE_URL,SOLO_BATTLE_PROGRESS_KEY,isDesignatedWhiteSword} from './universal-v2/solo-battle-session.mjs?ws=97';
+import {WHITE_SWORD_V16_POLICY,appendV16History,buildV16Request,guardMemory,resolveSwordAction} from './universal-v2/white-sword-v16/bridge.mjs?ws=97';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
  universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043';
@@ -69,6 +71,7 @@ import {publicPreviewActionLabel,makeUniversalPreviewReplay,appendUniversalRepla
  collectPublicCardResults,publicPreviewTranscript} from './universal-v2/preview-replay.mjs';
 import {coachHeader,newCoachMatchId} from './universal-v2/coach-record.mjs';
 import {createCoachBattle} from './universal-v2/coach-battle.mjs?v=20261205undo1';
+import {newSwordShare,snapshotSwordShare,mountSwordShare} from './universal-v2/white-sword-stats.mjs?v=113';
 import {coachLiveNote,mountCoachReview} from './universal-v2/coach-review.mjs?v=20261104facedown1';
 import {DESKTOP_BATTLE_QUERY,isDesktopBattlefield,mountDesktopBattlefield}
  from './universal-v2/desktop-battle-ui.mjs?v=20261105ref1';
@@ -206,6 +209,7 @@ function pushHistory(text){
 }
 let publicMoveSerial=0;
 function notePublicMove(packs,before,after,action,player){
+ if(whiteSwordV16On()&&swordDeck(0))app.v16History=appendV16History(packs,after,player,action,app.v16History);
  const cards=collectPublicCardResults(packs,before,after,action);
  if(!cards.length)return;
  const actor=player===0?'你':'電腦';
@@ -518,7 +522,9 @@ function pendingEntrySelectControl(card,legal){
  const name=catalogue?.name||(card.cardId?cardDef(card.side,card.cardId)?.name:null)||card.name;
  const activeEntry=app.state?.pending?.kind==='effect-deploy-self-active';
  const selection=boardEntrySelection(legal,card.uid);
- const caption=activeEntry?'以活動狀態登場 · 再點格子':
+ const caption=selection.normal.some(a=>a.type==='chooseHandReenterUnder')?'將這張手牌放到場外，再點前線格子讓角色回場':
+  selection.raid.some(a=>a.type==='chooseAttackEndRaid')?'選擇此角色 · 再點突襲登場位置':
+  activeEntry?'以活動狀態登場 · 再點格子':
   selection.needsMode?'選擇此角色 · 再選登場方式':
   selection.raid.length?'選擇此角色 · 再點底板與登場格子':
   '選擇此角色 · 再點登場格子';
@@ -603,6 +609,16 @@ function revealFocusSheet(card){
  if(stats)copy.append(el('p',{class:'note',text:stats}));
  figure.append(copy,el('p',{class:'v2-reveal-effect',text:effect}));
  return figure;
+}
+function soloFieldChoice(s,view,legal){
+ const choice=fieldChoice(view,legal,0,false,{raidBaseUid:app.raidBaseUid});
+ if(!choice)return null;
+ // A field target must never hide a simultaneous reveal or inspection.
+ const details=universalPrivateChoices(app.packs,s,0);
+ if(details?.inspected?.length)return inspectedPlacement(choice,s.pending,details.inspected);
+ if(pendingFocusCard(app.packs,s)||
+  milledOutsideCards(app.packs,s).length||controllerDeckWindowCards(s,app.packs,legal).length)return null;
+ return choice;
 }
 function pendingDialog(legal,view){
  const s=app.state;
@@ -790,7 +806,9 @@ function finishMessage(){
 }
 // V2 rules + classic BLEACH Arena table. These are presentation-only adapters.
  // Every command comes from the V2 legal action list; no old reducer is imported.
-function legacySlot(view,side,line,index,legal){
+function legacySlot(view,side,line,index,legal,choice){
+ const cell=side===0?choice?.cells?.get(line+index):null;
+ const targetAction=cell||choice?.targets.get(view.players[side][line][index]?.uid);
  const v=view.players[side],c=v[line][index];
  const yours=side===0&&uiActor(app.state)===0&&!app.busy;
  const blocking=!app.busy?inlineBlockDecision(view,legal):null;
@@ -800,7 +818,7 @@ function legacySlot(view,side,line,index,legal){
  const attackBadges=c&&line==='front'?frontAttackKeywordBadges(app.packs,app.state,side,index):[];
  const selected=!!c&&c.uid===app.selectedUid;
  const moving=yours&&app.state.phase==='move';
- const plan=!yours||blocking?{type:'select'}:moving&&!legal.some(action=>boardEntryMode(action))?
+ const plan=cell?{type:'entry',mode:choice.raid?'raid':'normal',actions:[cell]}:!yours||blocking?{type:'select'}:moving&&!legal.some(action=>boardEntryMode(action))?
   moveClickPlan({selectedUid:app.selectedUid,slotUid:c?.uid||null,line,slot:index,legal}):
   entryClickPlan({selectedUid:app.selectedUid,entryMode:app.entryMode,raidBaseUid:app.raidBaseUid,
    line,slot:index,slotUid:c?.uid||null,legal});
@@ -820,7 +838,7 @@ function legacySlot(view,side,line,index,legal){
  const btnSlot=el('button',{type:'button',class:'slot'+(c?' occupied':'')+
   (c&&!c.ready?' rested':'')+(selected?' selected':'')+
   (attacking?' v2-attacking':'')+(attackBadges.length?' v2-has-attack-keywords':'')+
-  (blockAction?' v2-can-block':'')+
+  (blockAction||targetAction?' v2-can-block':'')+
   (moveSource?' move-source':'')+(pickRaidBase||raidBase?' raid-base':'')+
   (place?' destination':''),
   'aria-label':(side===0?'你的':'對手的')+(line==='front'?'前線':'能源線')+
@@ -854,6 +872,10 @@ function legacySlot(view,side,line,index,legal){
    {class:'v2-attack-keywords v2-attack-keywords-card','aria-hidden':'true'},
    ...attackBadges.map(({type,text})=>el('em',
     {class:'v2-attack-keyword v2-keyword-'+type,text}))));
+  if(targetAction&&!cell){
+   btnSlot.setAttribute('aria-label',btnSlot.getAttribute('aria-label')+'，'+choice.label);
+   btnSlot.append(el('span',{class:'v2-block-option',text:targetAction.mode==='massUnpick'?'已選取':choice.label,'aria-hidden':'true'}));
+  }
   if(blockAction)btnSlot.append(el('span',{class:'v2-block-option',text:'阻擋','aria-hidden':'true'}));
  }else btnSlot.append(el('span',{class:'slotIndex',text:'0'+(index+1)}));
  let held=false;
@@ -877,6 +899,12 @@ function legacySlot(view,side,line,index,legal){
   if(eventHitsFacedownBadge(event)){openFacedownSheet(side,c);return;}
   if(held){held=false;return;}
   if(app.inspectionPaused){if(c)showFieldSheet(side,line,c,d);return;}
+  if(choice){
+   if(choice.pickBase&&targetAction){app.raidBaseUid=targetAction.uid;render();return;}
+   if(targetAction)applyAction(targetAction);
+   else if(c)showFieldSheet(side,line,c,d);
+   return;
+  }
   // Display public opponent card art on tap; no game action is dispatched.
   if(!yours){if(c)showFieldSheet(side,line,c,d);return;}
   if(blocking){
@@ -912,10 +940,10 @@ function legacySlot(view,side,line,index,legal){
  });
  return btnSlot;
 }
-function legacyLine(view,side,line,legal){
+function legacyLine(view,side,line,legal,choice){
  const p=view.players[side],label=el('span',{class:'lineLabel '+line,text:line==='front'?'前線 FRONT':'能源 ENERGY'});
  const slots=el('div',{class:'slots'});
- for(let i=0;i<4;i++)slots.append(legacySlot(view,side,line,i,legal));
+ for(let i=0;i<4;i++)slots.append(legacySlot(view,side,line,i,legal,choice));
  const piles=el('div',{class:'piles'});
  const yours=side===0&&uiActor(app.state)===0&&!app.busy;
  if(line==='front'){
@@ -951,7 +979,7 @@ function legacyAp(view,side,legal,player){
  if(!faced){
   const dots=el('div',{class:'apDots','aria-label':player.apReady+'/'+player.apTotal+' AP'});
   for(let i=0;i<3;i++)dots.append(el('i',{class:i<player.apReady?'available':i>=player.apTotal?'locked':''}));
-  dots.append(el('span',{text:'AP'}));
+  dots.append(el('span',{text:IS_BATTLE_PAGE&&window.matchMedia(PHONE_TABLE).matches?'AP '+player.apReady+'/'+player.apTotal:'AP'}));
   return dots;
  }
  const yours=side===0&&uiActor(app.state)===0&&!app.busy;
@@ -976,7 +1004,7 @@ function legacyAp(view,side,legal,player){
  row.append(el('span',{class:'apCount',text:player.apReady+'/'+player.apTotal}));
  return row;
 }
-function legacyPlayer(view,side,legal){
+function legacyPlayer(view,side,legal,choice){
  const p=view.players[side],mine=side===0;
  const resources=el('div',{class:'playerResources'});
  const colorStr=Object.entries(p.energyByColor).filter(([,v])=>v>0)
@@ -989,9 +1017,57 @@ function legacyPlayer(view,side,legal){
     el('small',{text:app.state.active===side?'目前回合':'等待回合'}))),resources);
  const area=el('section',{class:'playerArea'+(mine?'':' opponent'),
   'aria-label':mine?'你的場地':'電腦場地'},info);
- if(mine){area.append(legacyLine(view,side,'front',legal),legacyLine(view,side,'energy',legal),legacyLife(p.lifeCount));}
- else{area.append(legacyLife(p.lifeCount),legacyLine(view,side,'energy',legal),legacyLine(view,side,'front',legal));}
+ if(mine){area.append(legacyLine(view,side,'front',legal,choice),legacyLine(view,side,'energy',legal,choice),legacyLife(p.lifeCount));}
+ else{area.append(legacyLife(p.lifeCount),legacyLine(view,side,'energy',legal,choice),legacyLine(view,side,'front',legal,choice));}
  return area;
+}
+// Keep the original legal-action handlers when changing the phone layout.
+const PHONE_TABLE='(max-width:760px) and (orientation:portrait), (orientation:landscape) and (max-width:1024px) and (max-height:459px), (orientation:landscape) and (max-width:760px)';
+function mountPhoneTable({title,coach,arena,handArea,log,view}){
+ const controls=title.querySelector('.matchControls');
+ controls.prepend(btn('返回對戰設定',()=>$('exit-battle')?.click(),'btn small'));
+ if(coach)controls.append(coach);
+ controls.append(log);
+ const root=document.documentElement;
+ if(document.fullscreenEnabled&&root.requestFullscreen){
+  const expand=btn('全螢幕',async()=>{
+   try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await root.requestFullscreen();
+   }catch{expand.textContent='無法全螢幕';}
+  },'phone-screen');
+  const sync=()=>{expand.textContent=document.fullscreenElement?'退出全螢幕':'全螢幕';};
+  sync();
+  title.querySelector('.v2-mobile-menu-toggle').before(expand);
+ }
+ const mine=arena.querySelector('.playerArea:not(.opponent) .playerInfo');
+ const draw=handArea.querySelector('.phone-draw');
+ if(draw&&mine){
+  draw.textContent='抽牌 1 AP';
+  mine.append(draw);
+ }
+ const hand=view.players[0].hand||[];
+ const picked=hand.find(c=>c.uid===app.selectedUid);
+ const card=picked||hand[0];
+ if(card){
+  const def=cardDef(0,card.cardId)||{};
+  const preview=btn('',()=>showFieldSheet(0,'hand',card,def),'phone-preview');
+  const name=def.name||card.cardId;
+  preview.setAttribute('aria-label','查看手牌效果：'+name);
+  preview.append(el('img',{src:imgUrl(0,card.cardId),alt:name}),el('span',{text:name+' · 查看效果'}));
+  handArea.querySelector('.hand').before(preview);
+ }
+ const clear=()=>{
+  if(!app.selectedUid||app.state.pending||app.busy||app.lifeRaidBoard||app.inspectionPaused)return;
+  app.selectedUid=null;app.targetChoices=null;app.raidBaseUid=null;app.entryMode=null;render();
+ };
+ handArea.addEventListener('click',event=>{
+  if(event.target.matches('.hand,.handArea,.handTitle'))clear();
+ });
+ if(picked&&!app.state.pending&&!app.busy&&!app.inspectionPaused){
+  const heading=handArea.querySelector('.handTitle');
+  heading.lastElementChild.replaceChildren(btn('查看',()=>showFieldSheet(0,'hand',picked,cardDef(0,picked.cardId)||{}),'phone-detail'),btn('取消',clear,'phone-detail'));
+ }
 }
 function legacyHand(view,legal){
  const cards=view.players[0].hand||[];
@@ -1161,6 +1237,7 @@ function legacyCommands(legal){
     selection.normal.length?
     '普通登場點合法格子；突襲可按突襲進場或先點底座。':
     '一般突襲：先點合法底座，再點登場位置。'):
+    selection.raid.some(a=>a.type==='chooseAttackEndRaid')?'底座已固定，請點突襲登場位置。':
     chosen==='raid'?(app.raidBaseUid?
     '已選好底板，請點登場格子（可點底板原位）。':
     '突襲登場：先點底板，再點登場格子。'):
@@ -1185,7 +1262,7 @@ function legacyCommands(legal){
  for(const a of list){
   shown.add(a);
   bar.append(btn(uiActionLabel(a,{pack:app.packs,state:s}),
-   ()=>{app.targetChoices=null;applyAction(a);},'btn small quiet'));
+   ()=>{app.targetChoices=null;applyAction(a);},a.type==='extraDraw'?'btn small quiet phone-draw':'btn small quiet'));
  }
  for(const a of pendingRest){
   if(shown.has(a))continue;
@@ -1202,6 +1279,8 @@ function saveBattleProgress(){
  if(!IS_BATTLE_PAGE||!app.launch||!app.state||!app.replay)return;
  try{
   const data={version:1,launchId:app.launch.config.id,state:app.state,replay:app.replay,
+   ...(whiteSwordV16On()?{v16History:app.v16History,swordMemory:app.swordMemory,aiFallbacks:app.aiFallbacks,
+    swordRevision:app.swordRevision,swordShare:snapshotSwordShare(app.swordShare)}:{}),
    history:app.history.slice(0,2500),recordNoted:app.recordNoted,
    aiCompletedSteps:app.aiCompletedSteps,lastAiProgress:app.lastAiProgress,
    coach:app.coachBattle?.snapshot?.()||null};
@@ -1228,6 +1307,14 @@ function restoreBattleProgress(){
    return false;
   assertUniversalMatch(app.packs,data.state);
   app.state=data.state;app.replay=data.replay;
+  if(cfg.whiteSwordV16){
+   // Sessions saved before R113 keep their original AI and stats bucket.
+   app.swordRevision=data.swordRevision==='ws113'?'ws113':'ws697';
+   app.swordShare=snapshotSwordShare(data.swordShare);
+   app.swordMemory=guardMemory(data.swordMemory,data.state.turn);
+   app.v16History=Array.isArray(data.v16History)?data.v16History.slice(-8):[];
+   app.aiFallbacks=Number.isSafeInteger(data.aiFallbacks)?data.aiFallbacks:0;
+  }
   app.history=data.history.filter(x=>typeof x==='string').slice(0,2500);
   app.recordNoted=data.recordNoted===true;
   app.aiCompletedSteps=Number.isInteger(data.aiCompletedSteps)?data.aiCompletedSteps:0;
@@ -1499,7 +1586,8 @@ function coachApi(){
 }
 function coachHeaderNow(matchId){
  return coachHeader({matchId,packs:app.packs,counts:app.launch.decks[0].counts,
-  aiVersion:aiPolicyFor(app.aiDifficulty),engineVersion:app.state?.version});
+  aiVersion:app.swordRevision==='ws113'&&whiteSwordV16On()?'white-sword-r113':aiPolicyFor(app.aiDifficulty),
+  engineVersion:app.state?.version});
 }
 function coachStatusText(){
  const coach=app.coachBattle,session=coach?.session;
@@ -1507,7 +1595,7 @@ function coachStatusText(){
  if(session?.signedIn===false)return '已同意，但尚未登入，不會上傳。';
  if(session?.lastError)return session.lastError;
  const queued=coach.queued||0;
- return '已上傳 '+(session?.uploaded||0)+' 筆，佇列 '+(queued)+' 筆。只記錄你看得到的決策，AI 操作不會混進示範。要讓電腦用這些紀錄，請到教 AI 頁學習，再選「學習」難度。';
+ return '已上傳 '+(session?.uploaded||0)+' 筆，佇列 '+(queued)+' 筆。示範只包含你當時能看到的決策，單人除錯重播另存。要讓電腦用這些紀錄，請到教 AI 頁學習，再選「學習」難度。';
 }
 function coachStatusShort(){
  const coach=app.coachBattle,session=coach?.session;
@@ -1595,6 +1683,9 @@ function renderCoachReview(target){
    btn('重開對局',()=>startGame(),'btn small'),
    el('a',{href:'/coach.html',class:'btn small',text:'紀錄',title:'查看、匯出或刪除紀錄'})));
  if(outcome)header.append(el('p',{class:'note',text:outcome}));
+ if(IS_BATTLE_PAGE&&app.swordShare&&whiteSwordV16On()){
+  mountSwordShare(header.querySelector('.coach-review-actions'),{app,session,el,save:saveBattleProgress});
+ }
  target.replaceChildren(header);
  mountCoachReview(target,{
   packs:app.packs,replay:app.replay,
@@ -1686,6 +1777,7 @@ function render(){
  }
  const v=universalPublicView(app.packs,s,0),legal=presentLifeRaid(legalUniversalActions(app.packs,s));
  const block=app.busy?null:inlineBlockDecision(v,legal);
+ const choice=app.busy||app.inspectionPaused?null:soloFieldChoice(s,v,legal);
  const mobileMenu=btn('☰ 對局選單',()=>{
   const header=mobileMenu.closest('.matchHeader');
   const open=header?.classList.toggle('tools-open')===true;
@@ -1753,11 +1845,17 @@ function render(){
  const phasesEl=el('div',{class:'phaseBar','aria-label':'回合階段'});
  for(const [n,name] of [['start','開始'],['move','移動'],['main','主要'],['attack','攻擊']])
   phasesEl.append(el('span',{class:s.phase===n?'current':'',text:name}));
+ const turnLabel=el('strong',{class:'flow-turn',text:'第 '+s.turn+' 回合 · '+(s.active===0?'你的回合':'電腦回合')});
+ turnLabel.dataset.side=s.active===0?'self':'opponent';
+ phasesEl.prepend(turnLabel);
  middle.append(phasesEl);
  if(block){
   arena.classList.add('v2-blocking');
   middle.classList.add('v2-block-controls');
   middle.replaceChildren(blockBoardPrompt(block));
+ }else if(choice){
+  showFieldChoice(el,arena,middle,choice,applyAction);
+  if(choice.raid)middle.append(btn('重選底座',()=>{app.raidBaseUid=null;render();},'btn small'));
  }
  if(next&&uiActor(s)===0&&!app.busy)
   middle.append(el('div',{class:'v2-middle-next'},
@@ -1766,7 +1864,7 @@ function render(){
   noteAiRecord(s);
   arena.append(el('div',{class:'resultBanner'},el('h2',{text:s.winner===0?'你獲勝了！':'電腦獲勝'})));
  }
- arena.append(legacyPlayer(v,1,legal),middle,legacyPlayer(v,0,legal));
+ arena.append(legacyPlayer(v,1,legal,choice),middle,legacyPlayer(v,0,legal,choice));
  const handArea=el('section',{class:'handArea'},
   el('header',{class:'handTitle'},
    el('span',{text:'你的手牌 · '+v.players[0].hand.length+' 張'}),
@@ -1779,7 +1877,7 @@ function render(){
   app.lifeRaidBoard?(app.raidBaseUid?'已選好底板，請點登場格子。':'突襲登場：先點底板，再點登場格子。'):
   deploying&&uiActor(s)===0&&!app.busy?
    '先選角色。能選擇時再決定突襲進場或普通進場，最後直接點要登場的格子。':
-  s.pending?'請完成效果選擇。':
+  choice?choice.hint:s.pending?'請完成效果選擇。':
   app.busy?'AI 正在思考與操作…':s.status==='finished'?'對局結束':
   uiActor(s)===1?'電腦回合已暫停，可按上方「AI 沒反應？重新繼續」。':
   '點手牌再點亮起的場上位置，即可用 V2 合法動作出牌。'}));
@@ -1789,6 +1887,7 @@ function render(){
  const log=el('details',{class:'v2-log panel'},el('summary',{text:'對局紀錄（'+app.history.length+' 步）'}),
   el('ol',{class:'history'},...app.history.slice(0,70).map(x=>el('li',{text:x}))));
  target.append(log);
+ if(IS_BATTLE_PAGE&&window.matchMedia(PHONE_TABLE).matches)mountPhoneTable({title,coach,arena,handArea,log,view:v});
  if(IS_BATTLE_PAGE&&isDesktopBattlefield())mountDesktopBattlefield({
   arena,header:title,log,view:v,selectedUid:app.selectedUid,el,
   lifeTargetActions:legal,onLifeTargetAction:applyAction,
@@ -1810,7 +1909,7 @@ function render(){
      onChoose:action=>applyAction(action)});
    }});
  }
- const prompt=pendingDialog(legal,v);
+ const prompt=choice?null:pendingDialog(legal,v);
  // Keep the review-only return control in the phase row, outside the hand.
  if(prompt)(prompt.classList.contains('v2-inspection-return')?middle:target).append(prompt);
  if(revealed)mountTriggerOverlay(revealed);
@@ -1872,6 +1971,7 @@ function applyAction(a){
   // Only accepted human actions consume an undo slot. The reducer and replay
   // are immutable transitions; history and public popup arrays are copied.
   const undoPoint={state:previous,history:app.history.slice(),replay:app.replay,
+   v16History:app.v16History,swordMemory:app.swordMemory,
    publicMoves:app.publicMoves.slice(),aiCompletedSteps:app.aiCompletedSteps,
    aiFallbacks:app.aiFallbacks,lastAiProgress:app.lastAiProgress,
    coachLastAi:app.coachBattle?.session?.lastAi||null,coachStepKey:null};
@@ -1894,7 +1994,9 @@ function applyAction(a){
   saveBattleProgress();
   app.selectedUid=null;app.raidBaseUid=null;app.entryMode=null;app.targetChoices=null;app.inspectionPaused=false;app.error='';app.allActions=false;
   app.lifeRaidKey=null;app.lifeRaidActivated=false;app.lifeRaidBoard=false;
-  maybeFinishCoach();render();driveAi();
+  maybeFinishCoach();
+  if(app.swordShare&&app.state.status==='finished')saveBattleProgress();
+  render();driveAi();
  }catch(e){
   const message=e?.message||String(e);
   console.error('V2 human action failure',a.type,openingStep,e);
@@ -1904,8 +2006,11 @@ function applyAction(a){
 function undoMove(){
  if(!app.undoStack.length||app.busy)return;
  const undo=app.undoStack.pop();
+ app.swordShare=null;
  resetAi();
  app.state=undo.state;app.history=undo.history;app.replay=undo.replay;
+ app.v16History=undo.v16History;
+ app.swordMemory=undo.swordMemory;
  app.publicMoves=undo.publicMoves;
  app.aiCompletedSteps=undo.aiCompletedSteps;app.aiFallbacks=undo.aiFallbacks;
  app.lastAiProgress=undo.lastAiProgress;
@@ -1935,6 +2040,7 @@ function manualAiStep(){
   const previous=app.state;
   const replayIndex=app.replay.actions.length;
   app.state=dispatchUniversalAction(app.packs,app.state,move,{actor:1});
+  app.swordShare=null;
   assertUniversalMatch(app.packs,app.state);
   rememberAi(move,replayIndex);
   app.replay=appendUniversalReplay(app.replay,move,1);
@@ -1956,6 +2062,14 @@ function manualAiStep(){
  }
 }
 function driveAi(){
+ if(whiteSwordV16On()){
+  paintAiPolicy();
+  if(!app.state||app.busy||app.state.status!=='playing'||uiActor(app.state)!==1)return;
+  app.busy=true;app.autoMoves=0;app.sequence++;
+  app.aiPhaseKey=null;app.aiPhaseCount=0;
+  driveSearchPreview(app.sequence,WHITE_SWORD_V16_POLICY);
+  return;
+ }
  if(whiteSwordOn()){
   if(document.body)document.body.dataset.aiPolicy=WHITE_SWORD_V2_POLICY;
   if(!app.state||app.busy||app.state.status!=='playing'||uiActor(app.state)!==1)return;
@@ -2052,12 +2166,34 @@ const SEARCH_PREVIEW_KEY='ua-ai-v3-preview';
 const HYBRID_MAIN_KEY='ua-hybrid-main-v1';
 const HYBRID_START_KEY='ua-hybrid-start-hard-v1';
 const ATTACK_DIAGNOSTIC_KEY='ua-attack-diagnostic';
+function swordDeck(side){
+ const entry=IS_BATTLE_PAGE?app.launch?.decks?.[side]:
+  validatedLobbyChoice($(side===1?'ai-title':'my-title'),decks,designatedReady);
+ return isDesignatedWhiteSword(entry?.pack?.id,entry?.counts);
+}
+function swordLabel(){
+ const revision=app.swordRevision==='ws697'?'#697':'R113';
+ return '白劍 AI · 兩命防守 '+revision+(swordDeck(0)?'（內戰）':'（跨牌組）');
+}
+function whiteSwordV16On(){
+ if(IS_BATTLE_PAGE)return app.launch?.config?.whiteSwordV16===true;
+ return !!$('white-sword-ai-v16')?.checked&&swordDeck(1);
+}
 function whiteSwordOn(){
  // A per-match setting, not an account-wide model replacement.
  if(IS_BATTLE_PAGE)return app.launch?.config?.whiteSwordV2===true;
  return !!$('white-sword-ai-v2')?.checked&&$('ai-title')?.value==='white-sword';
 }
 function refreshWhiteSwordChoice(){
+ const v16=$('white-sword-ai-v16');
+ if(v16){
+  const canUse=swordDeck(1);
+  if(!canUse)v16.checked=false;
+  v16.disabled=!canUse;
+  const hint=$('white-sword-ai-v16-note');
+  if(hint)hint.textContent=!canUse?'電腦選白劍即可啟用，玩家可用任一合法牌組。':
+   swordDeck(0)?'內戰使用 V16 搭配兩命防守與回合規劃。':'跨牌組使用困難 AI 搭配白劍攻防與回合規劃。';
+ }
  const box=$('white-sword-ai-v2');
  if(!box)return;
  const allowed=$('ai-title')?.value==='white-sword';
@@ -2099,6 +2235,7 @@ function setSearchPreview(on){
  paintAiPolicy();
 }
 function currentAiPolicy(){
+ if(whiteSwordV16On())return WHITE_SWORD_V16_POLICY;
  if(whiteSwordOn())return WHITE_SWORD_V2_POLICY;
  if(hybridStartOn())return HYBRID_START_HARD_POLICY;
  if(hybridMainOn())return HYBRID_MAIN_POLICY;
@@ -2119,7 +2256,9 @@ function paintAiPolicy(){
  const source=document.documentElement.dataset.aiSource||'';
  const routed=policy===HYBRID_MAIN_POLICY||policy===HYBRID_START_HARD_POLICY;
  const route=routed&&lane?' · 上一手 '+lane+'/'+source:'';
- const text='目前 AI policy：'+policy+route;
+ const text=policy===WHITE_SWORD_V16_POLICY
+  ?swordLabel()+(app.aiFallbacks?' · 困難備援 '+app.aiFallbacks+' 次':'')
+  :'目前 AI policy：'+policy+route;
  const live=$('ai-policy-live');
  if(live)live.textContent=text;
  const banner=$('battle-matchup');
@@ -2145,27 +2284,49 @@ function rememberAiRoute(result){
  document.documentElement.dataset.aiLane=route.lane;
  document.documentElement.dataset.aiSource=route.source||'';
 }
+function clearSwordChoice(){
+ for(const id of ['white-sword-ai-v16','white-sword-ai-v2']){
+  const box=$(id);
+  if(box)box.checked=false;
+ }
+}
 function useOriginalAiV3(){
+ clearSwordChoice();
  setHybridStart(false);
  setHybridMain(false);
  setSearchPreview(true);
 }
 function useHybridMain(){
+ clearSwordChoice();
  setHybridStart(false);
  setHybridMain(true);
 }
 function useHybridStart(){
+ clearSwordChoice();
  setSearchPreview(false);
  setHybridMain(false);
  setHybridStart(true);
 }
 function useDifficultyAi(){
+ clearSwordChoice();
  setHybridStart(false);
  setHybridMain(false);
  setSearchPreview(false);
 }
 let searchWorker=null;
 let whiteSwordWorker=null;
+let v16Worker=null;
+function stopV16Worker(){
+ if(v16Worker)v16Worker.terminate();
+ v16Worker=null;
+}
+function v16WorkerHandle(){
+ if(v16Worker)return v16Worker;
+ try{
+  v16Worker=new Worker(new URL('./universal-v2/white-sword-v16/browser-worker.mjs?ws=97&r=113',import.meta.url),{type:'module'});
+  return v16Worker;
+ }catch{return null;}
+}
 function whiteSwordWorkerHandle(){
  if(whiteSwordWorker)return whiteSwordWorker;
  try{
@@ -2207,12 +2368,13 @@ function commitAiAction(choice,reason){
  app.lastAiProgress=choice.type+' · T'+app.state.turn+'/'+app.state.phase;
 }
 function driveSearchPreview(sequence,policy=null){
- const specialist=policy===WHITE_SWORD_V2_POLICY;
+ const v16=policy===WHITE_SWORD_V16_POLICY;
+ const specialist=policy===WHITE_SWORD_V2_POLICY||v16;
  const hybrid=policy===HYBRID_MAIN_POLICY||policy===HYBRID_START_HARD_POLICY;
  if(document.body)document.body.dataset.aiPolicy=specialist||hybrid?policy:AI_V3_POLICY;
  const step=()=>{
   if(sequence!==app.sequence)return;
-  const still=specialist?whiteSwordOn()
+  const still=v16?whiteSwordV16On():specialist?whiteSwordOn()
    :policy===HYBRID_START_HARD_POLICY?hybridStartOn()
    :policy===HYBRID_MAIN_POLICY?hybridMainOn():searchPreviewOn();
   if(!still){app.busy=false;driveAi();return;}
@@ -2228,13 +2390,21 @@ function driveSearchPreview(sequence,policy=null){
   const actor=1;
   const requestId=++searchRequest;
   const stateVersion=(app.aiStateVersion=(app.aiStateVersion||0)+1);
-  const request=buildAiV3Request(app.packs,app.state,actor,{
+  if(v16){
+   const key=app.state.turn+'|'+app.state.active+'|'+app.state.phase;
+   if(app.aiPhaseKey!==key){app.aiPhaseKey=key;app.aiPhaseCount=0;}
+  }
+  const request=v16?buildV16Request(app.packs,app.state,{
+   requestId,stateVersion,steps:app.replay.actions.length,history:app.v16History,
+   memory:app.swordMemory,actionsInPhase:app.aiPhaseCount
+  }):buildAiV3Request(app.packs,app.state,actor,{
    requestId,stateVersion,seed:policy===HYBRID_START_HARD_POLICY?1:stateVersion,
    nodes:MATCH_LIMITS.nodes,ms:MATCH_LIMITS.ms,
    ...(hybrid?{policy}:{})
   });
+  if(v16&&request&&app.swordRevision==='ws697')request.legacy697=true;
   let settled=false;
-  const finish=(action,reason,search=null)=>{
+  const finish=(action,reason,search=null,memory=null)=>{
    if(settled||sequence!==app.sequence||stateVersion!==app.aiStateVersion)return;
    settled=true;
    if(reason==='worker-timeout'){
@@ -2250,9 +2420,17 @@ function driveSearchPreview(sequence,policy=null){
      const rejected=Number(document.documentElement.dataset.aiRejected||'0')+1;
      document.documentElement.dataset.aiRejected=String(rejected);
     }
-    const choice=accepted.ok?accepted.action:chooseProgressSafeAiAction(app.packs,app.state,{
-     difficulty:'hard',actionsInPhase:app.aiPhaseCount
-    }).action;
+    let choice=accepted.action;
+    if(!accepted.ok){
+     // Even on timeout the specialist fallback receives a masked state.
+     const safe=v16?request?.state:app.state;
+     const backup=safe?chooseProgressSafeAiAction(app.packs,safe,{
+      difficulty:'hard',actionsInPhase:app.aiPhaseCount
+     }).action:null;
+     const resolved=v16?resolveSwordAction(request,backup):backup;
+     choice=currentLegal.find(a=>JSON.stringify(a)===JSON.stringify(resolved))||
+      currentLegal.find(a=>a.type==='next')||currentLegal[0];
+    }
     const decision=app.state;
     let diagnostic=null;
     if(attackDiagnoseOn()&&decision?.phase==='attack'&&!decision.pending){
@@ -2263,6 +2441,8 @@ function driveSearchPreview(sequence,policy=null){
      }catch{diagnostic=null;}
     }
     commitAiAction(choice,accepted.ok?reason:reason||accepted.reason);
+    if(v16&&accepted.ok&&memory)app.swordMemory=guardMemory(memory,decision.turn);
+    if(v16&&(!accepted.ok||reason))paintAiPolicy();
     if(diagnostic)pushHistory(formatAttackDiagnostic(diagnostic));
     if(app.autoMoves%20===0)assertUniversalMatch(app.packs,app.state);
     maybeFinishCoach();
@@ -2284,7 +2464,7 @@ function driveSearchPreview(sequence,policy=null){
     try{render();}catch{}
    }
   };
-  const worker=request?(specialist?whiteSwordWorkerHandle():searchWorkerHandle()):null;
+  const worker=request?(v16?v16WorkerHandle():specialist?whiteSwordWorkerHandle():searchWorkerHandle()):null;
   if(!worker||!request){
    if(specialist){finish(null,'white-sword-worker-unavailable');return;}
    try{
@@ -2302,27 +2482,41 @@ function driveSearchPreview(sequence,policy=null){
   }
   const timer=setTimeout(()=>{
    worker.removeEventListener('message',onMessage);
+   if(v16){
+    worker.removeEventListener('error',onV16Error);
+    if(worker===v16Worker)stopV16Worker();
+   }
    if(hybrid||specialist){finish(null,'worker-timeout');return;}
    try{
     const action=chooseAiV3Action(app.packs,app.state,{actor,seed:stateVersion,...MATCH_LIMITS});
     finish(action,'worker-timeout',finishedSearch(lastAiV3Trace()));
    }catch{finish(null,'worker-timeout');}
-  },specialist?4500:700);
+  },v16?15000:specialist?4500:700);
+  const onV16Error=()=>{
+   clearTimeout(timer);
+   worker.removeEventListener('message',onMessage);
+   if(worker===v16Worker)stopV16Worker();
+   finish(null,'v16-load-failed');
+  };
   const onMessage=event=>{
    const data=event.data||{};
    if(data.requestId!==requestId)return;
    clearTimeout(timer);
    worker.removeEventListener('message',onMessage);
+   if(v16)worker.removeEventListener('error',onV16Error);
    rememberAiRoute(data);
-   const accepted=acceptAiV3Result({requestId,stateVersion,actor,legal},{...data,legal:undefined});
+   const action=v16?resolveSwordAction(request,data.action):data.action;
+   const accepted=acceptAiV3Result({requestId,stateVersion,actor,legal},{...data,action,legal:undefined});
    if(!accepted.ok){finish(null,accepted.reason,data.search||null);return;}
-   finish(accepted.action,null,data.search||null);
+   finish(accepted.action,v16?data.fallback||null:null,data.search||null,data.memory);
   };
   worker.addEventListener('message',onMessage);
+  if(v16)worker.addEventListener('error',onV16Error,{once:true});
   try{worker.postMessage(request);}
   catch{
    clearTimeout(timer);
    worker.removeEventListener('message',onMessage);
+   if(v16){worker.removeEventListener('error',onV16Error);stopV16Worker();}
    if(specialist){finish(null,'white-sword-worker-post-failed');return;}
    try{
     const local=handleAiV3Request(request);
@@ -2335,6 +2529,7 @@ function driveSearchPreview(sequence,policy=null){
  render();
 }
 function resetAi(){
+ stopV16Worker();
  app.sequence++;if(app.aiTimer!==null)clearTimeout(app.aiTimer);
  app.aiTimer=null;app.busy=false;
 }
@@ -2542,7 +2737,10 @@ async function importAccountLobbyDecks(){
   prependAccountLobbyRows(rows);
   // A choice made while the account list was loading stays. Otherwise apply
   // a previously saved account deck now that its option exists.
-  if($('my-title').value===mineAtStart&&$('ai-title').value===foeAtStart) restoreMatchLobby();
+  if($('my-title').value===mineAtStart&&$('ai-title').value===foeAtStart){
+    if(!whiteSwordV16On())restoreMatchLobby();
+    else if(new URLSearchParams(location.search).get('ai')==='white-sword')restoreMatchLobby(true);
+   }
   syncMatchLobby();
   paintAiPolicy();
  }
@@ -2565,6 +2763,8 @@ async function launchBattle(){
   const firstChoice=$('first-player').value;
   const first=firstChoice==='random'?'random':firstChoice==='ai'?1:0;
   app.aiDifficulty=$('ai-level').value;
+  // A saved "learned" setting must never block a dedicated V16 match.
+  if(whiteSwordV16On())app.aiDifficulty='hard';
   if(!(await ensureLearnedPolicy()))return;
   // Catch invalid packs before navigation. The real match draws a fresh seed
   // on the dedicated battle route rather than inheriting a fixed deck order.
@@ -2576,6 +2776,7 @@ async function launchBattle(){
   const config=prepareSoloBattle({
    mine,foe,first,difficulty:app.aiDifficulty,recordDeckId,
    whiteSwordV2:whiteSwordOn(),
+   whiteSwordV16:whiteSwordV16On(),
    nonce:generateMatchSeed()
   });
   saveSoloBattle(sessionStorage,config);
@@ -2586,6 +2787,9 @@ async function launchBattle(){
 // The same control is used for a deliberate "重開對局" on the new page.
 async function startGame(){
  resetAi();
+ app.v16History=[];
+ app.swordMemory={};
+ app.swordShare=null;
  try{
   if(!IS_BATTLE_PAGE||!app.launch)throw Error('請先選擇牌組，再開始 V2 對戰。');
   const [mine,foe]=app.launch.decks;
@@ -2609,6 +2813,9 @@ async function startGame(){
    '｜起手牌調度階段'];
   app.replay=makeUniversalPreviewReplay(app.packs,{
    decks:[mine.counts,foe.counts],seed,first,openingMulligan:true,attackerChoosesLife:true});
+  app.swordRevision=whiteSwordV16On()?'ws113':null;
+  if(app.swordRevision&&$('battle-matchup'))$('battle-matchup').textContent=mine.label+' vs '+foe.label+' · '+swordLabel();
+  if(whiteSwordV16On())app.swordShare=newSwordShare();
   void coachApi().begin(coachHeaderNow(newCoachMatchId()));
   saveBattleProgress();
   render();driveAi();
@@ -2635,8 +2842,19 @@ function downloadReplay(){
 }
 // The original selects remain the authoritative match settings. The three
 // BLEACH quick picks and difficulty buttons are only controls for those selects.
+function syncLobbyPolicies(){
+ const mirror=whiteSwordV16On();
+ // V16 only overrides this game. Preserve the browser's saved preview modes.
+ for(const [id,enabled] of [['ai-v3-preview',searchPreviewOn],['hybrid-main-v1',hybridMainOn],['hybrid-start-hard-v1',hybridStartOn]]){
+  const input=$(id);
+  if(input)input.checked=!mirror&&enabled();
+ }
+ for(const button of document.querySelectorAll('[data-ai-difficulty]'))
+  button.setAttribute('aria-pressed',mirror?'false':String($('ai-level').value===button.dataset.aiDifficulty));
+}
 function syncMatchLobby(){
  refreshWhiteSwordChoice();
+ syncLobbyPolicies();
  for(const button of document.querySelectorAll('[data-deck-side]')){
   const select=$(button.dataset.deckSide),value=button.dataset.deckKey;
   const option=[...select.options].find(o=>o.value===value);
@@ -2645,15 +2863,13 @@ function syncMatchLobby(){
   button.setAttribute('aria-pressed',String(!unavailable&&select.value===value));
   button.title=unavailable?'尚未完成 V2 整卡移植，不能開始對戰':'使用這副 50 張牌組';
  }
- for(const button of document.querySelectorAll('[data-ai-difficulty]'))
-  button.setAttribute('aria-pressed',String($('ai-level').value===button.dataset.aiDifficulty));
  for(const [side,target] of [['my-title','my-deck-description'],['ai-title','ai-deck-description']]){
   const selector=$(side),deck=validatedLobbyChoice(selector,decks,designatedReady);
   const note=$(target);
   if(!note)continue;
   const count=deck?Object.values(deck.counts||{}).reduce((n,v)=>n+v,0):0;
-  const name=selector.selectedOptions?.[0]?.textContent||selector.value;
-  note.textContent=deck?'✓ '+name+' · '+count+' 張 · V2 可用':'此牌組尚未支援 V2，請改選其他牌組。';
+  note.classList.toggle("flow-valid",!!deck);
+  note.textContent=deck?'✓ '+count+' 張 · 可對戰':'此牌組尚未支援 V2，請改選其他牌組。';
  }
 }
 function markLobbyChanged(){
@@ -2665,7 +2881,7 @@ function rememberMatchLobby(){
   difficulty:$('ai-level').value,first:$('first-player').value
  }));}catch{/* Browser may disable storage; match setup still works. */}
 }
-function restoreMatchLobby(){
+function restoreMatchLobby(playerOnly=false){
  let saved=null;
  try{saved=JSON.parse(localStorage.getItem(V2_MATCH_SETUP_STORAGE_KEY)||'null');}catch{}
  if(!saved||typeof saved!=='object')return;
@@ -2676,6 +2892,7 @@ function restoreMatchLobby(){
   mine.value.startsWith('builder-')||mine.value.startsWith('classic-');
  const has=(select,value)=>[...select.options].some(x=>x.value===value&&!x.disabled);
  if(!imported&&has(mine,saved.mine))mine.value=saved.mine;
+ if(playerOnly)return;
  if(has(opponent,saved.opponent))opponent.value=saved.opponent;
  if(['easy','normal','hard','learned'].includes(saved.difficulty))$('ai-level').value=saved.difficulty;
  if(['human','ai','random'].includes(saved.first))$('first-player').value=saved.first;
@@ -2702,6 +2919,40 @@ async function startAuditFixture(name){
 }
 if(!IS_BATTLE_PAGE){
  restoreMatchLobby();
+ const mirrorToggle=$('white-sword-ai-v16');
+ const whiteSwordToggle=$('white-sword-ai-v2');
+ function leaveMirror(){
+  if(mirrorToggle)mirrorToggle.checked=false;
+ }
+ if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='white-sword-v16'&&designatedReady.has('white-sword')){
+  $('my-title').value='white-sword';
+  $('ai-title').value='white-sword';
+  if(whiteSwordToggle)whiteSwordToggle.checked=false;
+  mirrorToggle.checked=true;
+ }
+ if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='white-sword'&&designatedReady.has('white-sword')){
+  $('ai-title').value='white-sword';
+  if(whiteSwordToggle)whiteSwordToggle.checked=false;
+  mirrorToggle.checked=true;
+ }
+ // A preset selects only the matchup. Never grant recording consent from a link.
+ if(mirrorToggle&&new URLSearchParams(location.search).get('ai')==='renruki-vs-white-sword'&&
+    designatedReady.has('renruki')&&designatedReady.has('white-sword')){
+  $('my-title').value='renruki';
+  $('ai-title').value='white-sword';
+  $('first-player').value='random';
+  if(whiteSwordToggle)whiteSwordToggle.checked=false;
+  mirrorToggle.checked=true;
+  const info=$('renruki-recording');
+  if(info){
+   info.hidden=false;
+   info.append($('coach-consent').parentElement,$('coach-notice'));
+  }
+ }
+ mirrorToggle?.addEventListener('change',()=>{
+  if(mirrorToggle.checked&&whiteSwordToggle)whiteSwordToggle.checked=false;
+  syncMatchLobby();paintAiPolicy();markLobbyChanged();
+ });
  for(const button of document.querySelectorAll('[data-deck-side]')){
   button.addEventListener('click',()=>{
    const select=$(button.dataset.deckSide),key=button.dataset.deckKey;
@@ -2714,6 +2965,7 @@ if(!IS_BATTLE_PAGE){
   button.addEventListener('click',()=>{
    const difficulty=button.dataset.aiDifficulty;
    if(!['easy','normal','hard','learned'].includes(difficulty))return;
+   leaveMirror();
    $('ai-level').value=difficulty;
    syncMatchLobby();markLobbyChanged();rememberMatchLobby();
    paintAiPolicy();
@@ -2721,15 +2973,18 @@ if(!IS_BATTLE_PAGE){
  }
  for(const id of ['my-title','ai-title','ai-level','first-player']){
   $(id).addEventListener('change',()=>{
+   if(id==='ai-level')leaveMirror();
    syncMatchLobby();markLobbyChanged();rememberMatchLobby();
    if(id==='ai-level'||id==='ai-title')paintAiPolicy();
+   if(id==='my-title')paintAiPolicy();
   });
  }
- const whiteSwordToggle=$('white-sword-ai-v2');
  if(whiteSwordToggle)whiteSwordToggle.addEventListener('change',()=>{
   if(whiteSwordToggle.checked){
+   leaveMirror();
    setHybridStart(false);setHybridMain(false);setSearchPreview(false);
   }
+  syncLobbyPolicies();
   paintAiPolicy();markLobbyChanged();
  });
  $('start-game').addEventListener('click',()=>{
@@ -2745,24 +3000,30 @@ if(!IS_BATTLE_PAGE){
  if(searchPreview){
   searchPreview.checked=searchPreviewOn();
   searchPreview.addEventListener('change',()=>{
+   if(searchPreview.checked)leaveMirror();
    if(searchPreview.checked){setHybridStart(false);if(whiteSwordToggle)whiteSwordToggle.checked=false;}
    setSearchPreview(searchPreview.checked);
+   syncLobbyPolicies();
   });
  }
  const hybridMain=$('hybrid-main-v1');
  if(hybridMain){
   hybridMain.checked=hybridMainOn();
   hybridMain.addEventListener('change',()=>{
+   if(hybridMain.checked)leaveMirror();
    if(hybridMain.checked){setHybridStart(false);if(whiteSwordToggle)whiteSwordToggle.checked=false;}
    setHybridMain(hybridMain.checked);
+   syncLobbyPolicies();
   });
  }
  const hybridStart=$('hybrid-start-hard-v1');
  if(hybridStart){
   hybridStart.checked=hybridStartOn();
   hybridStart.addEventListener('change',()=>{
+   if(hybridStart.checked)leaveMirror();
    if(hybridStart.checked){setHybridMain(false);setSearchPreview(false);if(whiteSwordToggle)whiteSwordToggle.checked=false;}
    setHybridStart(hybridStart.checked);
+   syncLobbyPolicies();
   });
  }
  const attackDiagnostic=$('attack-diagnostic');
@@ -2776,6 +3037,9 @@ if(!IS_BATTLE_PAGE){
  $('use-hybrid-main')?.addEventListener('click',()=>{useHybridMain();markLobbyChanged();});
  $('use-hybrid-start-hard')?.addEventListener('click',()=>{useHybridStart();markLobbyChanged();});
  $('use-difficulty-ai')?.addEventListener('click',()=>{useDifficultyAi();markLobbyChanged();});
+ for(const id of ['use-ai-v3','use-hybrid-main','use-hybrid-start-hard','use-difficulty-ai']){
+  $(id)?.addEventListener('click',syncLobbyPolicies);
+ }
  paintAiPolicy();
  document.documentElement.dataset.hybridMainReady='1';
  syncMatchLobby();
@@ -2783,6 +3047,11 @@ if(!IS_BATTLE_PAGE){
 }else{
  const auditName=auditFixtureName(location.search, location.hostname);
  const loaded=auditName?null:loadSoloBattle(sessionStorage);
+ document.addEventListener('fullscreenchange',()=>{
+  const button=document.querySelector('.phone-screen');
+  if(button)button.textContent=document.fullscreenElement?'退出全螢幕':'全螢幕';
+ });
+ window.matchMedia(PHONE_TABLE).addEventListener('change',()=>render());
  window.matchMedia(DESKTOP_BATTLE_QUERY).addEventListener('change',()=>render());
  const exit=$('exit-battle');
  if(exit)exit.addEventListener('click',event=>{
@@ -2807,9 +3076,11 @@ if(!IS_BATTLE_PAGE){
   app.recordDeckId=loaded.config.recordDeckId;
   const banner=$('battle-matchup');
   if(banner)banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+
-   ' · '+(AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
+   ' · '+(loaded.config.whiteSwordV16?swordLabel():AI_LEVEL_LABEL[loaded.config.difficulty]||'普通');
   if(!restoreBattleProgress())void startGame();
   else{
+   if(banner&&app.swordRevision==='ws697')
+    banner.textContent=loaded.decks[0].label+' vs '+loaded.decks[1].label+' · '+swordLabel();
    const saved=app.pendingCoach;
    void (async()=>{
     await ensureLearnedPolicy();

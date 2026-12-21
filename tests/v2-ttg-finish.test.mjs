@@ -197,6 +197,11 @@ test('TTG-004 attaches the counterpart from hand or outside and can resolve befo
  assert.equal(s.pending.kind,'effect-raid-witness-order');
  const now=act(s,a=>a.type==='chooseRaidWitness'&&a.when==='now');
  assert.match(uiActionLabel(now,{pack:ttg,state:s}),/先結算/);
+ const laterOption=act(s,a=>a.type==='chooseRaidWitness'&&a.when==='later');
+ assert.match(uiActionLabel(laterOption,{pack:ttg,state:s}),/登場效果後/);
+ const deferred=go(s,laterOption);
+ assert.ok(deferred.pending?.kind==='effect-raid-attach'||
+  deferred.effectQueue.some(j=>j.op==='openRaidWitness'&&j.sourceUid===viral.uid));
  s=go(s,now);
  assert.equal(s.pending.kind,'effect-raid-attach');
  s=go(s,act(s,a=>a.type==='chooseRaidAttach'&&a.uid===handViral.uid));
@@ -474,6 +479,53 @@ test('TTG-033 adds active energy and can tuck itself under an Arc Gurren Lagann 
  assert.equal(s.pending.kind,'effect-facedown-scale');
  s=go(s,act(s,a=>a.retireUid===null));
  assert.ok(s.onceEffectUses[1].includes('アークグレン|raidWitness'));
+ assertUniversalMatch(ttg,s);
+});
+
+// TTG-004 is earned by the Raid. Its target can first appear in the two
+// cards drawn by TTG-033, even though the character is on the front line.
+for(const [baseId,drawId,attach] of [
+ ['TTG-1-009','TTG-1-004',true],
+ ['TTG-1-002','TTG-1-009',true],
+ ['TTG-1-009','TTG-1-058',false]
+])test('TTG-033 draw before TTG-004 checks '+drawId+' over '+baseId,()=>{
+ let s=endTurn(fresh(90401));
+ fuel(s,1,3,40);
+ const field=place(s,1,'TTG-1-033','energy',3);
+ const base=place(s,1,baseId,'front',0);
+ const viral=place(s,1,'TTG-1-004','front',1);
+ s=toPhase(s,'main');
+ const pl=s.players[1];
+ pl.deck.push(...pl.hand.splice(0));
+ const arc=hold(s,1,'TTG-1-027');
+ const target=take(s,1,drawId);
+ const other=take(s,1,'TTG-1-029');
+ pl.deck.unshift(other,target);
+ const before=pl.deck.length;
+ s=go(s,act(s,a=>a.type==='raid'&&a.uid===arc.uid&&a.baseUid===base.uid));
+ assert.deepEqual(s.pending.witnesses.map(w=>w.uid),[field.uid,viral.uid]);
+ for(const uid of [field.uid,viral.uid]){
+  const when=uid===viral.uid?'later':'now';
+  s=go(s,act(s,a=>a.type==='chooseRaidWitness'&&a.uid===uid&&a.when===when));
+ }
+ assert.equal(s.pending.kind,'effect-raid-witness-move');
+ s=go(s,act(s,a=>a.mode==='move'));
+ assert.equal(s.players[1].deck.length,before-2);
+ if(attach){
+  assert.equal(s.pending.kind,'effect-raid-attach');
+  assert.equal(s.pending.sourceUid,viral.uid);
+  assert.deepEqual(s.pending.choices,[target.uid]);
+  const skipped=go(s,act(s,a=>a.type==='chooseRaidAttach'&&a.uid===null));
+  assert.equal(skipped.pending?.kind,'effect-facedown-scale');
+  assert.ok(skipped.players[1].hand.some(c=>c.uid===target.uid));
+  assert.equal(skipped.onceEffectUses[1].includes('ヴィラル|raidAttach'),false);
+  assert.throws(()=>dispatchUniversalAction(ttg,s,{type:'chooseRaidAttach',uid:other.uid}));
+  s=go(s,act(s,a=>a.type==='chooseRaidAttach'&&a.uid===target.uid));
+  assert.equal(s.players[1].deck.length,before-3);
+  assert.ok(live(s,1,arc.uid).under.some(c=>c.uid===target.uid&&c.faceDown));
+ }
+ assert.equal(s.onceEffectUses[1].includes('ヴィラル|raidAttach'),attach);
+ assert.equal(s.pending.kind,'effect-facedown-scale');
  assertUniversalMatch(ttg,s);
 });
 
@@ -801,7 +853,7 @@ test('TTG-074 raids only with Nia, chains from Lagann, and ladders draws with th
  assertUniversalMatch(ttg,ladder);
 });
 
-function opponentLifeRaidWitnessScene(seed){
+function opponentLifeRaidWitnessScene(seed,double=false){
  let s=fresh(seed,1);
  s=endTurn(s);
  assert.equal(s.active,0);
@@ -813,7 +865,8 @@ function opponentLifeRaidWitnessScene(seed){
  mid.fieldEntryStamp=s.nextFieldEntryStamp++;
  s.players[1].front[0]=mid;
  const extra=hold(s,1,'TTG-1-002');
- const attacker=place(s,0,'TTG-1-053','front',0);
+ const attacker=place(s,0,double?'TTG-1-031':'TTG-1-053','front',0);
+ if(double)nest(attacker,take(s,0,'TTG-1-009'));
  const pl=s.players[1],before=pl.life.length;
  const arc=take(s,1,'TTG-1-027');
  if(pl.life.length===before)pl.deck.push(pl.life.shift());
@@ -823,12 +876,13 @@ function opponentLifeRaidWitnessScene(seed){
  s=go(s,act(s,a=>a.type==='chooseBlock'&&a.uid===null));
  if(s.pending?.kind==='attack-life-target')
   s=go(s,act(s,a=>a.type==='chooseAttackLife'&&a.indices[0]===0));
+ if(double)s=go(s,act(s,a=>a.type==='chooseLifeOrder'&&a.uid===arc.uid));
  assert.equal(s.pending.kind,'life-trigger');
  assert.equal(s.pending.uid,arc.uid);
  assert.equal(s.pending.player,1);
- assert.equal(s.lifeRevealBatch,null,'single life hit, not simultaneous damage 2');
+ if(!double)assert.equal(s.lifeRevealBatch,null,'single life hit, not simultaneous damage 2');
  s=go(s,act(s,a=>a.type==='chooseTrigger'&&a.mode==='raid'&&a.baseUid===mid.uid));
- assert.equal(s.pending.kind,'effect-raid-witness-order');
+ assert.equal(s.pending.kind,double?'life-batch-order':'effect-raid-witness-order');
  assert.equal(s.pending.player,1);
  return {s,field,viral,arc,extra};
 }
@@ -852,19 +906,51 @@ test('opponent-turn single LIFE Raid earns BOTH TTG-004 and TTG-033 witnesses be
  assert.equal(s.pending,null);
  assertUniversalMatch(ttg,s);
 });
-test('opponent-turn single LIFE Raid can defer a witness until after entry or decline it',()=>{
+test('TTG-027 resolves the later field before entry even when Viral declines',()=>{
  let {s,field,viral,arc,extra}=opponentLifeRaidWitnessScene(19028);
  const before=s.players[1].deck.length;
  s=go(s,act(s,a=>a.type==='chooseRaidWitness'&&a.uid===viral.uid&&a.when==='skip'));
  s=go(s,act(s,a=>a.type==='chooseRaidWitness'&&a.uid===field.uid&&a.when==='later'));
- assert.equal(s.pending.kind,'effect-facedown-scale');
- s=go(s,act(s,a=>a.type==='chooseFacedownScale'&&a.retireUid===null&&a.activeAp===false));
  assert.equal(s.pending.kind,'effect-raid-witness-move');
  s=go(s,act(s,a=>a.type==='chooseRaidWitnessMove'&&a.mode==='move'));
+ assert.equal(s.pending.kind,'effect-facedown-scale');
+ assert.equal(s.pending.activeAp,false);
+ s=go(s,act(s,a=>a.type==='chooseFacedownScale'&&a.retireUid===null&&a.activeAp===false));
  assert.equal(s.players[1].deck.length,before-2);
  assert.ok(s.players[1].hand.some(c=>c.uid===extra.uid));
  assert.ok(live(s,1,arc.uid).under.some(c=>c.uid===field.uid&&c.faceDown));
  assert.equal(s.onceEffectUses[1].includes('ヴィラル|raidAttach'),false);
  assert.equal(s.pending,null);
+ assertUniversalMatch(ttg,s);
+});
+
+for(const fieldWhen of ['now','later'])test('TTG-027 counts later Viral and '+fieldWhen+' field before AP threshold',()=>{
+ let {s,field,viral,extra}=opponentLifeRaidWitnessScene(19029);
+ const later=act(s,a=>a.uid===viral.uid&&a.when==='later');
+ assert.match(uiActionLabel(later,{pack:ttg,state:s}),/七費登場前/);
+ s=go(s,later);
+ s=go(s,act(s,a=>a.uid===field.uid&&a.when===fieldWhen));
+ for(const uid of fieldWhen==='now'?[field.uid,viral.uid]:[viral.uid,field.uid]){
+  assert.equal(s.pending.sourceUid,uid);
+  s=go(s,act(s,a=>uid===field.uid?a.mode==='move':a.uid===extra.uid));
+ }
+ assert.equal(s.pending.kind,'effect-facedown-scale');
+ assert.equal(s.pending.activeAp,true);
+ assertUniversalMatch(ttg,s);
+});
+
+test('TTG-027 simultaneous LIFE cannot jump ahead of either of its witnesses',()=>{
+ let {s,field,viral,arc,extra}=opponentLifeRaidWitnessScene(19030,true);
+ const key=uid=>s.pending.entries.find(e=>e.sourceUid===uid).key;
+ for(const uid of [field.uid,viral.uid]){
+  const blocked={type:'chooseLifeEffect',key:key(arc.uid)};
+  assert.throws(()=>dispatchUniversalAction(ttg,s,blocked),/not currently legal/);
+  assert.ok(legalUniversalActions(ttg,s).some(a=>a.type==='chooseLifeOrder'));
+  s=go(s,act(s,a=>a.key===key(uid)));
+  s=go(s,act(s,a=>uid===field.uid?a.mode==='move':a.uid===extra.uid));
+ }
+ s=go(s,act(s,a=>a.key===key(arc.uid)));
+ assert.equal(s.pending.kind,'effect-facedown-scale');
+ assert.equal(s.pending.activeAp,true);
  assertUniversalMatch(ttg,s);
 });

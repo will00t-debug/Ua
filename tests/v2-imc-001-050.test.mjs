@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // UA55BT/IMC-1-001–050. Official text is the catalog effectJa fetched with the card table.
 // Each case plays that card. A shared sentence on another number is not evidence.
 import test from 'node:test';
@@ -89,8 +90,9 @@ function hold(s,id,p=0){
  if(!s.players[p].hand.includes(card))s.players[p].hand.push(card);
  return card;
 }
-function play(s,id,line='front',p=0){
+function play(s,id,line='front',p=0,raided=false){
  const card=hold(s,id,p);
+ if(raided)withRaidBase(s,p,card);
  const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line===line);
  assert.ok(action,id+' '+line);
  return [act(s,action),card];
@@ -1555,7 +1557,7 @@ test('IMC-1-049 returns a low or high current BP front character and raids onto 
  assert.equal(universalBp(pack,s,raised),4500);
  assert.equal(universalBp(pack,s,lowered),4500);
  let played;
- [s,played]=play(s,'IMC-1-049','front');
+ [s,played]=play(s,'IMC-1-049','front', 0, true);
  assert.equal(live(s,played.uid).ready,false);
  assert.equal(s.pending.kind,'effect-bounce-bp');
  assert.equal(s.pending.choices.includes(low.uid),false);
@@ -1857,7 +1859,7 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  const card=hold(s,'IMC-1-020');
  assert.equal(legal(s).some(a=>a.type==='raid'&&a.uid===card.uid),false);
  let played;
- [s,played]=play(s,'IMC-1-020');
+ [s,played]=play(s,'IMC-1-020', undefined, 0, true);
  assert.equal(s.players[0].front.some(c=>c?.uid===played.uid),true);
  assert.equal(s.pending.kind,'effect-rest-bp');
  assert.equal(s.pending.optional,true);
@@ -1905,7 +1907,7 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  s=reach(fresh(20003,PAIR),'main');
  readyAp(s,1);
  fuel(s,['IMC-1-026','IMC-1-001','IMC-1-001','IMC-1-001']);
- [s]=play(s,'IMC-1-020');
+ [s]=play(s,'IMC-1-020', undefined, 0, true);
  assert.equal(s.pending,null);
  assert.equal(assertUniversalMatch(pack,s),true);
 
@@ -1913,7 +1915,7 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  readyAp(s,2);
  fuel(s,['IMC-1-019','IMC-1-001','IMC-1-001','IMC-1-001']);
  const host=s.players[0].energy[0];
- const akane=seat(s,0,'IMC-1-024','front',0,true);
+ const akane=withRaidBase(s,0,seat(s,0,'IMC-1-024','front',0,true));
  const fromHand=hold(s,'IMC-1-020');
  const marked=seat(s,1,'IMC-1-035','front',0,true);
  const spared=seat(s,1,'IMC-1-007','front',1,true);
@@ -2002,8 +2004,8 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  assert.equal(assertUniversalMatch(pack,s),true);
 
  s=reach(fresh(20006,PAIR),'main');
- const back=seat(s,0,'IMC-1-020','energy',0,true);
- const front=seat(s,0,'IMC-1-020','front',0,true);
+ const back=withRaidBase(s,0,seat(s,0,'IMC-1-020','energy',0,true));
+ const front=withRaidBase(s,0,seat(s,0,'IMC-1-020','front',0,true));
  front.ready=false;
  assert.equal(legal(s).some(a=>a.type==='activate'&&a.uid===back.uid),false);
  assert.equal(legal(s).some(a=>a.type==='activate'&&a.uid===front.uid),false);
@@ -2013,7 +2015,7 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  s=reach(fresh(20007,PAIR),'main');
  fuel(s,['IMC-1-023']);
  assert.equal(energy(s).yellow,2);
- const short=seat(s,0,'IMC-1-020','front',0,true);
+ const short=withRaidBase(s,0,seat(s,0,'IMC-1-020','front',0,true));
  const expensive=hold(s,'IMC-1-024');
  s=take(s,a=>a.type==='activate'&&a.uid===short.uid&&a.mode==='selfRestThen');
  assert.equal(live(s,short.uid).ready,false);
@@ -2024,7 +2026,7 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  s=reach(fresh(20008,PAIR),'main');
  fuel(s,['IMC-1-019','IMC-1-001','IMC-1-001','IMC-1-001']);
  assert.equal(energy(s).yellow,5);
- const homeless=seat(s,0,'IMC-1-020','front',0,true);
+ const homeless=withRaidBase(s,0,seat(s,0,'IMC-1-020','front',0,true));
  const waiting=hold(s,'IMC-1-024');
  s=take(s,a=>a.type==='activate'&&a.uid===homeless.uid);
  assert.equal(s.pending,null);
@@ -2034,7 +2036,7 @@ test('IMC-1-020 rests one front and skips the next active only after its own eff
  fuel(s,['IMC-1-023','IMC-1-001','IMC-1-001','IMC-1-001']);
  const akaneBase=s.players[0].energy[0];
  assert.equal(energy(s).yellow,5);
- const src=seat(s,0,'IMC-1-020','front',0,true);
+ const src=withRaidBase(s,0,seat(s,0,'IMC-1-020','front',0,true));
  const target=hold(s,'IMC-1-024');
  const plainMio=hold(s,'IMC-1-026');
  const plainAkane=hold(s,'IMC-1-021');
@@ -2088,7 +2090,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
  readyAp(s,1);
  fuel(s,['IMC-1-026','IMC-1-001','IMC-1-001','IMC-1-001']);
  let played;
- [s,played]=play(s,'IMC-1-024');
+ [s,played]=play(s,'IMC-1-024', undefined, 0, true);
  assert.equal(s.pending,null);
  assert.equal(universalBp(pack,s,live(s,played.uid)),5000);
  assert.equal(universalAttackDamage(pack,s,live(s,played.uid)),1);
@@ -2158,7 +2160,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
  s=reach(fresh(24003,PAIR),'main');
  fuel(s,['IMC-1-023','IMC-1-001','IMC-1-001','IMC-1-001']);
  const home=s.players[0].energy[0];
- const src=seat(s,0,'IMC-1-020','front',0,true);
+ const src=withRaidBase(s,0,seat(s,0,'IMC-1-020','front',0,true));
  const fromHand=hold(s,'IMC-1-024');
  hold(s,'IMC-1-026');
  s=take(s,a=>a.type==='activate'&&a.uid===src.uid);
@@ -2204,7 +2206,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
  fuel(s,['IMC-1-019','IMC-1-001','IMC-1-001','IMC-1-001']);
  const laterBase=s.players[0].energy[0];
  const lead=seat(s,0,'IMC-1-007','front',0,true);
- const second=seat(s,0,'IMC-1-024','front',1,true);
+ const second=withRaidBase(s,0,seat(s,0,'IMC-1-024','front',1,true));
  const laterHand=hold(s,'IMC-1-020');
  s=reach(s,'attack');
  s=skipLife(strike(s,lead.uid));
@@ -2223,7 +2225,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
 
  s=reach(fresh(24006,PAIR),'main');
  readyAp(s,0);
- const broke=seat(s,0,'IMC-1-024','front',0,true);
+ const broke=withRaidBase(s,0,seat(s,0,'IMC-1-024','front',0,true));
  hold(s,'IMC-1-020');
  s=reach(s,'attack');
  const brokeHand=s.players[0].hand.length;
@@ -2239,7 +2241,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
  readyAp(s,1);
  fuel(s,['IMC-1-019']);
  assert.equal(energy(s).yellow,2);
- const low=seat(s,0,'IMC-1-024','front',0,true);
+ const low=withRaidBase(s,0,seat(s,0,'IMC-1-024','front',0,true));
  const costly=hold(s,'IMC-1-020');
  s=reach(s,'attack');
  s=act(s,{type:'attack',uid:low.uid});
@@ -2254,7 +2256,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
  readyAp(s,1);
  fuel(s,['IMC-1-023','IMC-1-001','IMC-1-001','IMC-1-001']);
  assert.equal(energy(s).yellow,5);
- const nowhere=seat(s,0,'IMC-1-024','front',0,true);
+ const nowhere=withRaidBase(s,0,seat(s,0,'IMC-1-024','front',0,true));
  const loose=hold(s,'IMC-1-020');
  s=reach(s,'attack');
  s=act(s,{type:'attack',uid:nowhere.uid});
@@ -2278,7 +2280,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
  try{
   activePack=probe;
   s=reach(newUniversalMatch(probe,{decks:[probeDeck,probeDeck],first:0,seed:24009}),'attack');
-  const wall=seat(s,1,'IMC-1-024','front',0,true);
+  const wall=withRaidBase(s,1,seat(s,1,'IMC-1-024','front',0,true));
   const hitter=seat(s,0,'IMC-PROBE-024','front',0,true);
   assert.equal(universalImpactNull(probe,s,wall),true);
   assert.equal(universalImpact(probe,s,hitter),1);
@@ -2290,7 +2292,7 @@ test('IMC-1-024 gains damage 2 only from its own effect raid and pays on the fir
   assert.equal(s.pending,null);
 
   s=reach(newUniversalMatch(probe,{decks:[probeDeck,probeDeck],first:0,seed:24010}),'attack');
-  const stayed=seat(s,1,'IMC-1-024','front',0,true);
+  const stayed=withRaidBase(s,1,seat(s,1,'IMC-1-024','front',0,true));
   const direct=seat(s,0,'IMC-PROBE-024','front',0,true);
   const openLives=s.players[1].life.length;
   s=act(s,{type:'attack',uid:direct.uid});
@@ -2471,7 +2473,7 @@ test('IMC-1-036 gains 1000 after your own effect entry or effect raid',()=>{
  s=reach(fresh(36006,{...PAIR,'IMC-1-036':1}),'main');
  fuel(s,['IMC-1-023','IMC-1-001','IMC-1-001','IMC-1-001']);
  const base=s.players[0].energy[0];
- const src=seat(s,0,'IMC-1-020','front',0,true);
+ const src=withRaidBase(s,0,seat(s,0,'IMC-1-020','front',0,true));
  const natsu=seat(s,0,'IMC-1-036','front',1,true);
  const akane=hold(s,'IMC-1-024');
  s=take(s,a=>a.type==='activate'&&a.uid===src.uid&&a.mode==='selfRestThen');
@@ -3012,7 +3014,7 @@ test('IMC-1-012 draws at BP 5000, snipes at 7000, and follows a BP gain once',()
  let s=reach(fresh(12001,{'IMC-1-012':1,'IMC-1-013':4}),'main');
  fuel(s,['IMC-1-013','IMC-1-013','IMC-1-013']);
  let self;
- [s,self]=play(s,'IMC-1-012');
+ [s,self]=play(s,'IMC-1-012', undefined, 0, true);
  assert.equal(live(s,self.uid).conditionalSniper.minBp,7000);
  assert.equal(universalBp(pack,s,live(s,self.uid)),3500);
  live(s,self.uid).ready=true;
@@ -3031,7 +3033,7 @@ test('IMC-1-012 draws at BP 5000, snipes at 7000, and follows a BP gain once',()
  s=reach(yieldTurn(s),'main');
  s=reach(yieldTurn(s),'main');
  assert.equal(apReady(s),3);
- [s,self]=play(s,'IMC-1-012');
+ [s,self]=play(s,'IMC-1-012', undefined, 0, true);
  const me=()=>s.players[0].front.find(c=>c?.uid===self.uid)||s.players[0].energy.find(c=>c?.uid===self.uid);
  [s]=play(s,'IMC-1-013');
  s=act(s,{type:'chooseOwnBuff',uid:me().uid});

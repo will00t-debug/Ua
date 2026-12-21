@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {IMC_CARDS_051_100} from '../dist/imc/cards-051-100.mjs';
@@ -75,8 +76,9 @@ function kit(usePack,useCounts){
   if(s.phase!==phase)throw Error('Stopped in '+s.phase);
   return s;
  }
- function play(s,id,line='front'){
+ function play(s,id,line='front',raided=false){
   const card=s.players[0].hand.find(c=>c.cardId===id)||hold(s,0,id);
+  if(raided)withRaidBase(s,0,card);
   const action=legal(s).find(a=>a.type==='play'&&a.uid===card.uid&&a.line===line);
   assert.ok(action,'no legal play for '+id);
   return act(s,action);
@@ -1731,10 +1733,10 @@ test('087 raids onto Maekawa, recovers one or two exact energy-2 Starry cards, a
  const high=game.pull(s,0,'IMC-1-079');
  const generated=game.pull(s,0,'IMC-1-081');
  s.players[0].outside.push(exact,high,generated);
- s=game.play(s,'IMC-1-087');
+ s=game.play(s,'IMC-1-087', undefined, true);
  const entered=s.players[0].front.find(c=>c?.cardId==='IMC-1-087');
  assert.equal(entered.ready,false);
- assert.equal(entered.stack?.length||0,0);
+ assert.equal(entered.stack?.length||0,1);
  assert.equal(s.pending.kind,'effect-recover-outside');
  assert.equal(s.pending.remaining,undefined);
  assert.deepEqual(s.pending.choices,[exact.uid]);
@@ -2265,7 +2267,7 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
  const red=game.hold(s,0,'IMC-1-076');
  game.hold(s,0,'IMC-1-057');
  const deck=s.players[0].deck.length;
- s=game.play(s,'IMC-1-057');
+ s=game.play(s,'IMC-1-057', undefined, true);
  assert.equal(s.pending.kind,'effect-hand-rest');
  assert.equal(s.pending.choices.includes(legal.uid),true);
  assert.equal(s.pending.choices.includes(tall.uid),false);
@@ -2274,7 +2276,7 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
   /not currently legal/);
  s=game.act(s,{type:'chooseHandRest',uid:null});
  assert.equal(s.pending,null);
- assert.equal(s.players[0].deck.length,deck-1);
+ assert.equal(s.players[0].deck.length,deck-2);
  assert.equal(s.players[0].hand.some(c=>c.uid===legal.uid),true);
  assert.equal(assertUniversalMatch(pack,s),true);
 
@@ -2284,10 +2286,10 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
  game.hold(s,0,'IMC-1-060');
  game.hold(s,0,'IMC-1-057');
  const quiet=s.players[0].deck.length;
- s=game.play(s,'IMC-1-057');
+ s=game.play(s,'IMC-1-057', undefined, true);
  assert.equal(s.pending.kind,'effect-hand-rest');
  s=game.act(s,{type:'chooseHandRest',uid:null});
- assert.equal(s.players[0].deck.length,quiet);
+ assert.equal(s.players[0].deck.length,quiet-1);
  assert.equal(s.pending,null);
 
  s=pay(game.fresh(5702));
@@ -2298,9 +2300,9 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
  game.hold(s,0,'IMC-1-076');
  game.hold(s,0,'IMC-1-057');
  const empty=s.players[0].deck.length;
- s=game.play(s,'IMC-1-057');
+ s=game.play(s,'IMC-1-057', undefined, true);
  assert.equal(s.pending,null);
- assert.equal(s.players[0].deck.length,empty-1);
+ assert.equal(s.players[0].deck.length,empty-2);
  assert.equal(assertUniversalMatch(pack,s),true);
 
  s=pay(game.fresh(5703));
@@ -2310,12 +2312,12 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
  const foe=game.seat(s,1,'IMC-1-054','front',0);
  findCard(s,1,foe.uid).buffs=[{bp:500,untilTurn:s.turn}];
  const before=s.players[0].deck.length;
- s=game.play(s,'IMC-1-057');
+ s=game.play(s,'IMC-1-057', undefined, true);
  assert.equal(s.pending.kind,'effect-hand-rest');
  s=game.act(s,game.legal(s).find(a=>a.type==='chooseHandRest'&&a.uid===chosen.uid&&a.line==='front'));
  const entered=s.players[0].front.find(c=>c?.uid===chosen.uid);
  assert.equal(entered.ready,false);
- assert.equal(s.players[0].deck.length,before-1);
+ assert.equal(s.players[0].deck.length,before-2);
  assert.equal(s.pending,null);
  assert.equal(assertUniversalMatch(pack,s),true);
 
@@ -2343,7 +2345,7 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
   return game.act(state,{type:'chooseBlock',uid:blocker.uid});
  }
  s=game.fresh(5705);
- const loser=game.seat(s,0,'IMC-1-057','front',0);
+ const loser=withRaidBase(s,0,game.seat(s,0,'IMC-1-057','front',0));
  const first=game.seat(s,1,'IMC-1-054','front',0);
  const second=game.seat(s,1,'IMC-1-054','front',1);
  s=game.reach(s,'main');
@@ -2358,7 +2360,7 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
  assert.equal(universalBp(pack,s,findCard(s,0,loser.uid)),4000);
 
  s=game.fresh(5706);
- const winner=game.seat(s,0,'IMC-1-057','front',0);
+ const winner=withRaidBase(s,0,game.seat(s,0,'IMC-1-057','front',0));
  const weak=game.seat(s,1,'IMC-1-058','front',0);
  s=game.reach(s,'attack');
  s=game.act(s,{type:'attack',uid:winner.uid});
@@ -2369,7 +2371,7 @@ test('057 rests a blue LiPPS from hand, draws at 4500 even when that entry is sk
  assert.equal(s.onceEffectUses[0].includes('uid:'+winner.uid+'|attackLoseActiveOnce'),false);
 
  s=game.fresh(5707);
- const hidden=game.seat(s,0,'IMC-1-057','front',0);
+ const hidden=withRaidBase(s,0,game.seat(s,0,'IMC-1-057','front',0));
  const taller=game.seat(s,1,'IMC-1-054','front',0);
  s=game.reach(s,'main');
  findCard(s,1,taller.uid).buffs=[{bp:500,untilTurn:s.turn}];

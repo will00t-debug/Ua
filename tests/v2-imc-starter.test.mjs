@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {IMC_AP_CARDS} from '../dist/imc/cards-ap.mjs';
@@ -495,7 +496,7 @@ test('IMC-1-102 retires by other printed-BP 4000 characters and gains impact on 
  const above=put(s,1,'TALL','front',2);
  assert.equal(universalBp(packs,s,low),4000);
  assert.equal(universalBp(packs,s,legal),2000);
- const actor=take(s,0,'IMC-1-102');
+ const actor=withRaidBase(s,0,take(s,0,'IMC-1-102'));
  s.players[0].hand.push(actor);
  let state=toPhase(packs,s,'main');
  const lives=state.players[1].life.length;
@@ -520,7 +521,7 @@ test('IMC-1-102 retires by other printed-BP 4000 characters and gains impact on 
  put(declined.s,0,'NG4','front',0);
  put(declined.s,0,'FUEL','energy',0);
  const kept=put(declined.s,1,'SHORT','front',0);
- const passing=take(declined.s,0,'IMC-1-102');
+ const passing=withRaidBase(declined.s,0,take(declined.s,0,'IMC-1-102'));
  declined.s.players[0].hand.push(passing);
  let skip=toPhase(declined.packs,declined.s,'main');
  skip=play(declined.packs,skip,passing.uid);
@@ -535,7 +536,7 @@ test('IMC-1-102 retires by other printed-BP 4000 characters and gains impact on 
  put(empty.s,0,'NG15','front',0);
  put(empty.s,0,'FUEL','energy',0);
  const untouched=put(empty.s,1,'SHORT','front',0);
- const alone=take(empty.s,0,'IMC-1-102');
+ const alone=withRaidBase(empty.s,0,take(empty.s,0,'IMC-1-102'));
  empty.s.players[0].hand.push(alone);
  let none=toPhase(empty.packs,empty.s,'main');
  none=play(empty.packs,none,alone.uid);
@@ -612,7 +613,7 @@ test('IMC-1-106 looks at three without a discard, then activates only at four pr
  const rested=put(s,0,'NG4','front',2,false);
  put(s,0,'FUEL','energy',0);
  const window=setTop(s,0,['NG4','WISH','PLAIN']);
- const actor=take(s,0,'IMC-1-106');
+ const actor=withRaidBase(s,0,take(s,0,'IMC-1-106'));
  s.players[0].hand.push(actor);
  let state=toPhase(packs,s,'main');
  const hand=state.players[0].hand.length;
@@ -642,7 +643,7 @@ test('IMC-1-106 looks at three without a discard, then activates only at four pr
  put(few.s,0,'NG4','front',1);
  put(few.s,0,'FUEL','energy',0);
  const blank=setTop(few.s,0,['WISH','PLAIN','WISH']);
- const second=take(few.s,0,'IMC-1-106');
+ const second=withRaidBase(few.s,0,take(few.s,0,'IMC-1-106'));
  few.s.players[0].hand.push(second);
  let quiet=toPhase(few.packs,few.s,'main');
  const outside=quiet.players[0].outside.length;

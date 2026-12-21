@@ -10,6 +10,7 @@ import {uiActionLabel,publicLifeTriggerText} from '../dist/universal-v2/preview-
 import {publicCardResults} from './public-card-results.mjs';
 import {createRepositories,roomTtl} from './repos.mjs';
 import {dispatchCoach} from './coach.mjs';
+import {recordWhiteSwordStats} from './white-sword-stats.mjs';
 import {TITLES as EDITOR_TITLES} from '../dist/title-registry.mjs';
 
 // Keep the account API's accepted titles synchronized with the deck editor.
@@ -713,6 +714,8 @@ export function dispatchAccount(repos,message,now){
    repos.deleteDirectory(message.code);
    return {ok:true};
   }
+  case 'whiteSwordStats':
+   return recordWhiteSwordStats(repos,requireUser(repos,message.token,now),message.body,now);
   case 'coachStep':
   case 'coachLabel':
   case 'coachDemo':

@@ -4,7 +4,7 @@
 // FAQ certification.
 import {cardHasName,cardCountsAsEvent,usedOwnEventThisTurn} from './field-conditions.mjs';
 import {originalEffectsDisabled} from './continuous-states.mjs';
-import {raidBoxListed} from './raid-box.mjs';
+import {raidFeatureLive,hasFaceUpRaidBase} from './raid-box.mjs';
 import {csmDenjiRetiredThisTurn,csmEventUseCount,csmOnlyRezeHighBp,
  csmFacedowns,csmAlsoEventAuraLive,csmCardCountsAsEvent} from './csm-continuous.mjs';
 
@@ -29,10 +29,10 @@ function def(pack,c){return A.card(pack,c);}
 function live(s,c){return !originalEffectsDisabled(s,c);}
 function named(pack,c,name,s){return cardHasName(def(pack,c),name,s?originalEffectsDisabled(s,c):false);}
 function faceUpRaidCard(c,d){
- return !!(d?.raidName||d?.raidTrait)&&(c.stack||[]).some(x=>x&&x.faceDown!==true);
+ return !!(d?.raidName||d?.raidTrait)&&hasFaceUpRaidBase(c);
 }
 function raidLive(c,d,feature){
- return !raidBoxListed(d.id,feature)||faceUpRaidCard(c,d);
+ return raidFeatureLive(d,c,feature);
 }
 function isEvent(s,owner,physical){
  return csmCardCountsAsEvent(s,owner,def(A.pack,physical),x=>def(A.pack,x));

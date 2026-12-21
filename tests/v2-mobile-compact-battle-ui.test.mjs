@@ -33,7 +33,7 @@ test('viewport locking applies only during active play, not the opening mulligan
  assert.match(render,/handAfterRender\.scrollLeft=oldHandScroll/);
  assert.match(render,/'v2-mobile-menu-toggle'/);
  assert.match(render,/aria-expanded/);
- assert.match(render,/legacyPlayer\(v,1,legal\),middle,legacyPlayer\(v,0,legal\)/);
+ assert.match(render,/legacyPlayer\(v,1,legal,choice\),middle,legacyPlayer\(v,0,legal,choice\)/);
  assert.match(render,/arena\.append\(handArea\)/);
  assert.match(render,/legacyCommands\(legal\)/);
  assert.match(js,/if\(!yours\)\{if\(c\)showFieldSheet\(side,line,c,d\);return;\}/);
@@ -45,4 +45,21 @@ test('mobile compact view is isolated from desktop and opening-hand UI',()=>{
  assert.doesNotMatch(css,/\.v2-setup-v3|\.v2-mulligan|\.v2-empty/);
  assert.match(css,/html:has\(body\.v2-battle-page\.v2-playing\)/);
  assert.match(css,/\.v2-mobile-menu-toggle\{display:none\}/);
+});
+
+test('Phone layout follows the viewport without starting another match or reading rival cards',()=>{
+ const js=read('dist/universal-v2-preview.mjs');
+ const css=read('dist/phone-table.css');
+ const query=js.match(/const PHONE_TABLE='([^']+)'/)[1];
+ assert.ok(css.includes('@media '+query));
+ assert.ok(read('dist/universal-v2-compact.css').includes('@media '+query));
+ assert.ok(read('dist/universal-v2-battle.html').includes('phone-table.css'));
+ assert.ok(js.includes("window.matchMedia(PHONE_TABLE).addEventListener('change',()=>render())"));
+ const adapter=js.split('function mountPhoneTable(')[1].split('function legacyHand(')[0];
+ assert.match(adapter,/view\.players\[0\]\.hand/);
+ assert.doesNotMatch(adapter,/players\[1\]|startGame\(|dispatchUniversalAction|newUniversalMatch/);
+ assert.ok(adapter.includes("showFieldSheet(0,'hand'"));
+ assert.ok(adapter.includes('mine.append(draw)'));
+ assert.match(css,/grid-area:1\/2\/4\/3/);
+ assert.doesNotMatch(css,/\.lifeCard/);
 });

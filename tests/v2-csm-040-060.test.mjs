@@ -1,3 +1,6 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
+import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
+import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCsmV2Pack} from '../dist/universal-v2/csm-pack.mjs';
@@ -162,7 +165,10 @@ test('CSM-1-040 still offers the later BP buff when nothing can be retired',()=>
  assert.equal(s.pending?.step,'buffOther');
  assert.equal(s.pending.actions.some(a=>a.mode==='skip'),true);
  assert.equal(s.pending.actions.some(a=>a.uid===huge.uid),false);
- s=choose(s,a=>a.mode==='pick'&&a.uid===makima.uid);
+ const pickBuff=boardPick(boardView(packs,s,0),legalUniversalActions(packs,s));
+ assert.equal(pickBuff.targets.has(huge.uid),false);
+ assert.equal(pickBuff.skip.mode,'skip');
+ s=use(s,pickBuff.targets.get(makima.uid));
  assert.equal(universalBp(pack,s,live(s,0,makima.uid)),pack.cards['CSM-1-022'].bp+1000);
  assert.equal(live(s,1,huge.uid)?.uid,huge.uid);
  assert.deepEqual(census(s),before);
@@ -321,6 +327,57 @@ test('CSM-1-046 unblocked draw is up to one card',()=>{
  assertUniversalMatch(packs,taken);
 });
 
+test('CSM-1-047 sees facedown Pochita under its Raid base on battle retirement',()=>{
+ let s=open(47067,['CSM-1-047','CSM-1-050','CSM-1-067','CSM-1-060','CSM-1-041','CSM-1-043']);
+ redFuel(s);
+ const base=put(s,0,'CSM-1-050','front',0);
+ const pochita=take(s,0,'CSM-1-067');
+ pochita.faceDown=true;pochita.ready=false;pochita.fieldEntryStamp=null;
+ base.under=[pochita];
+ const host=toHand(s,0,'CSM-1-047');
+ s=choose(s,a=>a.type==='raid'&&a.uid===host.uid&&a.baseUid===base.uid&&a.slot===0);
+ assert.equal(s.players[0].front[0].stack[0].under[0].uid,pochita.uid);
+ s=toPhase(s,'attack');
+ s=toPhase(use(s,{type:'next'}),'attack');
+ assert.equal(s.active,1);
+ const attacker=put(s,1,'CSM-1-047','front',0);
+ const before=census(s);
+ s=use(s,{type:'attack',uid:attacker.uid});
+ s=use(s,{type:'chooseBlock',uid:host.uid});
+ assert.equal(s.pending?.id,'CSM-1-047');
+ assert.deepEqual(s.pending.actions.map(a=>a.mode).sort(),['draw','reenter']);
+ s=choose(s,a=>a.mode==='reenter');
+ s=choose(s,a=>a.mode==='deploy'&&a.uid===host.uid&&a.line==='front');
+ assert.equal(live(s,0,host.uid)?.ready,true);
+ for(const c of [base,pochita])assert.ok(s.players[0].outside.some(x=>x.uid===c.uid));
+ assert.deepEqual(census(s),before);
+ assertUniversalMatch(packs,s);
+});
+
+for(const tucked of [false,true])test('CSM-1-047 ordinary entry has no retirement effect, tucked='+tucked,()=>{
+ let s=open(47070,['CSM-1-047','CSM-1-040','CSM-1-022','CSM-1-008','CSM-1-041','CSM-1-060','CSM-1-043']);
+ redFuel(s);
+ const top=toHand(s,0,'CSM-1-047');
+ s=play(s,top.uid);
+ const unit=live(s,0,top.uid);
+ assert.equal(unit.stack?.length||0,0);
+ if(tucked){
+  const under=take(s,0,'CSM-1-041');
+  under.faceDown=true;under.ready=false;under.fieldEntryStamp=null;
+  unit.under=[under];
+ }
+ s=toPhase(s,'attack');
+ s=toPhase(use(s,{type:'next'}),'attack');
+ const attacker=put(s,1,'CSM-1-047','front',0);
+ const hand=s.players[0].hand.length;
+ s=use(s,{type:'attack',uid:attacker.uid});
+ s=use(s,{type:'chooseBlock',uid:top.uid});
+ assert.equal(s.pending,null);
+ assert.equal(s.players[0].hand.length,hand);
+ assert.ok(s.players[0].outside.some(c=>c.uid===top.uid));
+ assertUniversalMatch(packs,s);
+});
+
 test('CSM-1-047 impact null is raid-only and the facedown gate replays this card',()=>{
  let s=open(1050,['CSM-1-047','CSM-1-050','CSM-1-040','CSM-1-022','CSM-1-008','CSM-1-041','CSM-1-060']);
  const plain=put(s,0,'CSM-1-047','front',0);
@@ -329,11 +386,12 @@ test('CSM-1-047 impact null is raid-only and the facedown gate replays this card
  base.faceDown=false;
  plain.stack=[base];
  assert.equal(universalImpactNull(pack,s,plain),true);
- assert.equal(raidBoxListed('CSM-1-047','onRetire'),false);
+ assert.equal(raidBoxListed('CSM-1-047','onRetire'),true);
 
  fuel(s);
  put(s,0,'CSM-1-022','front',1);
  const host=put(s,1,'CSM-1-047','front',0);
+ host.stack=[take(s,1,'CSM-1-050')];
  const under=take(s,1,'CSM-1-041');
  under.faceDown=true;under.ready=false;under.fieldEntryStamp=null;
  host.under=[under];
@@ -356,10 +414,11 @@ test('CSM-1-047 impact null is raid-only and the facedown gate replays this card
  assert.deepEqual(census(s),before);
  assertUniversalMatch(packs,s);
 
- let draw=open(1051,['CSM-1-047','CSM-1-040','CSM-1-022','CSM-1-008']);
+ let draw=open(1051,['CSM-1-047','CSM-1-050','CSM-1-040','CSM-1-022','CSM-1-008']);
  fuel(draw);
  put(draw,0,'CSM-1-022','front',0);
  const bare=put(draw,1,'CSM-1-047','front',0);
+ bare.stack=[take(draw,1,'CSM-1-050')];
  const hand=draw.players[1].hand.length;
  draw=play(draw,toHand(draw,0,'CSM-1-040').uid,'event');
  draw=choose(draw,a=>a.mode==='pick'&&a.uid===bare.uid);
@@ -607,24 +666,19 @@ test('CSM-1-055 cannot activate a branch Aki already chose, and pays the hand ca
  assertUniversalMatch(packs,s);
 });
 
-test('CSM-1-056 on play is live without a raid, and the later sentences are not',()=>{
+test('CSM-1-056 ordinary entry neither buffs nor tucks cards',()=>{
  let s=open(1062,['CSM-1-056','CSM-1-052','CSM-1-060','CSM-1-041','CSM-1-043','CSM-1-057']);
  redFuel(s);
  const [a,b,c]=top(s,0,['CSM-1-041','CSM-1-043','CSM-1-057']);
  const aki=toHand(s,0,'CSM-1-056');
  s=play(s,aki.uid);
  const entered=live(s,0,aki.uid);
- assert.equal(universalBp(pack,s,entered),pack.cards['CSM-1-056'].bp+1000);
- assert.deepEqual(csmFacedowns(entered).map(card=>card.uid),[a.uid,b.uid,c.uid]);
- for(const card of [a,b,c]){
-  const move=s.zoneMoveEvents.find(e=>e.uid===card.uid&&e.to==='raid-under');
-  assert.equal(move?.from,'deck');
-  assert.equal(move?.sourceUid,aki.uid);
-  assert.equal(move?.reason,'own-effect');
- }
+ assert.equal(universalBp(pack,s,entered),pack.cards['CSM-1-056'].bp);
+ assert.deepEqual(csmFacedowns(entered),[]);
+ assert.deepEqual(s.players[0].deck.slice(0,3).map(card=>card.uid),[a.uid,b.uid,c.uid]);
  csmOnTurnStart(pack,s,0);
  assert.equal(live(s,0,aki.uid)?.uid,aki.uid);
- assert.equal(raidBoxListed('CSM-1-056','onPlay'),false);
+ assert.equal(raidBoxListed('CSM-1-056','onPlay'),true);
  assert.equal(raidBoxListed('CSM-1-056','phase'),true);
  assert.equal(raidBoxListed('CSM-1-056','onAttack'),true);
  assertUniversalMatch(packs,s);
@@ -870,7 +924,7 @@ test('CSM-1-046 gains the unblocked text when an effect moves it outside the mov
  let s=open(2046,['CSM-1-046','CSM-1-066','CSM-1-048','CSM-1-041']);
  const moved=put(s,0,'CSM-1-046','energy',0,true);
  put(s,0,'CSM-1-041','energy',1,true);
- const power=put(s,0,'CSM-1-066','front',0,true);
+ const power=withRaidBase(s,0,put(s,0,'CSM-1-066','front',0,true));
  const attacker=put(s,1,'CSM-1-048','front',0,true);
  s.active=1;
  s.phase='attack';

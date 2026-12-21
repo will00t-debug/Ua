@@ -5,6 +5,7 @@
 import {DurableObject} from 'cloudflare:workers';
 import {ApiError,dispatchAccount,dispatchRoom} from '../server/domain.mjs';
 import {coachHttp} from '../server/coach.mjs';
+import {readWhiteSwordStats,WHITE_SWORD_STATS_PATH} from '../server/white-sword-stats.mjs';
 import {SCHEMA,createRepositories,ensureDeckColumns,roomTtl} from '../server/repos.mjs';
 import {durableAct,durableCancel,durableCreate,durableJoin,durableList,durableRematch,durableResign,durableView} from './orchestrate.mjs';
 import {currentPage,legacyClientRedirect} from './static-pages.mjs';
@@ -52,6 +53,11 @@ export class AccountBook extends DurableObject{
   super(ctx,env);
   this.repos=migrate(ctx);
   this.sql=adapt(ctx.storage);
+ }
+ // Private Durable Object binding only. No HTTP route, client operation
+ // or receipt table is exposed. Snapshots feed the offline evaluator.
+ whiteSwordTotals(){
+  return this.sql.all('SELECT policy,bucket,ai_first,cover,wins,losses FROM white_sword_stats ORDER BY policy,bucket,ai_first,cover');
  }
  handle(message){
   return reply(()=>this.sql.transaction(()=>dispatchAccount(this.repos,message,Date.now())));
@@ -214,6 +220,10 @@ export default {
       return send(200,await durableResign(callAccount,callRoom,{token,code,round:body.round}));
      }
      if(action==='cancel'&&method==='POST')return send(200,await durableCancel(callAccount,callRoom,{token,code}));
+    }
+    if(method==='POST'&&path===WHITE_SWORD_STATS_PATH){
+     const body=await readWhiteSwordStats(request.body,request.headers,url.origin,url.search);
+     return send(200,await callAccount({op:'whiteSwordStats',token,body}));
     }
     const coach=coachHttp(method,path);
     if(coach){

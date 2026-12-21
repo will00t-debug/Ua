@@ -12,6 +12,21 @@
  <link rel="stylesheet" href="arena-site-header.css?v=20261028header1">
  <title>V2 對戰設定｜UNION ARENA</title>
  <link rel="stylesheet" href="union-arena-card-backs.css?v=20261105redcard1">
+ <link rel="stylesheet" href="match-flow.css?v=1217a">
+ <style>
+  .sword-v16-pick{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:7px 10px;min-height:42px;box-sizing:border-box;color:#edfff8;background:#112d31;border:1px solid #368580;border-radius:9px;cursor:pointer}
+  .sword-v16-pick:has(:checked){border-color:#65eac2;background:#10413d}
+  .sword-v16-pick:has(:disabled){background:transparent;border-color:#43516a;color:#b8c5d4;cursor:default}
+  .sword-v16-pick input{width:18px;height:18px;accent-color:#4ae2b1;margin:0}
+  .sword-v16-pick strong{font-size:15px}
+  .sword-v16-pick small{font-size:12px}
+  #renruki-recording{padding:12px 16px;background:#201d38;border:1px solid #76619f;border-radius:10px;color:#eee7ff;line-height:1.55}
+  #renruki-recording p{font-size:14px;margin:4px 0}
+  #renruki-recording a{color:#b1e8ff;text-decoration:underline}
+  #renruki-recording .coach-consent{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
+  #renruki-recording input{width:20px;height:20px;margin:0;accent-color:#bfa5ff}
+  #renruki-recording #coach-notice{font-size:13px;color:#d8d1e7}
+ </style>
 </head>
 <body class="v2-arena-theme">
  <div class="arena-scene" aria-hidden="true">
@@ -28,6 +43,7 @@
     <span class="ua-header-overline">TRADING CARD GAME</span>
     <span class="ua-header-logo"><strong>UNION ARENA</strong><em>V2</em></span>
    </a>
+   <details class="mobile-links"><summary aria-label="導覽選單">☰</summary></details>
    <nav class="ua-header-nav" aria-label="主要功能">
     <a href="/online.html">首頁</a>
     <a href="/universal-v2-preview.html" aria-current="page">對戰</a>
@@ -81,12 +97,25 @@
      <button type="button" class="difficulty-choice" data-ai-difficulty="learned" aria-pressed="false"><strong>學習</strong><span>用你的紀錄</span></button>
     </div>
     <select id="ai-level" hidden aria-hidden="true" tabindex="-1"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">困難</option><option value="learned">學習</option></select>
+    <label class="sword-v16-pick" for="white-sword-ai-v16">
+     <input id="white-sword-ai-v16" type="checkbox" autocomplete="off" disabled>
+     <strong>白劍 AI · 兩命防守＋回合規劃 R113</strong>
+     <small id="white-sword-ai-v16-note">電腦選白劍即可啟用，玩家可用任一合法牌組。</small>
+    </label>
    </section>
    <section class="match-advanced" aria-label="其他設定">
     <h3>其他設定</h3>
     <div class="advanced-fields">
      <div class="field"><label for="first-player">先手玩家</label>
       <select id="first-player"><option value="human">你先手</option><option value="ai">電腦先手</option><option value="random">隨機</option></select></div>
+    </div>
+   </section>
+   </div>
+   <section id="renruki-recording" aria-label="戀露練習紀錄" hidden>
+    <strong>紫戀露練習紀錄</strong>
+    <p>想留下打法，請先<a href="/online.html" target="_blank" rel="noopener">登入</a>，再勾選下方選項。用指定紫戀露對白劍 R113 打完整局後，可到<a href="/coach.html">教 AI</a>統計場數或匯出訓練檔。賽後分享勝負統計無法記下打法。</p>
+   </section>
+   <details class="flow-options"><summary>進階設定</summary>
      <p class="shuffle-note"><span aria-hidden="true">⤨</span> 每場新對局都會自動重新洗牌，不需要輸入牌序代碼。</p>
      <label class="coach-consent" for="ai-v3-preview"><input id="ai-v3-preview" type="checkbox"> 完整回合搜尋預覽</label>
      <p class="note">預設關閉。開啟後，這場單人對戰的電腦會改用完整回合搜尋，並在你的回合結束後估算對手的下一回合。對局中可以再關掉，回到這場選擇的難度；困難仍是目前的 hard-search-2。線上房間規則不變。</p>
@@ -107,10 +136,8 @@
      </div>
      <p class="note">這四個按鈕只寫在這台瀏覽器，重新整理後仍是剛才選的那一個。原版 AI v3 是 ai-v3-beam-1。主階段混合是 hybrid-main-v1。新混合 AI 是 hybrid-start-hard-v1。回到這場難度會關掉三者，電腦沿用上面選的簡單、普通、困難或學習。正式站和其他玩家不受影響。</p>
      <label class="coach-consent" for="coach-consent"><input id="coach-consent" type="checkbox"> 提供對戰紀錄改善 AI</label>
-     <p class="note">預設關閉，選擇會記住。開啟後，單人對電腦與線上對戰都會在背景記錄你自己的決策；關閉會立刻停止並清掉尚未上傳的佇列。線上對戰只記錄已同意的你，不取得對手的隱藏手牌。不收集姓名、密碼或聊天內容。需要登入。上傳之後，到 <a href="/coach.html">教 AI</a> 按「用這些紀錄學習」，再把難度選成「學習」，電腦才會用這個模型。</p>
-    </div>
-   </section>
-   </div>
+     <p id="coach-notice" class="note">需要登入，預設關閉，這台瀏覽器會記住選擇。開啟後，單人和線上對戰都會上傳你當時可見的手牌、合法選項和決策。單人完賽或投降時另存含私密選牌及洗牌種子的除錯重播，可還原牌序。戀露訓練檔不含重播。關閉會停止上傳並清除待傳佇列。到<a href="/coach.html">教 AI</a>可管理紀錄。</p>
+   </details>
    <div class="setup-bottom">
     <div class="setup-assurance"><span>已驗證 V2 牌組才能進入對戰</span><span>官方合法操作由 V2 引擎判定</span></div>
     <div class="setup-actions"><button id="start-game" type="button" class="primary">⚔　開始 V2 對戰 <span aria-hidden="true">→</span></button>
@@ -128,6 +155,6 @@
  </div>
  <link rel="stylesheet" href="coach.css?v=20261101reviewnav1">
  <script type="module" src="card-display-art.mjs?v=20261127cardart1"></script>
- <script type="module" src="universal-v2-preview.mjs?v=20261214fieldmain"></script>
+ <script type="module" src="universal-v2-preview.mjs?v=20261221fieldmain&amp;flow=1217&amp;ws=97&amp;r=113"></script>
 </body>
 </html>

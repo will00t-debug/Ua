@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // MHA-2-046, 050, 051, 053, 054, 056, 057. Official effectJa and the stored FAQ.
 // Passing these scenes is not an FAQ acceptance.
 import test from 'node:test';
@@ -363,7 +364,7 @@ test('056 pays hand more than once and skips the next active only at BP 5000',()
 
 test('057 is not blocked at BP 3000, chooses one front grant, and may return its raid base',()=>{
  const {pack,s}=open(5701);
- const self=seat(s,0,'MHA-2-057','front',0);
+ const self=withRaidBase(s,0,seat(s,0,'MHA-2-057','front',0));
  const cheap=seat(s,0,'COST3','front',1);
  const rich=seat(s,0,'COST4','energy',0);
  seat(s,1,'LOW','front',0);
@@ -473,7 +474,7 @@ test('053 raids Ochaco, locks a choice on that card, and bans block only this tu
  const top=now.players[0].front.find(c=>c?.cardId==='MHA-2-053');
  assert.equal(top.ready,true);
  assert.equal(top.stack[0].uid,base.uid);
- const other=seat(now,0,'MHA-2-053','front',1);
+ const other=withRaidBase(now,0,seat(now,0,'MHA-2-053','front',1));
  const low=seat(now,1,'MID','front',0);
  low.buffs=[{bp:1000,untilTurn:now.turn}];
  low.ready=true;

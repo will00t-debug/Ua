@@ -86,7 +86,7 @@ function pairs(ids){
  return out;
 }
 export function collectRaidWitnesses(pack,s,owner,raider,baseCard){
- const rd=card(pack,raider),baseName=card(pack,baseCard).name,out=[];
+ const rd=card(pack,raider),baseName=card(pack,baseCard).name,out=[],waiting=[];
  for(const c of api.field(s.players[owner])){
   if(c.uid===raider.uid||originalEffectsDisabled(s,c))continue;
   const d=card(pack,c);
@@ -97,9 +97,15 @@ export function collectRaidWitnesses(pack,s,owner,raider,baseCard){
    if(loc?.line===spec.line&&rd.name.includes(spec.nameContains)&&
     spec.baseNames.includes(baseName)&&!s.onceEffectUses[owner].includes(onceKey)){
     const want=baseName==='シモン'?'ヴィラル':baseName==='ヴィラル'?'シモン':null;
-    const zones=[...s.players[owner].hand,...s.players[owner].outside];
-    if(want&&zones.some(x=>card(pack,x).name===want))
-     out.push({kind:'attach',uid:c.uid,onceKey,want,drawIfHand:spec.drawIfHand||0});
+    // The Raid earns this effect. TTG-033 can still draw its target.
+    // Order currently empty attachments after the other witnesses, but
+    // never snapshot the available UIDs until the effect actually resolves.
+    if(want){
+     const pl=s.players[owner];
+     const available=[...pl.hand,...pl.outside].some(x=>card(pack,x).name===want);
+     const queue=available?out:waiting;
+     queue.push({kind:'attach',uid:c.uid,onceKey,want,drawIfHand:spec.drawIfHand||0});
+    }
    }
   }
   if(d.raidWitness&&rd.name===d.raidWitness.name){
@@ -109,15 +115,22 @@ export function collectRaidWitnesses(pack,s,owner,raider,baseCard){
      returnUnder:d.raidWitness.returnUnderToHand===true});
   }
  }
- return out;
+ return out.concat(waiting);
+}
+// Local TTG-1-027 timing: count facedowns after both witness groups.
+// Other Raid prints still allow deferring a witness past entry.
+export function raidWitnessesFirst(entryJobs){
+ return entryJobs?.some(job=>job.op==='facedownEntryScale')===true;
 }
 function queueRaidFollowup(s,owner,pending,nowJobs,laterJobs){
- s.effectQueue.unshift(...laterJobs);
+ const entryLast=raidWitnessesFirst(pending.entryJobs);
+ if(!entryLast)s.effectQueue.unshift(...laterJobs);
  if(pending.baseJobs.length&&pending.entryJobs.length)
   s.effectQueue.unshift({op:'openRaidOrder',owner,baseUid:pending.baseUid,
    raidUid:pending.raidUid,baseJobs:pending.baseJobs,entryJobs:pending.entryJobs,
    raidJobs:pending.raidJobs});
  else s.effectQueue.unshift(...pending.baseJobs,...pending.entryJobs,...pending.raidJobs);
+ if(entryLast)s.effectQueue.unshift(...laterJobs);
  s.effectQueue.unshift(...nowJobs);
 }
 function witnessUsed(s,owner,witness){
@@ -138,6 +151,7 @@ function openWitness(pack,s,owner,witness,raidUid){
  }
  if(witness.kind==='attach'){
   const choices=[...pl.hand,...pl.outside].filter(c=>card(pack,c).name===witness.want).map(c=>c.uid);
+  if(!choices.length){api.continueEffectQueue(pack,s);return;}
   s.pending={kind:'effect-raid-attach',player:owner,sourceUid:witness.uid,
    witness,choices,raidUid};
   return;

@@ -1,3 +1,6 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
+import {fieldChoice as boardPick} from '../dist/universal-v2/field-choice-ui.mjs';
+import {universalPublicView as boardView} from '../dist/universal-v2/engine.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RNK_TC_CATALOG,RNK_IDENTITY_INVENTORY} from '../dist/rnk/manifest.mjs';
@@ -51,8 +54,9 @@ function fresh(seed=31){
  return s;
 }
 function fuel(s,id,slots){for(let i=0;i<slots;i++)seat(s,0,id,'energy',i);return s;}
-function play(s,id,line,slot){
+function play(s,id,line,slot,raided=false){
  const c=take(s,0,id);s.players[0].hand.push(c);
+ if(raided)withRaidBase(s,0,c);
  const type=pack.cards[id].type==='event'?'event':'play';
  return dispatchUniversalAction(packs,s,type==='event'?{type,uid:c.uid}:{type,uid:c.uid,line,slot});
 }
@@ -112,7 +116,7 @@ test('010 puts the named outside card under the deck, then moves to the front',(
 test('011 double-attacks only at 6000 BP and draws when the hand is small',()=>{
  let high=fresh();
  fuel(high,'RNK-1-004',3);
- high=play(high,'RNK-1-011','front',0);
+ high=play(high,'RNK-1-011','front',0, true);
  const attacker=findUid(high,'RNK-1-011');
  attacker.ready=true;
  attacker.buffs=[{bp:2000,untilTurn:high.turn}];
@@ -128,7 +132,7 @@ test('011 double-attacks only at 6000 BP and draws when the hand is small',()=>{
  assert.equal(assertUniversalMatch(packs,high),true);
 
  let low=fresh(32);
- const quiet=seat(low,0,'RNK-1-011','front',0,true);
+ const quiet=withRaidBase(low,0,seat(low,0,'RNK-1-011','front',0,true));
  low=dispatchUniversalAction(packs,low,legalUniversalActions(packs,low).find(a=>a.type==='next'));
  low=dispatchUniversalAction(packs,low,{type:'attack',uid:quiet.uid});
  assert.equal(findUid(low,'RNK-1-011').ready,false);
@@ -137,7 +141,7 @@ test('011 double-attacks only at 6000 BP and draws when the hand is small',()=>{
 test('011 buffs itself only after the named event was used',()=>{
  let s=fresh(33);
  fuel(s,'RNK-1-004',3);
- const self=seat(s,0,'RNK-1-011','front',0,true);
+ const self=withRaidBase(s,0,seat(s,0,'RNK-1-011','front',0,true));
  assert.equal(legalUniversalActions(packs,s).some(a=>a.mode==='restUseBuff'),false);
  s=play(s,'RNK-1-027');
  if(s.pending)s=act(s,a=>a.uid===null||a.mode==='skip'||a.type==='chooseRecoverAp');
@@ -151,6 +155,8 @@ test('018 and 033 give the entered character the attack lock',()=>{
  const base=take(s,0,'RNK-1-014');
  top.stack=[base];top.raidBaseUid=base.uid;
  s=act(s,a=>a.mode==='restRaidSource');
+ const cells=boardPick(boardView(packs,s,0),legalUniversalActions(packs,s)).cells;
+ assert.ok(cells.size>1);
  s=act(s,a=>a.type==='chooseRaidSource');
  let locked=s.players[0].energy.find(c=>c?.cardId==='RNK-1-014')||s.players[0].front.find(c=>c?.cardId==='RNK-1-014');
  assert.equal(locked.ready,true);
@@ -190,7 +196,7 @@ test('038 discounts an empty field and can bounce one union character',()=>{
 test('040 gains an energy attack that moves to the front and snipes',()=>{
  let s=fresh(38);
  fuel(s,'RNK-1-037',3);
- s=play(s,'RNK-1-040','front',3);
+ s=play(s,'RNK-1-040','front',3, true);
  const self=findUid(s,'RNK-1-040');
  assert.equal(universalBp(packs,s,self),5000);
  assert.ok(self.energyAttackGranted);
@@ -288,7 +294,7 @@ test('054 reveals a union card, then moves generated energy of 1 or less',()=>{
  const shown=take(s,0,'RNK-1-056');s.players[0].hand.push(shown);
  const small=seat(s,1,'RNK-1-035','energy',0,true);
  const big=seat(s,1,'RNK-1-037','energy',1,true);
- s=play(s,'RNK-1-054','front',0);
+ s=play(s,'RNK-1-054','front',0, true);
  s=act(s,a=>a.type==='chooseRevealUnion'&&a.uid===shown.uid);
  assert.equal(s.players[0].deck[0].uid,shown.uid);
  assert.equal(legalUniversalActions(packs,s).some(a=>a.uid===big.uid),false);
@@ -319,7 +325,13 @@ test('059 can raid from outside and the front main puts the raid top on the deck
  s=play(s,'RNK-1-044','front',0);
  if(s.pending?.kind==='effect-union-discard')s=act(s,a=>a.uid===null);
  if(s.pending?.kind==='effect-mill-scale')s=act(s,a=>a.uid===null);
- s=act(s,a=>a.type==='chooseEnergyRaid'&&a.uid===base.uid);
+ const legal=legalUniversalActions(packs,s);
+ const view=boardView(packs,s,0);
+ const bases=boardPick(view,legal);
+ assert.ok(bases.pickBase&&bases.targets.has(base.uid));
+ assert.equal(bases.skip.uid,null);
+ const dest=boardPick(view,legal,0,false,{raidBaseUid:base.uid});
+ s=dispatchUniversalAction(packs,s,dest.cells.get('front1'));
  const top=findUid(s,'RNK-1-059');
  assert.equal(top.ready,true);
  assert.equal(universalImpact(packs,s,top),1);

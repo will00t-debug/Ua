@@ -1,3 +1,4 @@
+import {withRaidBase} from './raid-frame-fixture.mjs';
 // Round 16 acceptance rebuilt on the integrated 89-card MHA pack. The three lists are unofficial
 // test decks taken from PR #451 and rebuilt against createMhaV2Pack(). They
 // are not UA10ST_PRODUCT and they do not replace the 109-card editor catalog.
@@ -425,7 +426,7 @@ test('green raids its own Midoriya, blocks, and sends the loser outside',()=>{
 test('MHA-1-010 sends the losing character to removed and MHA-1-014 sends one outside',()=>{
  const opened=openDecks(mha,mha,purple,green,1602);
  let s=reach(opened.packs,opened.s,0,'attack');
- const winner=seat(s,0,'MHA-1-010','front',0,true);
+ const winner=withRaidBase(s,0,seat(s,0,'MHA-1-010','front',0,true));
  const loser=seat(s,1,'MHA-1-103','front',0,true);
  assert.equal(mha.cards['MHA-1-010'].battleRemoveInstead,true);
  quietLife(opened.packs,s,1);

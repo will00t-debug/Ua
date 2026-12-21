@@ -47,8 +47,8 @@ import {refreshFieldActive,expireContinuousStates,pruneContinuousStates,
  attemptFieldActive as commitFieldActive,originalEffectsDisabled,selectionApSurcharge,hasFrontEnergyPermission,
  effectChoiceProtected} from './continuous-states.mjs?v=20261201gim2c';
 import {bindFinishApi,finishJob,legalFinishPending,resolveFinishChoice,
- collectRaidWitnesses} from './ttg-finish-runtime.mjs';
-import {raidBoxListed} from './raid-box.mjs?v=20261204upd4';
+ collectRaidWitnesses,raidWitnessesFirst} from './ttg-finish-runtime.mjs';
+import {raidBoxListed,raidFeatureLive,hasFaceUpRaidBase} from './raid-box.mjs';
 import {applyMcrJob,legalMcrPending,resolveMcrPending,assertMcrPending,
  mcrEventReady,restNameLockReady,queueMcrAttackEnd,noteMcrFieldLeave} from './mcr-wave.mjs?v=20261125mcr4';
 import {runSharedPrintJob,legalSharedPrintPending,resolveSharedPrintPending,
@@ -814,7 +814,7 @@ function ensureFinish(){
 // A printed Raid may name a card or a trait. Both are Raid tops.
 function faceUpRaid(pack,c){
  const d=c&&card(pack,c);
- return !!d&&!!(d.raidName||d.raidTrait)&&(c.stack||[]).some(x=>x.faceDown!==true);
+ return !!d&&!!(d.raidName||d.raidTrait)&&hasFaceUpRaidBase(c);
 }
 // UA29BT/KMR-1-079 activates the chosen raided タロス on-play as itself.
 // Rod Form's on-play then writes the unblocked draw onto the Liner Form.
@@ -828,8 +828,7 @@ function copiedRodUnblockedDraw(pack,s,owner,c,g){
 }
 // Q51: a listed Raid-frame feature is live only in face-up Raid state.
 function raidBoxTextLive(pack,c,feature){
- if(c?.faceDown===true&&raidBoxListed(card(pack,c).id,feature))return false;
- return !c||!raidBoxListed(card(pack,c).id,feature)||faceUpRaid(pack,c);
+ return !c||raidFeatureLive(card(pack,c),c,feature);
 }
 function namedZoneRepeat(pack,s,q){
  const pl=s.players[q.player];
@@ -1802,7 +1801,7 @@ function impactNullActive(pack,s,c){
  const now=c.impactNullThisTurn;
  if(now&&now.turn===s.turn&&now.stamp===c.fieldEntryStamp)return true;
  if(originalEffectsDisabled(s,c))return false;
- if(d.impactNull)return true;
+ if(d.impactNull&&raidBoxTextLive(pack,c,'impactNull'))return true;
  if(kmr2ImpactNull(pack,s,c,d,owner,card,false))return true;
  if(csmImpactNull(pack,s,c,d,false,Number(String(c.uid).split('-')[0]),card))return true;
  if(d.raidImpactNull&&raidBoxTextLive(pack,c,'impactNull')&&faceUpRaid(pack,c))return true;
@@ -3666,7 +3665,7 @@ function untaggedTemporaryBp(s,owner,c){
 function flushBpGainFollow(pack,s){
  if(s.status!=='playing')return;
  for(const owner of [0,1])for(const c of field(s.players[owner])){
-  if(!c||card(pack,c).type!=='character'||!card(pack,c).bpGainFollow)continue;
+  if(!c||card(pack,c).type!=='character'||!card(pack,c).bpGainFollow||!raidBoxTextLive(pack,c,'bpGainFollow'))continue;
   const now=untaggedTemporaryBp(s,owner,c);
   if(!Number.isInteger(c.bpGainNoted)){c.bpGainNoted=now;continue;}
   const prev=c.bpGainNoted;
@@ -10211,7 +10210,10 @@ function programJobs(pack,s,physical,timing,owner,raidUid,entryCause,entrySource
    if(e.op==='gim2RaidBaseHand')
     job.baseUids=(physical.stack||[]).filter(layer=>layer).map(layer=>layer.uid);
    if((e.op==='kjn'||e.op==='aot'||e.op==='aot2'||e.op==='kmr'||e.op==='kmr2'||e.op==='csm')&&timing==='onRetire'){
-    job.hadFacedown=e.op==='kjn'&&e.id==='KJN-1-016'?hasFacedownUnder(physical):directFacedowns(physical).length>0;
+    // A facedown card tucked before the Raid remains under its original base.
+    const includeRaidBase=(e.op==='kjn'&&e.id==='KJN-1-016')||
+     (e.op==='csm'&&e.id==='CSM-1-047');
+    job.hadFacedown=includeRaidBase?hasFacedownUnder(physical):directFacedowns(physical).length>0;
     job.baseUid=physical.stack?.[0]?.uid||physical.raidBaseUid||null;
    }
    return job;
@@ -11361,7 +11363,8 @@ function finishBlockedBattle(pack,s,attacker,blocker,blockerOwner,slot){
    }
    const loseActive=card(pack,attacker).attackLoseActiveOnce;
    const activeKey='uid:'+attacker.uid+'|attackLoseActiveOnce';
-   if(loseActive?.once==='card'&&!s.onceEffectUses[s.active].includes(activeKey)&&
+   if(loseActive?.once==='card'&&raidBoxTextLive(pack,attacker,'attackLoseActiveOnce')&&
+    !s.onceEffectUses[s.active].includes(activeKey)&&
     !originalEffectsDisabled(s,attacker)){
     s.onceEffectUses[s.active].push(activeKey);
     attemptFieldActive(s,s.active,attacker);
@@ -11529,7 +11532,8 @@ function offerEnergyLineRelocation(pack,s,{moverOwner,fromLine,fromSlot,chooser,
 function battleRemovesLoser(pack,s,winner,loserOwner){
  // Q572 (2023-09-25): 退場する代わりにリムーブ. Only the winner's own turn,
  // and only the opposing character that lost the battle. Silence removes it.
- if(!winner||originalEffectsDisabled(s,winner)||!card(pack,winner).battleRemoveInstead)
+ if(!winner||originalEffectsDisabled(s,winner)||!card(pack,winner).battleRemoveInstead||
+  !raidBoxTextLive(pack,winner,'battleRemoveInstead'))
   return false;
  const winnerOwner=Number(String(winner.uid).split('-')[0]);
  return s.active===winnerOwner&&loserOwner!==winnerOwner;
@@ -19457,7 +19461,6 @@ function resolveChoice(s,a,pack){
    holdCsmFollow(s,q.csmFollow,false);
   }else throw Error('Invalid raid leave choice');
   if(q.postImpact)queueImpactAfterRetirement(pack,s,q.player,q.postImpact);
-  if(q.postImpact)queueImpactAfterRetirement(pack,s,q.player);
   if(q.retirementAfter||q.retirementTail){
    const retired=a.mode==='decline'&&q.mode==='retire';
    s.effectQueue.push(...(retired?q.retirementAfter||[]:[]),...(q.retirementTail||[]));
@@ -21693,7 +21696,11 @@ function legalPending(pack,s){
  }
  if(q.kind==='life-batch-order')return [
   ...q.choices.map(uid=>({type:'chooseLifeOrder',uid})),
-  ...(q.entries||[]).map(e=>({type:'chooseLifeEffect',key:e.key}))];
+  // In simultaneous LIFE checks, only hold back this particular Raid's
+  // entry while witnesses for that top are still waiting.
+  ...(q.entries||[]).filter(e=>!raidWitnessesFirst(e.jobs)||
+   !q.entries.some(other=>other.jobs.some(j=>j.op==='openRaidWitness'&&j.raidUid===e.sourceUid)))
+   .map(e=>({type:'chooseLifeEffect',key:e.key}))];
  if(q.kind==='phase-order')return q.entries.map(x=>({type:'choosePhaseOrder',key:x.key}));
  if(q.kind==='retirement-order')return q.entries.map(x=>({type:'chooseRetirementOrder',key:x.key}));
  if(q.kind==='effect-move-order')return q.entries.map(x=>({type:'chooseMoveEffectOrder',key:x.key}));
@@ -29995,6 +30002,7 @@ if(ability.op==='characterDualMain'){
    const movedTwice=printedAttacker.doubleAttackIfMovedThisTurn===true&&declared===1&&
     !originalEffectsDisabled(s,attacker)&&attacker.movedThisTurn===s.turn;
    const bpTwice=Number.isInteger(printedAttacker.doubleAttackBpAtLeast)&&declared===1&&
+    raidBoxTextLive(pack,attacker,'doubleAttackBpAtLeast')&&
     !originalEffectsDisabled(s,attacker)&&bp(pack,s,attacker)>=printedAttacker.doubleAttackBpAtLeast;
    if(!oppFrontStrips(pack,s,attacker,'doubleAttack')&&
     ((keyword&&declared===keyword&&!originalEffectsDisabled(s,attacker))||grantedReady||eventReady||lifeDouble||mmm2Double||grantedDouble||liveDouble||facedownTwice||kmrTwice||movedTwice||bpTwice||
