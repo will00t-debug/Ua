@@ -200,3 +200,14 @@
 .v2e-designated-card button{border:0;background:#e9f2fe;color:#15548b;font-weight:700;border-radius:9px;padding:10px;cursor:pointer;margin-top:auto}
 .v2e-designated-card button:hover{background:#d8eafa}
 @media(max-width:650px){.v2e-designated-grid{grid-template-columns:1fr}.v2e-designated-card{padding:11px 13px}}
+
+.cgh-detail .v2e-modal-columns{grid-template-columns:minmax(150px,34%) minmax(0,1fr);align-items:start}
+.cgh-detail .v2e-x,.cgh-detail a,.cgh-qa a{color:inherit}
+.cgh-qa summary{padding:10px 0;line-height:1.5;cursor:pointer;font-weight:700}
+.cgh-qa details{border-top:1px solid #8199b64d}
+.cgh-qa details p{margin:0 0 12px;border-left:3px solid #759dd8;padding:2px 12px}
+.cgh-qa a{display:inline-block;padding:12px 8px 12px 0}
+@media(max-width:560px){
+ .cgh-detail .v2e-modal-columns{grid-template-columns:1fr;gap:4px}
+ .cgh-detail .v2e-modal-columns>img{width:min(60%,200px);margin:auto}
+}

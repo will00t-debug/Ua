@@ -2,7 +2,7 @@
 // parameters on the pack card. A Traditional Chinese catalogue clause is used
 // only when it still contains those parameters, so two cards that share a mode
 // do not inherit each other's effect.
-import {universalBp} from './engine.mjs?v=20261204upd2&cgh=02';
+import {universalBp} from './engine.mjs?v=20261204upd2&cgh=03';
 import {cardHasName} from './field-conditions.mjs?v=20261204upd2';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 import {TITLES} from '../title-registry.mjs';
@@ -616,6 +616,8 @@ function aimedChoiceLabel(ability,action,pack,state){
   const up=Number.isInteger(ability?.selfBp)?ability.selfBp:1000;
   return `${who} BP－${down}。${polish(`前線，每回合一次，該角色本回合 BP－${down}，此角色本回合 BP＋${up}。`)}`;
  }
+ if(op==='restRetireRecoverTrait'&&mode==='restRetireTrait'&&!action.recoverUid&&ability.allowEmpty)
+  return '休息並退場。場外沒有可回收的「'+ability.trait+'」卡。';
  if(op==='restRetireRecoverTrait'&&mode==='restRetireTrait'&&recover)
   return `回收${recover.where}。${polish(`休息並退場，從場外回收特徵「${ability?.trait||''}」。`)}`;
  if(op==='restBuffMayDiscardActive'&&mode==='restBuffDiscard'){

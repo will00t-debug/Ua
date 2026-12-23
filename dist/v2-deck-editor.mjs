@@ -1,7 +1,7 @@
 // Production deck editor: catalogue, drafts and Universal V2 bridge only.
 // No import from engine.mjs, match-runtime.mjs, solo-match.mjs or ttg-core-match.mjs.
 import {CGH_STARTER} from './cgh/catalog.mjs';
-import {TITLES} from './title-registry.mjs?v=20261205upd11cgh01';
+import {TITLES} from './title-registry.mjs?v=20261205upd11cgh03';
 import {PRESETS} from './cards.mjs';
 import {renderVisualDeckBuilder} from './visual-deck-builder.mjs?v=20261120dgm3effect1combat2summary3palette5pngmgs1rez065badges1cgh01logos21sources1';
 import {validDeckCoverId} from './deck-cover-selection.mjs';
@@ -9,7 +9,7 @@ import {buildDeckLibrary} from './deck-library.mjs';
 import {summarizeDeck,formatDeckUpdated,renderDeckGallery,renderDeckDetail,readSharedIds,writeSharedFlag} from './deck-gallery.mjs';
 import {BUILTIN_BLEACH_V2_DECKS,builtinBleachDeck} from './v2-bleach-builtins.mjs';
 import {LEGACY_DECK_KEYS,V2_EDITOR_TRANSFER_KEY,normalizeEditorCounts,editorV2Status}
- from './v2-editor-compat.mjs?v=20261205upd11cgh02';
+ from './v2-editor-compat.mjs?v=20261205upd11cgh03';
 import {readDeckRecord,renderDeckRecord} from './deck-records.mjs';
 
 import {cleanCardEffectText,renderCardEffectText,cardEffectDisplayText} from './card-effect-display.mjs?v=20261121effect5pngonce1doubleblock1rez065badges1';
@@ -317,15 +317,24 @@ function showDetail(id){
  if(card.title==='cgh'){
   const supported=status().supported.has(card.id);
   return `<div class="v2e-modal-backdrop arena-card-detail-backdrop" data-dismiss="1">
-   <section role="dialog" aria-modal="true" class="v2e-modal" aria-label="${escapeHtml(card.name)} 卡片資料">
+   <section role="dialog" aria-modal="true" class="v2e-modal cgh-detail" aria-label="${escapeHtml(card.name)} 卡片資料">
     <button type="button" class="v2e-x" data-action="dismiss">關閉 ×</button>
-    <p>${escapeHtml(card.sets.join(' / '))} · ${card.id} · ${card.rarity}</p>
+    <div class="v2e-modal-columns">
+    <img src="${escapeHtml(card.image)}" alt="${escapeHtml(card.name)} 卡面">
+    <div><p>${escapeHtml(card.sets.join(' / '))} · ${card.id} · ${card.rarity}</p>
     <h2>${escapeHtml(card.name)}</h2><p>${escapeHtml(card.nameJa)} · ${escapeHtml(card.traits.join('／')||'無特徵')}</p>
     <p>${{purple:'紫',red:'紅',green:'綠'}[card.color]} ${card.energy} · AP ${card.ap} · BP ${card.bp||'—'}${card.bpMark} · 產能 ${card.gen}${card.genMark}</p>
     <p>${renderCardEffectText(card.effect||'無其他效果')}</p>
     <p>${escapeHtml(card.triggerText||'無觸發效果')}</p>
     <p>${supported?'V2 已登錄':'僅供組卡，對戰效果待補'} · 同卡限 ${card.maxCopies} 張${card.starterCopies?' · 預組收錄 '+card.starterCopies+' 張':''}</p>
-    <a href="${escapeHtml(card.correction||card.source)}" target="_blank" rel="noopener noreferrer">${card.correction?'日版勘誤':'日版官方資料'} ↗</a>
+    </div></div>
+    <section class="cgh-qa" aria-label="日版官方問答繁中摘要">
+    ${card.rulings.length?'<h3>日版官方問答 · 繁中摘要</h3>'+card.rulings.map(q=>
+      `<details><summary>${q.id}　${escapeHtml(q.question)}</summary><p>${escapeHtml(q.answer)}</p></details>`).join(''):
+      '<p>日版官方卡頁未列個別問答。</p>'}
+    <a href="${escapeHtml(card.source)}" target="_blank" rel="noopener noreferrer">日版官方資料 ↗</a>
+    ${card.correction?`<a href="${escapeHtml(card.correction)}" target="_blank" rel="noopener noreferrer">日版勘誤 ↗</a>`:''}
+    </section>
    </section></div>`;
  }
  const img=card.onlineImage||card.image||'assets/mark.svg';
@@ -677,7 +686,7 @@ function bind(){
  $('#app').onclick=e=>{
   const el=e.target.closest('button');
   if(state.zoom&&e.target.closest('.arena-card-detail-backdrop')){
-   if(e.target.closest('a'))return;
+   if(e.target.closest('a')||(e.target.closest('.cgh-detail')&&el?.dataset.action!=='dismiss'))return;
    if(el?.dataset?.action==='toggleCardOriginal'&&!el.disabled){
     state.showOriginal=!state.showOriginal;render();
     document.querySelector('.arena-card-detail-flip')?.focus?.({preventScroll:true});

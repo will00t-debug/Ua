@@ -26060,7 +26060,11 @@ export function legalUniversalActions(pack,s){
      out.push({type:'activate',uid:c.uid,mode:'oncePay'});
    }
    if(ability?.op==='restRetireRecoverTrait'&&c.ready){
-    for(const target of pl.outside.filter(x=>cardHasTrait(card(pack,x),ability.trait)))
+    const targets=pl.outside.filter(x=>cardHasTrait(card(pack,x),ability.trait));
+    // Q110: the payment is legal even when the effect has no target.
+    if(ability.allowEmpty&&!targets.length)
+     out.push({type:'activate',uid:c.uid,mode:'restRetireTrait'});
+    for(const target of targets)
      out.push({type:'activate',uid:c.uid,mode:'restRetireTrait',recoverUid:target.uid});
    }
    if(ability?.op==='gunmenModeSubset'&&!s.mainAbilityUsedUids.includes(c.uid)&&
@@ -29019,11 +29023,14 @@ if(ability.op==='characterDualMain'){
     const loc=location(s,p,selected.uid);
     const index=pl.outside.findIndex(c=>c.uid===action.recoverUid&&
      cardHasTrait(card(pack,c),ability.trait));
-    if(action.mode!=='restRetireTrait'||!selected.ready||!loc||index<0)
-     throw Error('REST retire requires a ready source and an outside trait card');
+    const empty=ability.allowEmpty&&action.recoverUid===undefined&&
+     !pl.outside.some(c=>cardHasTrait(card(pack,c),ability.trait));
+    if(action.mode!=='restRetireTrait'||!selected.ready||!loc||(index<0&&!empty))
+     throw Error('REST retire requires a ready source and a valid recovery selection');
     selected.ready=false;
     const paused=retire(pack,s,p,loc.line,loc.slot);
     if(paused)throw Error('This retirement cannot pause before the recovery');
+    if(empty)break;
     const recovered=pl.outside.findIndex(c=>c.uid===action.recoverUid);
     if(recovered<0)throw Error('Outside trait card left before recovery');
     const physical=pl.outside.splice(recovered,1)[0];

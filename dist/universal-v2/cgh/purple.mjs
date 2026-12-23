@@ -30,7 +30,7 @@ export const purple={
  11:onPlay({op:'peekTopOrBottom'}),
  12:vanilla,
  13:{mainAbility:rally,triggerEffect:{op:'deployOutsideCharacter',color:'purple',maxEnergy:2,ap:1,frontOnly:true}},
- 14:{mainAbility:{op:'restRetireRecoverTrait',trait:'KMF'}},
+ 14:{mainAbility:{op:'restRetireRecoverTrait',trait:'KMF',allowEmpty:true}},
  15:onPlay({op:'grantOwnBlockAtMost',bp:2000,optional:true}),
  16:down(1000),
  17:{blockBpRestriction:{relation:'atLeast',bp:3500,condition:null},

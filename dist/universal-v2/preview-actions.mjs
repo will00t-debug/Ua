@@ -4,8 +4,8 @@ export {boardEntryMode,boardEntrySelection,entryClickPlan};
 import {cardHasName} from './field-conditions.mjs?v=20261204upd2';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 // Presentation-only adapters for the isolated V2 preview.
-import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd2&cgh=02';
-import {describeActivation} from './activation-labels.mjs?v=20261204upd4&cgh=02';
+import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd2&cgh=03';
+import {describeActivation} from './activation-labels.mjs?v=20261204upd4&cgh=03';
 // NEVER generate or accept an action outside legalUniversalActions().
 export const V2_PHASE_LABELS=Object.freeze({
  start:'開始／額外抽牌',move:'移動階段',main:'主要階段',attack:'攻擊階段'
@@ -1317,7 +1317,7 @@ export function uiActionLabel(action,{pack,state}={}){
      ?'起動主要：休息這張場域，抽 1 張並將 1 張手牌放到牌組上面':
     action.mode==='selfRestThen'?'主要能力：REST 自身，執行效果':
     action.mode==='selfRestBuff'?'主要能力：REST 自身，指定另一張己方角色本回合 BP 加成':
-    action.mode==='restRetireTrait'?'主要能力：REST 並退場自己，從場外回收 1 張指定特徵卡':
+    action.mode==='restRetireTrait'?(action.recoverUid?'主要能力：REST 並退場自己，從場外回收 1 張指定特徵卡':'主要能力：REST 並退場自己，場外沒有可回收的卡'):
     action.mode==='gunmenModes'?('主要能力：依顏面張數選擇不同效果：'+
      (action.effects||[]).map(effect=>({bp:'本回合 BP＋1000',
       impactNull:'下次己方回合開始前 IMPACT 無效',

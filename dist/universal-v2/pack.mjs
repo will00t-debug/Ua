@@ -5624,8 +5624,9 @@ function normalize(card,packId){
     Object.keys(mainAbility).every(k=>['op','bp','trait'].includes(k))));
  const mainRestRetireTrait=mainAbility?.op==='restRetireRecoverTrait'&&
   typeof mainAbility.trait==='string'&&!!mainAbility.trait.trim()&&
-  mainAbility.trait.length<=80&&Object.keys(mainAbility).length===2&&
-  Object.keys(mainAbility).every(k=>['op','trait'].includes(k));
+  mainAbility.trait.length<=80&&
+  (mainAbility.allowEmpty===true||!Object.hasOwn(mainAbility,'allowEmpty'))&&
+  Object.keys(mainAbility).every(k=>['op','trait','allowEmpty'].includes(k));
  const mainDoubleEnergy=mainAbility?.op==='doubleEnergyIfNotEntry'&&
   mainAbility.minEnergy===8&&mainAbility.once==='name'&&
   Object.keys(mainAbility).length===3&&

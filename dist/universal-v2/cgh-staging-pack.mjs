@@ -1,9 +1,9 @@
 // The editor sees the full JP catalog. Only mapped shared programs enter a match.
 import {cghCatalog} from '../cgh/catalog.mjs';
-import {createUniversalPack} from './pack.mjs?v=20261223cgh02';
-import {purple} from './cgh/purple.mjs?v=20261223cgh02';
-import {green} from './cgh/green.mjs?v=20261223cgh02';
-import {red} from './cgh/red.mjs?v=20261223cgh02';
+import {createUniversalPack} from './pack.mjs?v=20261223cgh03';
+import {purple} from './cgh/purple.mjs?v=20261223cgh03';
+import {green} from './cgh/green.mjs?v=20261223cgh03';
+import {red} from './cgh/red.mjs?v=20261223cgh03';
 
 const programs={purple,green,red};
 const sources=cghCatalog().deck;

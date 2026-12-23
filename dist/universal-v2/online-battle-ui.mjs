@@ -1,6 +1,7 @@
 export {boardEntryMode,boardEntrySelection,entryClickPlan} from './board-entry-ui.mjs';
 export {makeUmaHandPlacementPicker} from './uma-hand-placement-ui.mjs?v=20261207upd16';
 import {fieldChoice,showFieldChoice} from './field-choice-ui.mjs';
+import {appendCardQa} from '../cgh/qa-panel.mjs';
 import {attackLifeSummary} from './attack-life-context-ui.mjs';
 // Presentation only. Online commands keep their server-issued action index.
 // New cards must not repeat a fixed UI mistake. See docs/v2-handoff/V2-do-not-regress.md.
@@ -161,6 +162,7 @@ export function showOnlineCard({el,card,definition={},src,nameOf,imageOf,effectO
    '能源 '+card.currentRequiredEnergy+(Number.isInteger(definition.energy)&&
     card.currentRequiredEnergy!==definition.energy?'（原始 '+definition.energy+'）':'')}):null)),
   el('p',{class:'field-effect',text:typeof effect==='string'?effect:'請查看印刷卡面。'}));
+ appendCardQa(el,dialog,definition);
  if(facedownSection)dialog.append(facedownSection);
  const raidBases=visibleRaidBaseCards(card);
  if(raidBases.length){
@@ -408,7 +410,7 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
     // This does not dismiss a mandatory choice; it opens the existing board-inspection mode.
     el('button',{type:'button',class:'online-effect-close','aria-label':'暫時查看場面與手牌',
      text:'×',onClick:onPause})),
-   el('div',{class:'online-effect-scroll'},display.prompt?el('p',{class:'online-effect-prompt',text:display.prompt}):null,attackLifeSummary({el,cards:attackLife,seat:room.seat,definition,imageSource,openCard}),actions,effectSource,lookedAt,...milledSheets),
+   el('div',{class:'online-effect-scroll'},attackLifeSummary({el,cards:attackLife,seat:room.seat,definition,imageSource,openCard}),display.prompt?el('p',{class:'online-effect-prompt',text:display.prompt}):null,actions,effectSource,lookedAt,...milledSheets),
    el('div',{class:'online-effect-bottom'},
     el('button',{type:'button',class:'online-effect-peek',text:'◉ 查看場面與手牌',onClick:onPause}),
     decisionFooter.childElementCount?decisionFooter:null));

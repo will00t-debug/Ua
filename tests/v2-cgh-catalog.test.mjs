@@ -35,6 +35,23 @@ test('JP UA01BT and UA01ST: printed identities, AP cards and alternate prints',(
  assert.throws(()=>normalizeEditorCounts('cgh',{'CGH-2-001':1}));
  assert.throws(()=>normalizeEditorCounts('cgh',{'BLC-1-001':1}));
 });
+test('CGH emblem art is local, distinct and includes the printed identifiers and stats',()=>{
+ assert.equal(new Set(cards.map(c=>c.image)).size,109);
+ const illustrations=new Set();
+ for(const c of cards){
+  const svg=decodeURIComponent(c.image.split(',')[1]);
+  assert.match(svg,/^<svg .*viewBox="0 0 224 314"/);
+  assert.doesNotMatch(svg,/undefined|NaN|<script|<image|href="(?!#)/);
+  assert.ok(svg.includes('<title>'+c.id+' · '+c.name+'</title>'));
+  assert.ok(svg.includes('>AP '+c.ap+'</text>'));
+  assert.ok(svg.includes('>'+c.energy+'</text>'));
+  if(c.bp)assert.ok(svg.includes('>BP '+c.bp+c.bpMark));
+  const icon=svg.match(/<path fill="url\(#metal\)" fill-rule="evenodd" d="([^"]+)"/);
+  assert.ok(icon?.[1].length>30,c.id);
+  illustrations.add(icon[1]);
+ }
+ assert.ok(illustrations.size>=20);
+});
 test('Traditional Chinese and JP search, reprints, errata and zero energy',()=>{
  assert.equal(search('UA01ST').length,18);
  assert.equal(search('ua01bt').length,100);
@@ -163,6 +180,15 @@ test('editor loads and saves UA01ST, exports its 18 print codes and hands the li
   assert.equal(confirms,0);
   click({inspect:id(107)});
   assert.ok(app.innerHTML.includes('日版官方資料')&&app.innerHTML.includes('預組收錄 2 張'));
+  assert.ok(app.innerHTML.includes('日版官方卡頁未列個別問答'));
+  assert.ok(app.innerHTML.includes('紅蓮貳式 卡面'));
+  click({action:'dismiss'});click({inspect:id(40)});
+  for(const q of ['Q123','Q124','Q125'])assert.ok(app.innerHTML.includes('<summary>'+q));
+  const open=app.innerHTML;
+  app.onclick({target:{closest:s=>s==='.cgh-detail'||s==='.arena-card-detail-backdrop'?{}:null}});
+  assert.equal(app.innerHTML,open);
+  click({action:'dismiss'});click({inspect:id(63)});
+  assert.ok(app.innerHTML.includes('Q385')&&app.innerHTML.includes('日版勘誤')&&app.innerHTML.includes('日版官方資料'));
   click({action:'dismiss'});click({action:'visualExport'});
   assert.equal((app.innerHTML.match(/xUA01ST\/CGH-1-/g)||[]).length,18);
   click({action:'dismiss'});click({action:'saveDeck'});
