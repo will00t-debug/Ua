@@ -10387,7 +10387,10 @@ function extraRaidHostAccepts(pack,s,owner,base,top){
   cardHasName(card(pack,c),host.blockedByName,originalEffectsDisabled(s,c)));
 }
 function validRaidBase(pack,s,owner,base,top){
- if(base?.raidLockedTurn===s.turn)return false;
+ // Q52. A printed trait Raid is a Raid even after ordinary play.
+ // A facedown card cannot provide its printed name, host text or traits.
+ if(!base||base.faceDown===true||base.raidLockedTurn===s.turn)return false;
+ if(!base.stack?.length&&card(pack,base).raidTrait)return false;
  if(base&&extraRaidHostAccepts(pack,s,owner,base,top))return true;
  if(top?.raidTrait){
   if(!base||top.raidName||base.stack?.length)return false;
@@ -24924,15 +24927,13 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
    return enemy.front.some(c=>c&&bp(pack,s,c)<=job.bp&&
     !choiceBlocked(pack,s,owner,c.uid,'event')&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
-  if(job.op==='buffOwnField')
-   return field(s.players[owner]).some(c=>c&&card(pack,c).type==='character'&&
-    (!job.excludeSelf||c.uid!==job.sourceUid)&&matchesBuffTarget(pack,s,c,job));
+  // Q1119. Check the printed selection zone before spending the event's AP.
   if(job.op==='buffOwnField'){
    const mine=s.players[owner];
    const pool=job.zone==='front'?mine.front.filter(Boolean):field(mine);
    return pool.some(c=>card(pack,c).type==='character'&&
     (!job.excludeSelf||c.uid!==reservedHandUid)&&
-    matchesFilter(pack,s,c,job.filter)&&
+    matchesBuffTarget(pack,s,c,job)&&
     (!job.also||matchesFilter(pack,s,c,job.also))&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }

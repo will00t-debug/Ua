@@ -27,6 +27,7 @@ import {createRnkBcdBatchStagingPack} from './rnk-bcd-batch-pack.mjs';
 import {createEvaStagingPack} from './eva-staging-pack.mjs?v=20261122evaYellow0';
 import {createMcrStagingPack} from './mcr-staging-pack.mjs?v=20261125mcr12';
 import {createGimStagingPack} from './gim-staging-pack.mjs?v=20261201gim2c';
+import {createCghStagingPack} from './cgh-staging-pack.mjs';
 import {createUpdStagingPack} from './upd-staging-pack.mjs?v=20261205upd11';
 import {KMR_CARDS} from '../kmr-cards.mjs';
 import {kmrPointCardsFor} from '../kmr-point-cards.mjs';
@@ -83,6 +84,7 @@ export function officialV2Pack(title){
  if(title==='eva')return createEvaBattlePack();
  if(title==='mcr')return createMcrBattlePack();
  if(title==='gim')return createGimBattlePack();
+ if(title==='cgh')return createCghStagingPack();
  if(title==='upd')return createUpdBattlePack();
  if(title==='toriko')return createTorikoBattlePack();
  if(title==='dgm')return createDgmBattlePack();

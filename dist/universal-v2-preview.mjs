@@ -5,7 +5,7 @@ import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // This entrypoint is intentionally NOT linked from the production index.html.
 // All game transitions pass through legalUniversalActions/dispatchUniversalAction.
 import {createAllV2PreviewRealDecks} from './universal-v2/preview-real-decks.mjs';
-import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11';
+import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11cgh01';
 import {REZERO_ALL_CARDS} from './rezero-builder.mjs';
 import {STEINS_GATE_CARDS} from './steins-gate-cards.mjs';
 import {MADOKA_CARDS} from './madoka-cards.mjs';
@@ -25,6 +25,7 @@ import {rnkEditorCards} from './rnk/editor-cards.mjs';
 import {evaEditorCards} from './eva/catalog.mjs?v=20261122evaYellow0';
 import {mcrEditorCards} from './mcr/catalog.mjs?v=20261126mcrart1';
 import {gimEditorCards} from './gim/catalog.mjs?v=20261201gim2c';
+import {cghEditorCards} from './cgh/editor.mjs';
 import {updEditorCards} from './upd/catalog.mjs?v=20261205upd11';
 import {TORIKO_CARDS} from './toriko-cards.mjs?v=20261120mha011';
 import {TORIKO_PR_CARDS} from './toriko-pr-cards.mjs?v=20261120mha011';
@@ -100,6 +101,7 @@ const allArt=Object.freeze({
  eva:new Map(evaEditorCards().map(c=>[c.identity||c.id,c.image||null])),
  mcr:new Map(mcrEditorCards().map(c=>[c.identity||c.id,c.onlineImage||c.image||null])),
  gim:new Map(gimEditorCards().map(c=>[c.identity||c.id,c.onlineImage||c.image||null])),
+ cgh:new Map(cghEditorCards().map(c=>[c.id,c.image])),
  upd:new Map(updEditorCards().map(c=>[c.identity||c.id,c.onlineImage||c.image||null])),
  toriko:new Map([...TORIKO_CARDS,...TORIKO_PR_CARDS].map(c=>[c.id,c.image||null])),
  dgm:new Map(DGM_CARDS.map(c=>[c.id,c.image||null])),
@@ -134,6 +136,7 @@ const PRINTED_CATALOGUE={
  eva:printedCatalogueMap(evaEditorCards()),
  mcr:printedCatalogueMap(mcrEditorCards()),
  gim:printedCatalogueMap(gimEditorCards()),
+ cgh:printedCatalogueMap(cghEditorCards()),
  upd:printedCatalogueMap(updEditorCards()),
  toriko:printedCatalogueMap([...TORIKO_CARDS,...TORIKO_PR_CARDS]),
  dgm:printedCatalogueMap(DGM_CARDS),
@@ -2628,7 +2631,7 @@ function importV2EditorDeck(){
   sessionStorage.removeItem(V2_EDITOR_TRANSFER_KEY);}catch{return;}
  if(!raw||typeof raw!=='object')return;
  const reject=message=>{$('restart-notice').textContent='組卡頁的牌組無法進入 V2：'+message;};
- const pack=raw.title==='rezero'||raw.title==='steins-gate'||raw.title==='madoka'||raw.title==='inuyasha'||raw.title==='kjn'||raw.title==='csm'||raw.title==='aot'||raw.title==='kmr'||raw.title==='imc'||raw.title==='mha'||raw.title==='rnk'||raw.title==='eva'||raw.title==='mcr'||raw.title==='gim'||raw.title==='upd'||raw.title==='toriko'||raw.title==='dgm'||raw.title==='mgs'?officialV2Pack(raw.title):(typeof raw.title==='string'?registeredV2TitlePack(raw.title):null);
+ const pack=raw.title==='rezero'||raw.title==='steins-gate'||raw.title==='madoka'||raw.title==='inuyasha'||raw.title==='kjn'||raw.title==='csm'||raw.title==='aot'||raw.title==='kmr'||raw.title==='imc'||raw.title==='mha'||raw.title==='rnk'||raw.title==='eva'||raw.title==='mcr'||raw.title==='gim'||raw.title==='upd'||raw.title==='cgh'||raw.title==='toriko'||raw.title==='dgm'||raw.title==='mgs'?officialV2Pack(raw.title):(typeof raw.title==='string'?registeredV2TitlePack(raw.title):null);
  if(!pack){reject('該作品尚未開放正式 V2 卡包');return;}
  const counts=raw.counts;
  if(!counts||typeof counts!=='object'||Array.isArray(counts)){reject('牌組格式錯誤');return;}

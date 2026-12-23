@@ -9,6 +9,16 @@
 // A raid print is unfinished until every keyword inside that span is listed
 // here. An unlisted frame resolves on an ordinary play.
 const RAID_BOX_FEATURES=Object.freeze({
+ // CGH: Q51/Q552. Damage 2 on 060 and the main on 081 are outside the frame.
+ 'CGH-1-022':['blockBpRestriction','onPlay'],
+ 'CGH-1-055':['onPlay'],
+ 'CGH-1-057':['passive','readyOnBlockCount'],
+ 'CGH-1-058':['step','onPlay'],
+ 'CGH-1-060':['raidImpact','onPlay'],
+ 'CGH-1-081':['onPlay'],
+ 'CGH-1-093':['step','onPlay'],
+ 'CGH-1-106':['onPlay'],
+ 'CGH-1-107':['onPlay'],
  'REZ-1-053':['printedImpact'],
  'REZ-1-058':['handBpMayWhileFront'],
  'REZ-1-089':['blockBpRestriction','impactNull','unblockedRestFront'],

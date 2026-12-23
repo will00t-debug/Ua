@@ -1,14 +1,15 @@
 // Production deck editor: catalogue, drafts and Universal V2 bridge only.
 // No import from engine.mjs, match-runtime.mjs, solo-match.mjs or ttg-core-match.mjs.
-import {TITLES} from './title-registry.mjs?v=20261205upd11';
+import {CGH_STARTER} from './cgh/catalog.mjs';
+import {TITLES} from './title-registry.mjs?v=20261205upd11cgh01';
 import {PRESETS} from './cards.mjs';
-import {renderVisualDeckBuilder} from './visual-deck-builder.mjs?v=20261120dgm3effect1combat2summary3palette5pngmgs1rez065badges1logos21sources1';
+import {renderVisualDeckBuilder} from './visual-deck-builder.mjs?v=20261120dgm3effect1combat2summary3palette5pngmgs1rez065badges1cgh01logos21sources1';
 import {validDeckCoverId} from './deck-cover-selection.mjs';
 import {buildDeckLibrary} from './deck-library.mjs';
 import {summarizeDeck,formatDeckUpdated,renderDeckGallery,renderDeckDetail,readSharedIds,writeSharedFlag} from './deck-gallery.mjs';
 import {BUILTIN_BLEACH_V2_DECKS,builtinBleachDeck} from './v2-bleach-builtins.mjs';
 import {LEGACY_DECK_KEYS,V2_EDITOR_TRANSFER_KEY,normalizeEditorCounts,editorV2Status}
- from './v2-editor-compat.mjs?v=20261205upd11';
+ from './v2-editor-compat.mjs?v=20261205upd11cgh01';
 import {readDeckRecord,renderDeckRecord} from './deck-records.mjs';
 
 import {cleanCardEffectText,renderCardEffectText,cardEffectDisplayText} from './card-effect-display.mjs?v=20261121effect5pngonce1doubleblock1rez065badges1';
@@ -87,6 +88,18 @@ function useDesignatedBleachPreset(id,screen){
  state.screen=screen||'detail';
  persist();
  return true;
+}
+function loadCghStarter(){
+ if(state.title!=='cgh'||state.screen!=='editor')return;
+ const hasCards=counts=>Object.values(counts||{}).some(n=>n>0);
+ const local=read(LEGACY_DECK_KEYS.cgh[0]);
+ if((hasCards(state.counts.cgh)||hasCards(local))&&
+   !confirm('載入預組會取代目前的魯路修草稿。已儲存的牌組會保留。確定載入？'))return;
+ state.cloudOrigin=null;state.selectedSaved.cgh=null;state.shareFlag=false;
+ state.counts.cgh={...CGH_STARTER.counts};state.names.cgh=CGH_STARTER.name;
+ state.coverIds.cgh='CGH-1-103';state.coverPicker=false;state.detail={source:'draft',id:'draft'};
+ state.search='';state.energies=[];state.type=state.energy=state.color=state.generate='all';
+ state.inspection=null;state.tab='pick';persist();render();notify('已載入 UA01ST 預組，共 50 張。');
 }
 function catalogueCards(title=state.title){return TITLES.find(t=>t.id===title)?.cards||[];}
 function persistSaved(title){
@@ -301,6 +314,20 @@ function renderDetail(){
 function showDetail(id){
  const card=TITLES.find(t=>t.id===state.title)?.cards.find(c=>c.id===id);
  if(!card)return '';
+ if(card.title==='cgh'){
+  const supported=status().supported.has(card.id);
+  return `<div class="v2e-modal-backdrop arena-card-detail-backdrop" data-dismiss="1">
+   <section role="dialog" aria-modal="true" class="v2e-modal" aria-label="${escapeHtml(card.name)} 卡片資料">
+    <button type="button" class="v2e-x" data-action="dismiss">關閉 ×</button>
+    <p>${escapeHtml(card.sets.join(' / '))} · ${card.id} · ${card.rarity}</p>
+    <h2>${escapeHtml(card.name)}</h2><p>${escapeHtml(card.nameJa)} · ${escapeHtml(card.traits.join('／')||'無特徵')}</p>
+    <p>${{purple:'紫',red:'紅',green:'綠'}[card.color]} ${card.energy} · AP ${card.ap} · BP ${card.bp||'—'}${card.bpMark} · 產能 ${card.gen}${card.genMark}</p>
+    <p>${renderCardEffectText(card.effect||'無其他效果')}</p>
+    <p>${escapeHtml(card.triggerText||'無觸發效果')}</p>
+    <p>${supported?'V2 已登錄':'僅供組卡，對戰效果待補'} · 同卡限 ${card.maxCopies} 張${card.starterCopies?' · 預組收錄 '+card.starterCopies+' 張':''}</p>
+    <a href="${escapeHtml(card.correction||card.source)}" target="_blank" rel="noopener noreferrer">${card.correction?'日版勘誤':'日版官方資料'} ↗</a>
+   </section></div>`;
+ }
  const img=card.onlineImage||card.image||'assets/mark.svg';
  const name=card.nameZh||card.name||card.nameJa||card.id;
  // Only cover the printed rules box with an available translation.
@@ -432,7 +459,8 @@ function render(countOnly=false){
  if(countOnly===true&&typeof editor==='object'){if(refreshCountPanels(editor,t))return;return render();}
  const recordAside=state.screen==='detail'?`<aside class="arena-manage-side">${manageTools()}${renderDeckRecord({record:readDeckRecord(localStorage,activeDeckRecordId()),view:state.recordView})}</aside>`:'';
  const stage=state.screen==='library'?renderLibrary():browsing?(state.screen==='detail'&&state.listOrigin==='library'?`<div class="deck-library-detail">${renderDetail()}<details class="deck-library-advanced"><summary>進階牌組操作與戰績</summary>${manageTools()}${renderDeckRecord({record:readDeckRecord(localStorage,activeDeckRecordId()),view:state.recordView})}</details></div>`:state.screen==='detail'?`<div class="arena-manage"><aside class="arena-manage-list">${renderGallery()}</aside><div class="arena-manage-main">${renderDetail()}</div>${recordAside}</div>`:renderGallery()):state.screen==='records'?recordsScreen():state.screen==='rules'?rulesScreen():'';
- const libraryNavigation=state.screen==='editor'?'<div class="deck-library-editor-nav"><button type="button" data-action="backLibrary">‹ 返回我的牌組</button><span>調整後請按「儲存牌組」保留變更</span></div>':state.screen==='chooseTitle'?'<div class="deck-library-editor-nav"><button type="button" data-action="backLibrary">‹ 返回我的牌組</button></div>':'';
+ const starterButton=state.title==='cgh'?'<button type="button" data-action="loadCghStarter">載入 UA01ST 預組</button>':'';
+ const libraryNavigation=state.screen==='editor'?'<div class="deck-library-editor-nav"><button type="button" data-action="backLibrary">‹ 返回我的牌組</button><span>調整後請按「儲存牌組」保留變更</span>'+starterButton+'</div>':state.screen==='chooseTitle'?'<div class="deck-library-editor-nav"><button type="button" data-action="backLibrary">‹ 返回我的牌組</button></div>':'';
  const modal=(state.zoom&&state.inspection)?showDetail(state.inspection):state.exportText!==null?
   `<div class="v2e-modal-backdrop"><section class="v2e-modal" role="dialog" aria-modal="true" aria-label="複製牌組"><button class="v2e-x" data-action="dismiss">關閉 ×</button><h2>牌組清單</h2><textarea id="v2Export" rows="17" readonly>${escapeHtml(state.exportText)}</textarea><button class="v2e-primary" data-action="copyDeck">複製至剪貼簿</button></section></div>`:'';
  $('#app').innerHTML=`<div class="v2e-shell arena-shell${state.screen==='editor'&&state.tab==='pick'?' arena-mobile-pick':''}"><header class="ua-site-header" aria-label="UNION ARENA 主要導覽"><a class="ua-header-brand" href="/online.html" aria-label="UNION ARENA V2 首頁"><span class="ua-header-overline">TRADING CARD GAME</span><span class="ua-header-logo"><strong>UNION ARENA</strong><em>V2</em></span></a><nav class="ua-header-nav" aria-label="主要功能"><a href="/online.html">首頁</a><a href="/universal-v2-preview.html">對戰</a><a href="/index.html" ${state.screen==='records'||state.screen==='rules'?'':'aria-current="page"'}>牌組</a><a href="/index.html#cards">卡牌一覽</a><button type="button" data-arena-screen="records" ${state.screen==='records'?'aria-current="page"':''}>排行榜</button><button type="button" data-arena-screen="rules" ${state.screen==='rules'?'aria-current="page"':''}>規則／FAQ</button></nav><div class="ua-header-account"><a href="/online.html" aria-label="返回帳號與線上對戰大廳">大廳</a></div></header><main class="v2e-main"><div class="v2e-heading"><div><span class="vdb-eyebrow">OFFICIAL V2 ENGINE ONLY</span><h1>${pageTitle}</h1></div></div>${accountBanner}${infoBanner}${designatedPanel}${stage}${libraryNavigation}${editor}</main><footer class="v2e-footer">所有對戰均使用 Universal V2。可保留以前的牌組草稿，但舊版引擎、Beta 引擎和舊版 auto 標籤不再使用。</footer>${modal||''}</div>`;
@@ -649,6 +677,7 @@ function bind(){
  $('#app').onclick=e=>{
   const el=e.target.closest('button');
   if(state.zoom&&e.target.closest('.arena-card-detail-backdrop')){
+   if(e.target.closest('a'))return;
    if(el?.dataset?.action==='toggleCardOriginal'&&!el.disabled){
     state.showOriginal=!state.showOriginal;render();
     document.querySelector('.arena-card-detail-flip')?.focus?.({preventScroll:true});
@@ -660,6 +689,7 @@ function bind(){
   }
   if(!el||el.disabled)return;
   const data=el.dataset;
+  if(data.action==='loadCghStarter'){loadCghStarter();return;}
   if(data.designatedPreset){if(useDesignatedBleachPreset(data.designatedPreset)){render();notify('已載入 '+state.names.bleach+'；可以先查看，再決定要不要編輯。');}return;}
   if(data.galleryTab){state.galleryTab=data.galleryTab==='shared'?'shared':'mine';state.screen=state.screen==='library'?'library':'gallery';state.detail=null;render();return;}
   if(data.deckOpen){if(state.screen==='library')openLibraryDeck(data.deckOpen);else openDeck(data.deckOpen);return;}
@@ -766,7 +796,9 @@ function bind(){
     const ids=new Set([...Object.keys(p.counts),...Object.keys(activeCounts)]);
     return [...ids].every(id=>(p.counts[id]||0)===(activeCounts[id]||0));
    }):null;
-   const lines=pinned?pinned.sources.map(c=>c.copies+'x'+c.source):
+   const starter=list.title==='cgh'&&t.cards.every(c=>(activeCounts[c.id]||0)===c.starterCopies);
+   const lines=starter?t.cards.filter(c=>c.starterCopies).map(c=>c.starterCopies+'xUA01ST/'+c.id):
+    pinned?pinned.sources.map(c=>c.copies+'x'+c.source):
     t.cards.filter(c=>activeCounts[c.id]>0).map(c=>activeCounts[c.id]+'x'+(c.number||c.id));
    state.exportText='# '+list.name+'\n'+lines.join('\n');
    render();return;

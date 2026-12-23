@@ -20,7 +20,7 @@ const build=()=>renderVisualDeckBuilder({
 });
 
 test('every registered work displays its actual series wordmark, not a card thumbnail',()=>{
- const wordmarked=TITLES.filter(title=>title.id!=='upd');
+ const wordmarked=TITLES.filter(title=>title.id!=='upd'&&title.id!=='cgh');
  assert.equal(Object.keys(TITLE_LOGOS).length,wordmarked.length);
  assert.deepEqual(new Set(Object.keys(TITLE_LOGOS)),new Set(wordmarked.map(t=>t.id)));
  const markup=build();
@@ -28,6 +28,12 @@ test('every registered work displays its actual series wordmark, not a card thum
  assert.equal((markup.match(/class="vdb-title-logo"/g)||[]).length,wordmarked.length);
  assert.equal((markup.match(/src="assets\/cards\/example-card\.png"/g)||[]).length,1);
  for(const title of TITLES){
+  if(title.id==='cgh'){
+   assert.equal(titleLogo('cgh'),null);
+   assert.match(markup,/data-title="cgh"/);
+   assert.match(markup,/CGH · UA01/);
+   continue;
+  }
   if(title.id==='upd'){
    assert.equal(titleLogo('upd'),null);
    assert.ok(markup.includes('data-title="upd"'));
@@ -61,8 +67,8 @@ test('every registered work displays its actual series wordmark, not a card thum
 
 test('logo errors show text fallback and attribution is accessible',()=>{
  const html=build();
- assert.equal((html.match(/this\.nextElementSibling\.hidden=false/g)||[]).length,TITLES.length-1);
- assert.equal((html.match(/class="vdb-title-logo-fallback" hidden/g)||[]).length,TITLES.length-1);
+ assert.equal((html.match(/this\.nextElementSibling\.hidden=false/g)||[]).length,Object.keys(TITLE_LOGOS).length);
+ assert.equal((html.match(/class="vdb-title-logo-fallback" hidden/g)||[]).length,Object.keys(TITLE_LOGOS).length);
  assert.match(html,/referrerpolicy="no-referrer"/);
  assert.doesNotMatch(html,/data-logo-format="catalogue"|img_thumbnail_(?:mcr|trk|dgm)/);
  assert.match(html,/loading="lazy" decoding="async"/);

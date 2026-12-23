@@ -3931,8 +3931,9 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
      typeof rule.includes==='string'&&!!rule.includes.trim()&&rule.includes.length<=40&&
      Object.keys(rule).length===2&&
      Object.keys(rule).every(k=>['name','includes'].includes(k))&&
-     Object.keys(e).length===4&&
-     Object.keys(e).every(k=>['op','bp','bonusBp','bonusNameOrIncludes'].includes(k));
+     (e.mandatory===undefined||e.mandatory===true)&&
+     Object.keys(e).length===4+Number(e.mandatory===true)&&
+     Object.keys(e).every(k=>['op','bp','bonusBp','bonusNameOrIncludes','mandatory'].includes(k));
     if(!ok)throw Error(path+'['+i+'] unsupported name-or-includes BP retirement');
     headRetireOk=true;
    }else if(distinctNames){
@@ -5829,7 +5830,9 @@ function normalize(card,packId){
   // look at the top card and place it, or draw 1 discard 1.
   (mainAbility.frontOnly===false&&mainAbility.oncePerTurn===undefined&&
    Object.keys(mainAbility).length===3&&
-   ((mainAbility.then[0]?.op==='millTop'&&mainAbility.then[0].count===1&&
+   ((card.type==='field'&&restFollow==='buffOwnTraitAllTurn'&&
+     mainAbility.then[0].bp===500&&Object.keys(mainAbility.then[0]).length===3)||
+    (mainAbility.then[0]?.op==='millTop'&&mainAbility.then[0].count===1&&
      Object.keys(mainAbility.then[0]).length===2)||
     (mainAbility.then[0]?.op==='peekTopOrBottom'&&
      Object.keys(mainAbility.then[0]).length===1)||

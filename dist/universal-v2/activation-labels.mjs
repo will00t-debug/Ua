@@ -158,6 +158,7 @@ const STEP={
  activeOwnOther:()=>'將其他最多 1 張角色轉為活動',
  buffSelf:s=>`此角色本回合 BP＋${s.bp}`,
  buffSelfUntilNextOwnStart:s=>`直到下一個自己的回合開始，BP＋${s.bp}`,
+ buffOwnTraitAllTurn:s=>`場上所有具「${s.trait==='黒の騎士団'?'黑色騎士團':s.trait}」特徵的我方角色，本回合 BP＋${s.bp}`,
  buffOwnField:s=>s.all?`自己場上其他所有角色，本回合 BP＋${s.bp}`:`${s.excludeSelf?'選擇其他角色':'選擇角色'}，本回合 BP＋${s.bp}`,
  drawDiscard:s=>`抽 ${s.count||1} 張，再將 ${s.discardCount||1} 張手牌放到場外`,
  buffAnyCharacter:s=>`${s.excludeSelf?'選擇其他 1 張角色':'選擇 1 張角色'}，本回合 BP＋${s.bp}`,
