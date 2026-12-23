@@ -4,7 +4,7 @@ import test from 'node:test';
 import {getDeck} from '../dist/universal-v2/white-sword-ai/deck.mjs';
 import {matchRules,newComparedMatch} from '../dist/universal-v2/ai-v3/opening.mjs';
 import {dispatchUniversalAction} from '../dist/universal-v2/engine.mjs';
-import {ContractError,encodeAction,legalActionMap} from '../training/gym-maskable/encode.mjs';
+import {ContractError,actionLayout,encodeAction,legalActionMap} from '../training/gym-maskable/encode.mjs';
 import {
  ACTION_TYPES,MAX_CANDIDATES,MAX_ENTITIES,SELECT_CAP,
  encodePosition,packObservation,scatterScores,schema
@@ -249,6 +249,73 @@ test('a block window separates a legal blocker from a pass',()=>{
  const passOnly=blockFacts([{type:'chooseBlock',uid:null}]);
  assert.equal(passOnly.opportunity,false);
  assert.equal(passOnly.legalPasses,1);
+});
+
+function moveZone(state,player,target){
+ const person=state.players[player];
+ for(const zone of ['deck','hand','life','removed']){
+  while(person.outside.length<target&&person[zone].length)person.outside.push(person[zone].pop());
+ }
+ if(person.outside.length!==target)throw new Error('outside '+person.outside.length);
+}
+function outsideRows(encoded,version){
+ const spec=schema(version);
+ const role=spec.entityNames.indexOf('role.'+spec.roles.indexOf('outside'));
+ return encoded.rows.filter(row=>row[role]===1);
+}
+
+test('version 3 keeps version 2 indices and stores every outside card',()=>{
+ const state=fresh(11,0);
+ const mapped2=legalActionMap(DECK.pack,state,2);
+ const mapped3=legalActionMap(DECK.pack,state,3);
+ assert.deepEqual([...mapped2.byIndex.keys()].sort((a,b)=>a-b),[...mapped3.byIndex.keys()].sort((a,b)=>a-b));
+ const open2=encodePosition(DECK.pack,state,0,[],0,mapped2,2);
+ const open3=encodePosition(DECK.pack,state,0,[],0,mapped3,3);
+ sameFloats(open2.observation,open3.observation);
+ assert.equal(schema(2).actionDim,3815);
+ assert.equal(schema(2).obsDim,schema(3).obsDim);
+ assert.equal(schema(3).outsideCap,50);
+ assert.ok(schema(3).actionDim>schema(2).actionDim);
+
+ moveZone(state,0,24);
+ const full2=encodePosition(DECK.pack,state,0,[],0,legalActionMap(DECK.pack,state,2),2);
+ const full3=encodePosition(DECK.pack,state,0,[],0,legalActionMap(DECK.pack,state,3),3);
+ sameFloats(full2.observation,full3.observation);
+ const early={type:'chooseOutsideRecovery',uid:state.players[0].outside[0].uid};
+ assert.equal(encodeAction(state,early,2),encodeAction(state,early,3));
+
+ moveZone(state,0,25);
+ assert.throws(()=>encodePosition(DECK.pack,state,0,[],0,null,2),error=>error instanceof ContractError&&error.code==='outside-cap'&&error.message.includes('25'));
+ const held=encodePosition(DECK.pack,state,0,[],0,legalActionMap(DECK.pack,state,3),3);
+ assert.equal(outsideRows(held,3).length,25);
+ assert.ok(held.rows.length<=MAX_ENTITIES);
+ assert.ok(held.candidates.length<=MAX_CANDIDATES);
+ const lateUid=state.players[0].outside[24].uid;
+ const late={type:'chooseOutsideRecovery',uid:lateUid};
+ assert.throws(()=>encodeAction(state,late,2),error=>error instanceof ContractError&&error.code==='outside-cap');
+ const lateIndex=encodeAction(state,late,3);
+ assert.ok(lateIndex>=actionLayout(2).n);
+ assert.ok(lateIndex<actionLayout(3).n);
+ const play={type:'play',from:'outside',uid:lateUid,line:'front',slot:0};
+ const played=encodeAction(state,play,3);
+ assert.notEqual(played,lateIndex);
+ assert.ok(played>=actionLayout(2).n);
+
+ moveZone(state,0,50);
+ const all=encodePosition(DECK.pack,state,0,[],0,legalActionMap(DECK.pack,state,3),3);
+ assert.equal(outsideRows(all,3).length,50);
+ assert.ok(all.rows.length<=MAX_ENTITIES);
+ state.players[0].outside.push(state.players[0].outside[0]);
+ assert.throws(()=>encodePosition(DECK.pack,state,0,[],0,null,3),error=>error instanceof ContractError&&error.code==='outside-cap'&&error.message.includes('51'));
+ state.players[0].outside.pop();
+
+ const sample=all.candidates[0]||open3.candidates[0];
+ const overflow=Array.from({length:MAX_CANDIDATES+1},(_,index)=>({
+  features:sample.features,pointers:sample.pointers,actionIndex:index
+ }));
+ assert.throws(()=>packObservation(all.rows,overflow,3),error=>error instanceof ContractError&&error.code==='candidate-cap');
+ const tooMany=Array.from({length:MAX_ENTITIES+1},()=>all.rows[0]);
+ assert.throws(()=>packObservation(tooMany,[sample],3),error=>error instanceof ContractError&&error.code==='entity-cap');
 });
 
 test('lookahead stays unwired',()=>{

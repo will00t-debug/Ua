@@ -12,11 +12,14 @@ MAGIC = b"UA2P"
 HEADER = 20
 
 
-def schema_from_node(repo: Path) -> dict:
+def schema_from_node(repo: Path, version: int = 2) -> dict:
     import subprocess
+    if int(version) not in (2, 3):
+        raise ValueError("schema version must be 2 or 3")
     raw = subprocess.check_output(
         ["node", "--input-type=module", "-e",
-         "import {schema} from './training/gym-maskable/entity.mjs'; process.stdout.write(JSON.stringify(schema()))"],
+         "import {schema} from './training/gym-maskable/entity.mjs'; "
+         f"process.stdout.write(JSON.stringify(schema({int(version)})))"],
         cwd=str(repo),
     )
     return json.loads(raw)
