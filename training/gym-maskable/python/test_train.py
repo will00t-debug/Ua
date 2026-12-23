@@ -157,9 +157,45 @@ def test_one_rollout_updates_weights():
         envs.close()
 
 
+def test_subproc_frozen_opponent_is_not_updated():
+    endpoint = PYTHON.parents[2] / "training" / "gym-maskable" / "runs" / "round2" / "step-32768.zip"
+
+    def make(seed):
+        def _init():
+            return LegalActionGuard(UnionArenaSingleDeckEnv(
+                opponent="rule", opponent_model=str(endpoint), randomize_first=False,
+                max_steps=40, seed_base=seed, timeout_s=60,
+            ))
+        return _init
+
+    envs = SubprocVecEnv([make(194730), make(194750)], start_method="spawn")
+    try:
+        envs.reset()
+        model = MaskablePPO(
+            "MlpPolicy", envs, n_steps=8, batch_size=8, learning_rate=1e-4,
+            gamma=0.995, n_epochs=1, seed=194731, verbose=0,
+        )
+        start = [parameter.detach().clone() for parameter in model.policy.parameters()]
+        model.learn(total_timesteps=16, progress_bar=False)
+        moved = any(
+            not torch.equal(old, new.detach())
+            for old, new in zip(start, model.policy.parameters())
+        )
+        assert moved, "learner weights did not move"
+        after = envs.env_method("opponent_report")
+        prints = [row["fingerprint"] for row in after]
+        assert all(row["unchanged"] is True for row in after)
+        assert len(set(prints)) == 1
+        assert all(isinstance(item, str) and len(item) == 64 for item in prints)
+        assert all(row["decisions"] > 0 for row in after)
+    finally:
+        envs.close()
+
+
 if __name__ == "__main__":
     test_envs_are_independent()
     test_short_episode_truncates_and_a_full_game_can_finish()
     test_illegal_action_aborts()
     test_one_rollout_updates_weights()
+    test_subproc_frozen_opponent_is_not_updated()
     print("train smoke passed")

@@ -360,3 +360,39 @@ test('a truncated opponent turn stays in the learner view',()=>{
  const hidden=encodeObservation(DECK.pack,session.state,0,session.history,1);
  for(let i=0;i<hidden.length;i++)assert.equal(hidden[i],expected[i]);
 });
+
+test('the other seat keeps its own hand and misses the learner hidden hand',()=>{
+ const session=new GymSession();
+ session.reset({seed:194129,first:1,seat:0,policySeed:4,maxSteps:40});
+ assert.equal(session.actor(),1);
+ const before=encodeObservation(DECK.pack,session.state,1,session.history,session.first);
+ const learner=session.state.players[0];
+ let swapped=false;
+ for(let i=0;i<learner.deck.length;i++){
+  if(learner.hand[0]&&learner.deck[i].cardId!==learner.hand[0].cardId){
+   const held=learner.hand[0];
+   learner.hand[0]=learner.deck[i];
+   learner.deck[i]=held;
+   swapped=true;
+   break;
+  }
+ }
+ assert.equal(swapped,true);
+ vectorsEqual(before,encodeObservation(DECK.pack,session.state,1,session.history,session.first));
+ const own=session.state.players[1].hand;
+ let moved=false;
+ for(let i=1;i<own.length;i++){
+  if(own[0].cardId!==own[i].cardId){
+   const first=own[0];
+   own[0]=own[i];
+   own[i]=first;
+   moved=true;
+   break;
+  }
+ }
+ assert.equal(moved,true);
+ const changed=encodeObservation(DECK.pack,session.state,1,session.history,session.first);
+ let differs=false;
+ for(let i=0;i<before.length;i++)if(before[i]!==changed[i])differs=true;
+ assert.equal(differs,true);
+});
