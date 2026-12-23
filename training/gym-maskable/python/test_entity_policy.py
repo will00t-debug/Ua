@@ -165,6 +165,165 @@ def test_mask_mismatch_and_round6_value_are_refused():
         raise AssertionError("lookahead was connected")
 
 
+def fixture():
+    import json
+    import subprocess
+    raw = subprocess.check_output(
+        ["node", "training/gym-maskable/hand-swap-fixture.mjs"],
+        cwd=str(PYTHON.parents[2]),
+    )
+    return json.loads(raw)
+
+
+FIXTURE = None
+
+
+def load_fixture():
+    global FIXTURE
+    if FIXTURE is None:
+        FIXTURE = fixture()
+    return FIXTURE
+
+
+def decode_obs(payload):
+    import base64
+    raw = base64.b64decode(payload["obs"])
+    obs = np.frombuffer(raw, dtype="<f4").copy()
+    mask = np.frombuffer(base64.b64decode(payload["mask"]), dtype=np.uint8).astype(bool).copy()
+    return obs, mask
+
+
+def test_cardless_log_odds_follow_the_position():
+    built = load_fixture()["mulligan"]
+    assert built["cardless"] is True
+    obs, mask = decode_obs(built)
+    keep = int(built["keep"])
+    redraw = int(built["redraw"])
+    assert mask[keep] and mask[redraw]
+    start = int(SCHEMA["entities"]) + int(built["handEntity"]) * int(SCHEMA["entityDim"])
+    low = obs.copy()
+    high = obs.copy()
+    high[int(SCHEMA["entities"]) + int(built["energyAt"])] = 1
+    card = start + int(built["cardAt"])
+    low[card:card + 13] = 0
+    low[card] = 1
+    high[card:card + 13] = 0
+    high[card + 5] = 1
+    batch = th.tensor(np.stack([low, high]), dtype=th.float32)
+    masks = np.stack([mask, mask])
+    target = th.tensor([1.0, -1.0])
+    for backbone in ("mlp", "transformer"):
+        model = policy(backbone, 195411)
+        model.set_training_mode(False)
+        leaf = th.tensor(obs, dtype=th.float32).unsqueeze(0)
+        leaf.requires_grad_(True)
+        logits, _value = model.score_observation(leaf, mask)
+        log_odds = logits[0, keep] - logits[0, redraw]
+        log_odds.backward()
+        grad = leaf.grad[0, start:start + int(SCHEMA["entityDim"])]
+        assert th.isfinite(grad).all()
+        assert float(grad.abs().sum()) > 1e-4
+        changed = obs.copy()
+        changed[int(SCHEMA["entities"]) + int(built["energyAt"])] += 1
+        with th.no_grad():
+            shifted, _value = model.score_observation(th.as_tensor(changed).unsqueeze(0), mask)
+        moved = float(shifted[0, keep] - shifted[0, redraw] - log_odds.detach())
+        assert abs(moved) > 1e-6
+        # A few steps show the position can drive the preference. The untrained
+        # sign is not the claim.
+        opt = th.optim.Adam([param for name, param in model.named_parameters() if "value" not in name], lr=1e-2)
+        model.set_training_mode(True)
+        last = None
+        for _step in range(40):
+            opt.zero_grad()
+            fitted, _value = model.score_observation(batch, masks)
+            last = fitted[:, keep] - fitted[:, redraw]
+            loss = (last - target).pow(2).mean()
+            loss.backward()
+            opt.step()
+        done = last.detach()
+        assert float(done[0]) > 0.5 and float(done[1]) < -0.5
+
+
+def test_hand_reorder_keeps_logits_probs_and_value():
+    built = load_fixture()["swap"]
+    assert built["handOrderClear"] and built["boardSlotKept"] and built["sourced"]
+    before, before_mask = decode_obs(built["before"])
+    after, after_mask = decode_obs(built["after"])
+    for backbone in ("mlp", "transformer"):
+        model = policy(backbone, 195412)
+        model.set_training_mode(False)
+        with th.no_grad():
+            left_logits, left_value = model.score_observation(th.as_tensor(before).unsqueeze(0), before_mask)
+            right_logits, right_value = model.score_observation(th.as_tensor(after).unsqueeze(0), after_mask)
+            left_probs = model.get_distribution(th.as_tensor(before).unsqueeze(0), before_mask).distribution.probs[0]
+            right_probs = model.get_distribution(th.as_tensor(after).unsqueeze(0), after_mask).distribution.probs[0]
+        assert th.allclose(left_value, right_value, rtol=1e-4, atol=1e-4)
+        for group in built["groups"]:
+            for left_row, right_row in (
+                (left_logits[0], right_logits[0]),
+                (left_probs, right_probs),
+            ):
+                left_values = th.sort(left_row[group["before"]]).values
+                right_values = th.sort(right_row[group["after"]]).values
+                assert th.allclose(left_values, right_values, rtol=1e-4, atol=1e-4)
+
+
+def test_unordered_select_and_ordered_group():
+    spec = SCHEMA
+    names = spec["entityNames"]
+
+    def built(select, group):
+        obs = np.zeros(int(spec["obsDim"]), dtype=np.float32)
+        obs[int(spec["entityCount"])] = 3
+        obs[int(spec["candidateCount"])] = 1
+        entity = int(spec["entityDim"])
+        role0 = names.index("role.0")
+        card0 = names.index("card.0")
+        for index in range(3):
+            start = int(spec["entities"]) + index * entity
+            obs[start] = 1
+            obs[start + role0 + index] = 1
+            obs[start + card0 + index] = 1
+            obs[start + names.index("currentBp")] = (index + 1) / 5
+        obs[int(spec["candidates"])] = 1
+        pointer = int(spec["pointerDim"])
+        obs[int(spec["pointers"]):int(spec["pointers"]) + pointer] = -1
+        for slot, value in enumerate(select):
+            obs[int(spec["pointers"]) + int(spec["pointerSelect"]) + slot] = value
+        for slot, value in enumerate(group):
+            obs[int(spec["pointers"]) + int(spec["pointerGroup"]) + slot] = value
+        obs[int(spec["actionIndex"])] = 4
+        for slot in range(1, int(spec["maxCandidates"])):
+            at = int(spec["pointers"]) + slot * pointer
+            obs[at:at + pointer] = -1
+            obs[int(spec["actionIndex"]) + slot] = -1
+        return obs
+
+    mask = np.zeros(int(spec["actionDim"]), dtype=bool)
+    mask[4] = True
+    model = policy("mlp", 195413)
+    model.set_training_mode(False)
+    with th.no_grad():
+        same_left, _value = model.score_observation(th.as_tensor(built([1, 2], [])).unsqueeze(0), mask)
+        same_right, _value = model.score_observation(th.as_tensor(built([2, 1], [])).unsqueeze(0), mask)
+        order_left, _value = model.score_observation(th.as_tensor(built([], [1, 2])).unsqueeze(0), mask)
+        order_right, _value = model.score_observation(th.as_tensor(built([], [2, 1])).unsqueeze(0), mask)
+    assert th.allclose(same_left, same_right, atol=1e-6)
+    assert float((order_left - order_right).abs().max()) > 1e-5
+
+
+def test_parameter_report_splits_actor_and_value():
+    model = policy("transformer", 195414)
+    report = model.parameter_report()
+    named_value = sum(param.numel() for name, param in model.named_parameters() if "value" in name)
+    assert report["value"] == named_value
+    assert report["value"] > 0
+    assert report["bc_updated"] == report["actor"]
+    assert report["total"] == report["actor"] + report["value"]
+    assert "value" not in "global_pool"
+
+
 def test_same_head_on_the_mlp_backbone():
     transformer = policy("transformer", 195404)
     mlp = policy("mlp", 195404)
@@ -184,4 +343,8 @@ if __name__ == "__main__":
     test_save_load_and_finite_gradient()
     test_mask_mismatch_and_round6_value_are_refused()
     test_same_head_on_the_mlp_backbone()
+    test_cardless_log_odds_follow_the_position()
+    test_hand_reorder_keeps_logits_probs_and_value()
+    test_unordered_select_and_ordered_group()
+    test_parameter_report_splits_actor_and_value()
     print("entity policy checks passed")
