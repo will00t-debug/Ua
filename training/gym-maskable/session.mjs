@@ -91,6 +91,7 @@ export class GymSession{
   this.learnerChoice='';
   this.learnerLine='';
   this.learnerDecision='';
+  this.learnerBlock='';
   this.coverage=false;
   this.trace=false;
   this.learnerCoverage=null;
@@ -125,6 +126,7 @@ export class GymSession{
   this.learnerChoice='';
   this.learnerLine='';
   this.learnerDecision='';
+  this.learnerBlock='';
   this.coverage=coverage===true;
   this.trace=trace===true;
   this.learnerCoverage=null;
@@ -273,6 +275,7 @@ export class GymSession{
   this.learnerOpportunity=mapped?summarizeLegal(mapped):null;
   this.learnerChoice=chosen?actionKey(chosen):'';
   this.learnerLine=actionLine(chosen);
+  this.learnerBlock=blockChoice(chosen);
   this.learnerDecision=this.state?.pending?.kind||this.state?.phase||'';
   this.learnerCoverage=this.coverage?this.noteCoverage(mapped):null;
   this.learnerTrace=this.trace&&mapped?this.noteTrace(mapped,chosen):null;
@@ -511,6 +514,7 @@ export class GymSession{
    learnerChoice:this.learnerChoice||'',
    learnerLine:this.learnerLine||'',
    learnerDecision:this.learnerDecision||'',
+   learnerBlock:this.learnerBlock||'',
    ...(this.coverage?{coverage:this.learnerCoverage}:{}),
    ...(this.trace?{trace:this.learnerTrace}:{}),
    actionDim:ACTION_DIM,obsDim:width,entityMs,
@@ -685,6 +689,20 @@ function eventBucket(printed,legal,windowOpen,produced,apReady){
  if((printed.ap||0)>apReady)return 'ap';
  return 'unmet';
 }
+export function blockFacts(actions){
+ let legalBlockers=0;
+ let legalPasses=0;
+ for(const action of actions||[]){
+  if(!action||action.type!=='chooseBlock')continue;
+  if(action.uid==null)legalPasses+=1;
+  else legalBlockers+=1;
+ }
+ return {legalBlockers,legalPasses,opportunity:legalBlockers>0};
+}
+export function blockChoice(action){
+ if(!action||action.type!=='chooseBlock')return '';
+ return action.uid==null?'pass':'assign';
+}
 function actionKey(action){
  return (action?.type||'')+(action?.mode?'/'+action.mode:'');
 }
@@ -706,7 +724,8 @@ function summarizeLegal(mapped){
  const forcedPhase=keys.length===1&&keys[0]==='next';
  return {
   types,forcedPhase,choicePass:!!types.next&&!forcedPhase,
-  legalCount:mapped.byIndex.size
+  legalCount:mapped.byIndex.size,
+  block:blockFacts([...mapped.byIndex.values()])
  };
 }
 

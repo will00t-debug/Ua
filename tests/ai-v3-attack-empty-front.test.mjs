@@ -207,10 +207,14 @@ describe('hybrid attack into an empty front', {concurrency: false}, () => {
   assert.equal(cursor.players[0].front.every(card => !card), true);
   const legal = legalUniversalActions(mixed, cursor);
   assert.ok(legal.some(action => action.type === 'attack' && action.uid === other.uid));
-  const second = decide(mixed, cursor);
+  // The 40ms match budget can yield while the full suite runs in parallel and
+  // then prefer the unfinished pass. This check is the finished search.
+  const second = decide(mixed, cursor, {...CLOCK, ms: 2000});
   assert.equal(second.action?.type, 'attack', JSON.stringify(rowsOf(second.trace)));
   assert.equal(second.action.uid, other.uid);
   assert.ok(exact(legal, second.action));
+  const live = decide(mixed, cursor);
+  assert.ok(exact(legal, live.action));
  });
 
  test('C. rested, attack-banned, and fresh-ready entry stay inside the legal list', () => {
