@@ -1,0 +1,91 @@
+{
+  "accepted": true,
+  "measurements": [
+    {
+      "kind": "B",
+      "bases": [
+        580400,
+        580650,
+        580900,
+        581150
+      ],
+      "fault": null,
+      "elapsed_s": 24.091,
+      "rollout_s": 21.413,
+      "update_s": 2.678,
+      "rss_mb": 3017.9,
+      "endings": {
+        "normal": 4
+      },
+      "updates": [
+        {
+          "timesteps": 512,
+          "train/approx_kl": 0.004371,
+          "train/entropy_loss": -0.522127,
+          "train/value_loss": 0.078069,
+          "train/policy_gradient_loss": -0.009324,
+          "train/clip_fraction": 0.039551,
+          "train/explained_variance": 0.173293
+        }
+      ],
+      "actor_matches_bc": true,
+      "save_load_matches": true,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "projected_line_s": 1541.8
+    },
+    {
+      "kind": "C",
+      "bases": [
+        581200,
+        581450,
+        581700,
+        581950
+      ],
+      "fault": null,
+      "elapsed_s": 22.244,
+      "rollout_s": 17.753,
+      "update_s": 4.491,
+      "rss_mb": 3037.7,
+      "endings": {
+        "normal": 4
+      },
+      "updates": [
+        {
+          "timesteps": 512,
+          "train/approx_kl": 0.014139,
+          "train/entropy_loss": -0.504673,
+          "train/value_loss": 0.153974,
+          "train/policy_gradient_loss": -0.019997,
+          "train/clip_fraction": 0.054688,
+          "train/explained_variance": 0.321634
+        }
+      ],
+      "actor_matches_bc": true,
+      "save_load_matches": true,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "projected_line_s": 1423.6
+    }
+  ]
+}

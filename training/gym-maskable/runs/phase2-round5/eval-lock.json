@@ -1,0 +1,19 @@
+{
+  "accepted": true,
+  "schema_version": 3,
+  "seed_start": 580016,
+  "n_seeds": 16,
+  "seeds": [
+    580016,
+    580031
+  ],
+  "probe_seeds": [
+    580032
+  ],
+  "budget_s": 4200,
+  "projected_s": 3886.9,
+  "locked_before_games": true,
+  "missing_endpoints": [
+    "B-line-1"
+  ]
+}
