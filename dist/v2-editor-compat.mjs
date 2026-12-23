@@ -2,7 +2,7 @@
 import {TITLES} from './title-registry.mjs?v=20261205upd11cgh01';
 import {registeredV2TitlePack} from './universal-v2/title-packs/registry.mjs';
 import {validateUniversalDeck} from './universal-v2/pack.mjs?v=20261204upd4';
-import {officialV2Pack} from './universal-v2/official-entry.mjs?v=20261204upd4cgh01';
+import {officialV2Pack} from './universal-v2/official-entry.mjs?v=20261204upd4cgh02';
 import {IMC_OFFICIAL_MATCH_CLOSED} from './universal-v2/imc-pack.mjs';
 export const LEGACY_DECK_KEYS=Object.freeze({
  bleach:['bleach-arena-deck-v1','bleach-arena-saved-decks-v1'],

@@ -408,7 +408,7 @@ export function renderOnlineBattle({room,el,siteHeader,notices,renderLine,hand,a
     // This does not dismiss a mandatory choice; it opens the existing board-inspection mode.
     el('button',{type:'button',class:'online-effect-close','aria-label':'暫時查看場面與手牌',
      text:'×',onClick:onPause})),
-   el('div',{class:'online-effect-scroll'},attackLifeSummary({el,cards:attackLife,seat:room.seat,definition,imageSource,openCard}),actions,effectSource,lookedAt,...milledSheets),
+   el('div',{class:'online-effect-scroll'},display.prompt?el('p',{class:'online-effect-prompt',text:display.prompt}):null,attackLifeSummary({el,cards:attackLife,seat:room.seat,definition,imageSource,openCard}),actions,effectSource,lookedAt,...milledSheets),
    el('div',{class:'online-effect-bottom'},
     el('button',{type:'button',class:'online-effect-peek',text:'◉ 查看場面與手牌',onClick:onPause}),
     decisionFooter.childElementCount?decisionFooter:null));

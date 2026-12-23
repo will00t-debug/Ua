@@ -9,7 +9,7 @@ import {buildDeckLibrary} from './deck-library.mjs';
 import {summarizeDeck,formatDeckUpdated,renderDeckGallery,renderDeckDetail,readSharedIds,writeSharedFlag} from './deck-gallery.mjs';
 import {BUILTIN_BLEACH_V2_DECKS,builtinBleachDeck} from './v2-bleach-builtins.mjs';
 import {LEGACY_DECK_KEYS,V2_EDITOR_TRANSFER_KEY,normalizeEditorCounts,editorV2Status}
- from './v2-editor-compat.mjs?v=20261205upd11cgh01';
+ from './v2-editor-compat.mjs?v=20261205upd11cgh02';
 import {readDeckRecord,renderDeckRecord} from './deck-records.mjs';
 
 import {cleanCardEffectText,renderCardEffectText,cardEffectDisplayText} from './card-effect-display.mjs?v=20261121effect5pngonce1doubleblock1rez065badges1';

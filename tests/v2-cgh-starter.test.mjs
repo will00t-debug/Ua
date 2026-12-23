@@ -361,3 +361,19 @@ test('UA01ST mirror can finish through the normal V2 action loop',async()=>{
  assert.equal(state.status,'finished');
  assert.ok([0,1].includes(state.winner));
 });
+
+test('CGH-1-033: two distinct event uses add two Impact, a duplicated use is invalid',()=>{
+ let {s,act}=fixture([15]);
+ const target=seat(s,0,104,'front',0);
+ const first=hold(s,33),second=hold(s,33);
+ for(const uid of [first,second]){
+  s=act(s,'event',uid);
+  s=act(s,'chooseOwnBuff',target);
+ }
+ assert.equal(bp(s,'front',0),6000);
+ assert.equal(universalImpact(pack,s,s.players[0].front[0]),2);
+ const invalid=structuredClone(s);
+ const grant=invalid.players[0].front[0].impactPlus;
+ grant.uses[1]=grant.uses[0];
+ assert.throws(()=>assertUniversalMatch(pack,invalid),/impact plus/i);
+});

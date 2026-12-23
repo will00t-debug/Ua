@@ -4,8 +4,8 @@ export {boardEntryMode,boardEntrySelection,entryClickPlan};
 import {cardHasName} from './field-conditions.mjs?v=20261204upd2';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 // Presentation-only adapters for the isolated V2 preview.
-import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd2';
-import {describeActivation} from './activation-labels.mjs?v=20261204upd4';
+import {universalAttackDamage,universalImpact} from './engine.mjs?v=20261204upd2&cgh=02';
+import {describeActivation} from './activation-labels.mjs?v=20261204upd4&cgh=02';
 // NEVER generate or accept an action outside legalUniversalActions().
 export const V2_PHASE_LABELS=Object.freeze({
  start:'開始／額外抽牌',move:'移動階段',main:'主要階段',attack:'攻擊階段'
@@ -28,6 +28,7 @@ export const V2_TITLE_LABELS=Object.freeze({
  rnk:'浪客劍心',
  toriko:'美食獵人',
  dgm:'驅魔少年',
+ cgh:'Code Geass 反叛的魯路修',
  mgs:'〈物語〉系列'
 });
 export const V2_PENDING_LABELS=Object.freeze({
@@ -411,6 +412,35 @@ export const V2_PENDING_LABELS=Object.freeze({
  'effect-block-floor':'是否設定阻擋下限',
  'effect-block-ceiling':'是否讓角色不被高 BP 阻擋'
 });
+// The same selection can be mandatory or optional depending on the source.
+export function pendingEffectPrompt(q,withFallback=true){
+ if(!q)return '';
+ if(q.kind==='effect-outside-rest'&&q.optional===false)
+  return '選擇 1 張場外角色卡，以休息狀態登場';
+ if(q.kind==='effect-block-floor'&&q.optional===false){
+  const color=q.color==='purple'?'紫色':'';
+  return '選擇 1 名我方'+color+'角色，本回合 BP '+q.bp+' 以下的角色不能阻擋它';
+ }
+ if(q.kind==='effect-grant-block-at-least'&&q.optional===false)
+  return '選擇 1 名我方角色，本回合 BP '+q.bp+' 以上的角色不能阻擋它';
+ if(q.kind==='effect-buff-trait'&&q.impactPlus===1)
+  return '選擇 1 名我方前線角色，本回合衝擊＋1';
+ if(q.kind==='effect-buff-own'&&q.mainTargetMode==='restBuffOtherImpact')
+  return '選擇我方其他 1 名 BP 3000 以下的角色，本回合 BP＋1000、衝擊＋1';
+ if(q.kind==='effect-active-character'&&q.mainTargetMode==='restActiveEntryTrait')
+  return '重置本回合登場、BP 3000 以下的我方亞什弗德學園角色 1 名';
+ if(q.kind==='effect-top-script'&&q.takes?.[q.index]?.mandatory&&q.takes[q.index].to==='hand'&&q.takes[q.index].publish===false)
+  return '選擇 1 張不公開加入手牌';
+ if(q.kind==='effect-top-trait-event'&&q.trait==='KMF')
+  return '可公開 1 張角色卡或〈特派指揮拖車〉加入手牌。公開 KMF 或 KGF 可重置 1 張 AP 卡';
+ if(q.kind==='effect-active-own-other'&&q.bpAtMost)
+  return '可重置我方其他 1 名 BP '+q.bpAtMost+' 以下的角色';
+ if(q.kind==='effect-active-own-trait'&&q.trait==='四聖剣')
+  return '可重置我方 1 名具「四聖劍」特徵的角色';
+ if(q.kind==='effect-retire-bp'&&Number.isInteger(q.limit))
+  return (q.optional?'可選擇':'選擇')+' 1 名 BP '+q.limit+' 以下的對方前線角色退場';
+ return withFallback?(V2_PENDING_LABELS[q.kind]||''):'';
+}
 export function isExactLegal(action,legal){
  return Array.isArray(legal)&&legal.some(candidate=>
   JSON.stringify(candidate)===JSON.stringify(action));
@@ -519,6 +549,7 @@ function ownBuffAmount(pack,state,uid){
 function ownBuffImpactNote(pack,state,uid){
  const q=state?.pending;
  if(!q)return '';
+ if(q.mainTargetMode==='restBuffOtherImpact')return '，衝擊＋1';
  const plus=q.impactPlus===1&&(q.impactPlusIfName===undefined||
   (typeof q.impactPlusIfName==='string'&&
    ownFieldHasPrintedName(pack,state,q.player,q.impactPlusIfName)));
@@ -746,6 +777,13 @@ function unlabeledChoiceLabel(action,{pack,state}={}){
  if(typeof type!=='string'||!type.startsWith('choose'))return '';
  const place=choicePlace(action);
  const card=text=>withClosedCard(pack,state,action,text);
+ const q=state?.pending;
+ if(action.uid&&Number.isInteger(q?.bp)){
+  if(type==='chooseBlockFloor'&&q.kind==='effect-block-floor')
+   return card('本回合 BP '+q.bp+' 以下的角色不能阻擋這張卡');
+  if(type==='chooseGrantBlockAtLeast'&&q.kind==='effect-grant-block-at-least')
+   return card('本回合 BP '+q.bp+' 以上的角色不能阻擋這張卡');
+ }
  const modes={
   chooseGrantCause:{grant:'給予這次退場原因的角色阻擋下限',skip:'不給予阻擋下限'},
   chooseArmedDraw:{draw:'抽 1 張',skip:'不抽牌'},

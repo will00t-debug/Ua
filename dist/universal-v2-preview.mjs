@@ -5,7 +5,7 @@ import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // This entrypoint is intentionally NOT linked from the production index.html.
 // All game transitions pass through legalUniversalActions/dispatchUniversalAction.
 import {createAllV2PreviewRealDecks} from './universal-v2/preview-real-decks.mjs';
-import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11cgh01';
+import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11cgh02';
 import {REZERO_ALL_CARDS} from './rezero-builder.mjs';
 import {STEINS_GATE_CARDS} from './steins-gate-cards.mjs';
 import {MADOKA_CARDS} from './madoka-cards.mjs';
@@ -44,7 +44,7 @@ import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveS
 import {WHITE_SWORD_V16_POLICY,appendV16History,buildV16Request,guardMemory,resolveSwordAction} from './universal-v2/white-sword-v16/bridge.mjs?ws=97';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043';
+ universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043&cgh=02';
 import {chooseUniversalAiAction} from './universal-v2/ai.mjs?v=20261125mill2';
 import {chooseProgressSafeAiAction,AI_ACTIONS_PER_FRAME,aiPolicyFor} from './universal-v2/ai-driver-safety.mjs?v=20261102learn1';
 import {AI_PLAYBACK_FAST_KEY,aiPlaybackDelayMs,shouldRenderAiStep} from './universal-v2/ai-playback-speed.mjs';
@@ -60,10 +60,10 @@ import {CARDS} from './cards.mjs?v=9.1.0';
 import {SOLO_LEVELING_CARDS} from './solo-leveling.mjs';
 import {SAO_CARDS} from './sao-cards.mjs';
 import {MST_V2_OFFICIAL_CATALOGUE} from './universal-v2/sources/mst-inventory.mjs';
-import {V2_PHASE_LABELS,V2_TITLE_LABELS,V2_PENDING_LABELS,
+import {V2_PHASE_LABELS,V2_TITLE_LABELS,pendingEffectPrompt,
  uiActor,isExactLegal,uiCardLabel,uiActionLabel,visibleActionsForCard,
  pendingChoiceCards,inspectedPendingChoiceCards,visiblePendingChoiceCards,pendingEntryChoiceCards,publicLifeOrderChoiceCard,pendingChoiceCaption,publicPendingTargetCard,controllerDeckWindowCards,controllerChoiceArt,pendingFocusCard,pendingEffectSourceCard,milledOutsideCards,pendingTextChoiceClass,attackBattleTags,attackKeywordBadges,frontAttackKeywordBadges,inlineBlockDecision,boardEntryMode,boardEntrySelection,entryClickPlan,moveClickPlan,
- FIELD_HOLD_MS,fieldEffectCopy} from './universal-v2/preview-actions.mjs?v=20261214upd043';
+ FIELD_HOLD_MS,fieldEffectCopy} from './universal-v2/preview-actions.mjs?v=20261214upd043&cgh=02';
 import {lifeRaidStage,withLifeRaidBoard} from './universal-v2/life-raid-flow.mjs';
 import {legalRemovedMainAction,removedMainActionText} from './universal-v2/removed-main-ui.mjs';
 import {makeAttackLifePicker} from './universal-v2/attack-life-picker.mjs?v=20261105life1';
@@ -693,7 +693,7 @@ function pendingDialog(legal,view){
   s.pending.kind==='effect-life-to-hand'&&s.pending.optional===false?
   '將 1 張生命加入手牌':
   (s.pending.kind==='effect-top-order'&&source?.cardId==='RNK-1-009'?
-   '依序放回牌庫頂':V2_PENDING_LABELS[s.pending.kind]||s.pending.kind);
+   '依序放回牌庫頂':pendingEffectPrompt(s.pending)||s.pending.kind);
  const triggerChoice=s.pending.kind==='life-trigger';
  const blocking=s.pending.kind==='block'&&view.battle;
  // A view-only pause: no action, state transition, or hidden-card disclosure.
@@ -1222,7 +1222,7 @@ function legacyCommands(legal){
   bar.append(el('span',{class:'v2-compact-hint',text:
    s.pending?.kind==='effect-deploy-self-active'?
    '點對話裡的角色，再點亮起的格子。它會以活動狀態登場。':
-   (s.pending?(V2_PENDING_LABELS[s.pending.kind]||'效果')+'。':'')+
+   (s.pending?(pendingEffectPrompt(s.pending)||'效果')+'。':'')+
    '先選擇要登場的角色。手牌直接點；場外或移除區請打開該區再點角色。'}));
  else if(selection.needsMode&&!chosen){
   bar.append(el('span',{class:'v2-compact-hint',text:(name?name+'：':'')+

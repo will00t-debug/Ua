@@ -579,6 +579,14 @@ function mcrEffectOk(e){
   return e.optional===false&&e.upTo===1&&mcrText(e.includes)&&same('op','optional','upTo','includes');
  return false;
 }
+// A single union of a trait and two names. A match counts once per physical card.
+function traitOrTwoNames(filters){
+ return Array.isArray(filters)&&filters.length===3&&
+  filters.filter(f=>f?.field==='trait').length===1&&
+  filters.filter(f=>f?.field==='name').length===2&&
+  filters.every(f=>typeof f.value==='string'&&!!f.value.trim()&&f.value.length<=80&&Object.keys(f).length===2)&&
+  new Set(filters.map(f=>f.field+':'+f.value)).size===3;
+}
 function verifyProgram(program,path){
  if(!Array.isArray(program))throw Error(path+' must be an array');
  for(const [i,e] of program.entries()){
@@ -828,7 +836,8 @@ function verifyProgram(program,path){
    // ownEffect is 「自分の効果」. ownCharacter is 「自分のキャラの効果」.
    // The two gates are not interchangeable. Any other entry stays illegal.
    if((e.entry!==undefined&&e.entry!=='ownEffect'&&e.entry!=='ownCharacter')||
-    Object.keys(e).some(k=>!['op','count','entry'].includes(k)))
+    (e.ifUsedAp!==undefined&&!(e.ifUsedAp===2&&e.count===1&&path.endsWith('.onPlay')&&e.entry===undefined))||
+    Object.keys(e).some(k=>!['op','count','entry','ifUsedAp'].includes(k)))
     throw Error(path+'['+i+'] invalid own-effect draw gate');
   }
   if(e.op==='drawOpponent'&&(e.count!==1||Object.keys(e).length!==2||
@@ -1109,7 +1118,8 @@ function verifyProgram(program,path){
     new Set(e.filters.map(f=>f?.field)).size===3&&
     Object.keys(e).length===4&&
     Object.keys(e).every(k=>['op','filters','logic','optional'].includes(k));
-   if(!pair&&!capped)
+   const union=e.logic==='any'&&e.optional===true&&traitOrTwoNames(e.filters)&&Object.keys(e).length===4;
+   if(!pair&&!capped&&!union)
     throw Error(path+'['+i+'] invalid compound outside recovery');
   }
   if(['searchDeckOne','searchDeckMany'].includes(e.op)||
@@ -1152,7 +1162,8 @@ function verifyProgram(program,path){
     Object.keys(e).length!==6||
     Object.keys(e).some(k=>!['op','color','energy','ap','optional','perOtherOutsideField'].includes(k))
    ))throw Error(path+'['+i+'] invalid outside traitless REST/Raid scaled profile');
-   if(e.op==='deployOutsideRest'&&(
+   if(e.op==='deployOutsideRest'&&!(e.optional===false&&e.ap===1&&e.energy===3&&
+    e.color==='purple'&&Object.keys(e).length===5&&path.endsWith('.onPlay'))&&(
    typeof e.name!=='string'||!e.name.trim()||e.name.length>80||
    typeof e.color!=='string'||!e.color.trim()||
    !integer(e.energy)||e.energy>30||!integer(e.ap,1)||e.ap>3||
@@ -1706,7 +1717,9 @@ function verifyProgram(program,path){
     e.filters.some(f=>f.field==='printedRequiredEnergyAtMost')&&
     e.excludeRaid===undefined&&e.noHandDiscard===undefined&&
     e.groups===undefined&&e.whenTriggers===undefined;
-   const keptNoDiscard=namesNoDiscard||nonCharacterNoDiscard||nameOrTraitNoDiscard||characterEnergyNoDiscard;
+   const unionNoDiscard=e.discard===false&&e.rest===undefined&&e.logic==='any'&&
+    traitOrTwoNames(e.filters)&&e.whenTriggers===undefined;
+   const keptNoDiscard=unionNoDiscard||namesNoDiscard||nonCharacterNoDiscard||nameOrTraitNoDiscard||characterEnergyNoDiscard;
    const compound=e.filter===undefined&&Array.isArray(e.filters)&&
     e.filters.length>=2&&e.filters.length<=5&&e.filters.every(isFilter)&&
     new Set(e.filters.map(f=>f.field+':'+f.value)).size===e.filters.length&&
@@ -1758,10 +1771,14 @@ function verifyProgram(program,path){
    if(!(singleOk||compoundOk||groupedOk))
     throw Error(path+'['+i+'] invalid top-N filtered bottom/discard profile');
   }
-  if(e.op==='searchTopTraitOrEventAp'&&(
-   e.count!==5||e.trait!=='王選候補者'||Object.keys(e).length!==3||
-   Object.keys(e).some(k=>!['op','count','trait'].includes(k))))
-   throw Error(path+'['+i+'] unsupported trait or event search');
+  if(e.op==='searchTopTraitOrEventAp'){
+   const named=typeof e.characterOrName==='string'&&e.characterOrName.trim()===e.characterOrName&&
+    e.characterOrName.length>0&&e.characterOrName.length<=80&&
+    [e.trait,e.alsoTrait].every(t=>typeof t==='string'&&t.trim()===t&&t.length>0&&t.length<=80)&&
+    e.trait!==e.alsoTrait&&Object.keys(e).length===5;
+   const event=e.trait==='王選候補者'&&Object.keys(e).length===3;
+   if(e.count!==5||!(named||event))throw Error(path+'['+i+'] invalid search with AP recovery');
+  }
   if(e.op==='searchTopAnyReadyAp'&&(
    e.count!==5||e.name!=='フェイリス・ニャンニャン'||e.type!=='field'||
    Object.keys(e).length!==4||
@@ -2831,7 +2848,8 @@ function verifyProgram(program,path){
    Object.keys(e).length!==2||
    Object.keys(e).some(k=>!['op','bp'].includes(k))))
    throw Error(path+'['+i+'] invalid self blocker ceiling');
-  if(e.op==='grantOwnBlockAtMost'&&(
+  if(e.op==='grantOwnBlockAtMost'&&!(e.color==='purple'&&e.bp===2000&&
+   e.optional===false&&Object.keys(e).length===4)&&(
    !integer(e.bp,500)||e.bp>20000||e.bp%500!==0||e.optional!==true||
    (e.nameIncludes!==undefined&&(typeof e.nameIncludes!=='string'||!e.nameIncludes.trim()||
     e.nameIncludes.length>40))||
@@ -2905,7 +2923,9 @@ function verifyProgram(program,path){
      'restOppFrontUnderBp','restOppFrontOne','buffOwnField','searchDeckOne',
      'recoverOutsideOne','buffSelf','activeSelf','optionalDrawOne','nextEligibleHandPlayApDiscount','grantSelfAttackSkipThisTurn',
      'grantSelfSkipNextActive','payHandThenActive',
-     'optionalPayApThen','deployOwnHandRestOrRaid','discardGate','ifLiveThen'].includes(x?.op)))
+     'optionalPayApThen','deployOwnHandRestOrRaid','discardGate','ifLiveThen','activeOwnTrait'].includes(x?.op)&&
+      !(x?.op==='activeOwnOther'&&x.bpAtMost!==undefined&&e.scope==='card'&&
+        e.optional===false&&e.then.length===1&&path.endsWith('.onAttack'))))
     throw Error(path+'['+i+'] invalid once-per-turn gate');
    verifyProgram(e.then,path+'['+i+'].then');
   }
@@ -3198,8 +3218,9 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
      keys.length===(t.energyExact===undefined?5:6)&&
      keys.every(k=>['to','type','max','color','trait','energyExact'].includes(k)))
      return true;
-    if(t.to==='hand'&&t.max===1&&t.publish===false&&keys.length===3&&
-     keys.every(k=>['to','max','publish'].includes(k)))return true;
+    if(t.to==='hand'&&t.max===1&&t.publish===false&&
+     (t.mandatory===undefined||t.mandatory===true)&&keys.length===(t.mandatory?4:3)&&
+     keys.every(k=>['to','max','publish','mandatory'].includes(k)))return true;
     if(t.to==='hand'&&t.max===1&&t.publish===true&&t.type==='character'){
      const named=t.thenDrawIfName!==undefined;
      if((!named||(typeof t.thenDrawIfName==='string'&&!!t.thenDrawIfName.trim()&&
@@ -3322,7 +3343,10 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
    const elseStep=e.else?.[0];
    const elseOk=e.else===undefined||(Array.isArray(e.else)&&e.else.length===1&&
     (elseStep?.op==='ifLiveThen'||liveFollow(elseStep)));
-   if(!e.when||!Array.isArray(e.then)||e.then.length!==1||!liveFollow(follow)||!elseOk||
+   const attackKit=e.when?.kind==='ownNameExists'&&e.when.zone==='field'&&
+    e.then?.length===2&&follow?.op==='grantSelfMustBlockThisTurn'&&
+    e.then[1]?.op==='grantSelfImpactThisTurn'&&e.else===undefined;
+   if(!e.when||!Array.isArray(e.then)||(!attackKit&&(e.then.length!==1||!liveFollow(follow)))||!elseOk||
     Object.keys(e).length!==(e.else===undefined?3:4)||
     Object.keys(e).some(k=>!['op','when','then',...(e.else===undefined?[]:['else'])].includes(k)))
     throw Error(path+'['+i+'] invalid live-condition follow-up');
@@ -3865,7 +3889,7 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
    const nameOrIncludes=e.op==='retireOppFrontUnderBp'&&e.bonusNameOrIncludes!==undefined;
    const outsideRaid=e.op==='retireOppFrontUnderBp'&&e.bonusOutsideRaidName!==undefined;
    const distinctNames=e.op==='retireOppFrontUnderBp'&&e.bonusDistinctTrait!==undefined;
-   const plain=e.bonusName===undefined&&e.bonusBp===undefined&&e.bonusOutsideName===undefined&&!namedRaid&&!scaled&&!handed&&!excepted&&!triggerlessScale&&!nameOrIncludes&&!outsideRaid&&!distinctNames;
+   const plain=e.bonusName===undefined&&e.bonusBp===undefined&&e.bonusOutsideName===undefined&&!namedRaid&&!scaled&&!handed&&!excepted&&!triggerlessScale&&!nameOrIncludes&&!outsideRaid&&!distinctNames&&e.perOwnFront===undefined;
    if(namedRaid){
     headRetireOk=integer(e.bp,1)&&e.bp<=50000&&integer(e.bonusBp,e.bp)&&e.bonusBp<=50000&&
      e.bonusNames.length>=1&&e.bonusNames.length<=3&&
@@ -3873,6 +3897,17 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
      e.bonusNames.every(n=>typeof n==='string'&&!!n.trim()&&n.length<=80)&&
      Object.keys(e).length===5&&
      Object.keys(e).every(k=>['op','bp','bonusNames','bonusBp','bonusRaidBase'].includes(k));
+   }else if(e.op==='retireOppFrontUnderBp'&&
+     (e.bonusOutsideEvents!==undefined||e.bonusOppLifeAtMost!==undefined)){
+    const byEvents=e.bonusOutsideEvents!==undefined;
+    const threshold=byEvents?'bonusOutsideEvents':'bonusOppLifeAtMost';
+    const mode=e.optional===true?'optional':'mandatory';
+    headRetireOk=integer(e.bp,500)&&e.bp<=20000&&e.bp%500===0&&
+     integer(e.bonusBp,e.bp+1)&&e.bonusBp<=20000&&e.bonusBp%500===0&&
+     integer(e[threshold],byEvents?1:0)&&e[threshold]<=(byEvents?50:7)&&
+     e[mode]===true&&Object.keys(e).length===5&&
+     Object.keys(e).every(k=>['op','bp','bonusBp',threshold,mode].includes(k));
+    if(!headRetireOk)throw Error(path+'['+i+'] invalid event-count or opposing LIFE threshold');
    }else if(outsideRaid){
     const rule=e.bonusOutsideRaidName;
     headRetireOk=e.optional===true&&integer(e.bp,500)&&e.bp<=20000&&e.bp%500===0&&
@@ -3948,6 +3983,11 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
      Object.keys(e).every(k=>['op','bp','bonusBp','mandatory','bonusDistinctTrait'].includes(k));
     if(!ok)throw Error(path+'['+i+'] unsupported distinct-name BP retirement');
     headRetireOk=true;
+   }else if(e.op==='retireOppFrontUnderBp'&&e.perOwnFront!==undefined){
+    headRetireOk=integer(e.bp,500)&&e.bp<=20000&&e.bp%500===0&&
+     integer(e.perOwnFront,500)&&e.perOwnFront<=5000&&e.perOwnFront%500===0&&
+     e.mandatory===true&&Object.keys(e).length===4;
+    if(!headRetireOk)throw Error(path+'['+i+'] invalid front count BP retirement');
    }else if(e.op==='retireOppFrontUnderBp'&&e.bonusNameIncludes!==undefined){
     const ok=integer(e.bp,500)&&e.bp<=20000&&e.bp%500===0&&
      integer(e.bonusBp,e.bp+1)&&e.bonusBp<=20000&&e.bonusBp%500===0&&
@@ -4157,8 +4197,8 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
    Object.keys(e).some(k=>!['op','bp','name','impactPlus'].includes(k))
   ))throw Error(path+'['+i+'] invalid front BP and impact plus');
   if(e.op==='grantFrontTraitImpactPlus'&&(
-   typeof e.trait!=='string'||!e.trait.trim()||e.trait.length>80||e.trait!==e.trait.trim()||
-   e.amount!==1||Object.keys(e).length!==3||
+   (e.trait!==undefined&&(typeof e.trait!=='string'||!e.trait.trim()||e.trait.length>80||e.trait!==e.trait.trim()))||
+   e.amount!==1||Object.keys(e).length!==(e.trait?3:2)||
    Object.keys(e).some(k=>!['op','trait','amount'].includes(k))
   ))throw Error(path+'['+i+'] invalid front trait impact plus');
   if(e.op==='drawDiscardIfOwnNames'&&(
@@ -4295,7 +4335,9 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
    (e.when!==undefined&&!(e.when?.kind==='ownNameExists'&&e.when.zone==='energy'&&
     e.when.turn==='any'&&e.when.excludeSelf===false&&typeof e.when.name==='string'&&
     !!e.when.name.trim()&&e.when.name.length<=80&&Object.keys(e.when).length===5))||
-   Object.keys(e).some(k=>!['op','bp','optional','minBp','maxBp','zone','maxTargets','ownTurnOnly','when','belowPrinted'].includes(k))
+   (e.perOwnMatching!==undefined&&!(traitOrTwoNames(e.perOwnMatching)&&e.zone==='front'&&
+    e.bp===1000&&e.optional===false&&Object.keys(e).length===5))||
+   Object.keys(e).some(k=>!['op','bp','optional','minBp','maxBp','zone','maxTargets','ownTurnOnly','when','belowPrinted','perOwnMatching'].includes(k))
   ))throw Error(path+'['+i+'] invalid optional targeting flag');
   if(e.op==='enemyBpDown'&&e.when!==undefined)
    assertLiveCondition(e.when,path+'['+i+'].when');
@@ -4509,6 +4551,11 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
    throw Error(path+'['+i+'] invalid removed-area entry');
   if(e.op==='activeOwnOther'){
    const front=e.line==='front';
+   if(e.bpAtMost!==undefined){
+    if(!integer(e.bpAtMost,500)||e.bpAtMost>20000||e.bpAtMost%500!==0||
+       e.optional!==true||Object.keys(e).length!==3||!path.includes('.onAttack'))
+     throw Error(path+'['+i+'] invalid current BP cap on other-character ACTIVE');
+   }else{
    const printedCap=e.printedBpAtMost!==undefined;
    const trait=typeof e.trait==='string'&&!!e.trait.trim()&&e.trait.length<=80&&e.trait===e.trait.trim();
    const capOk=!printedCap||(integer(e.printedBpAtMost,0)&&e.printedBpAtMost<=50000&&
@@ -4520,6 +4567,7 @@ if(e.op==='drawBottomSkipNextActive'&&Object.keys(e).length!==1)
     Object.keys(e).length!==(front?3:2)+(printedCap?1:0)+(trait?1:0)||
     Object.keys(e).some(k=>!allowed.includes(k)))
     throw Error(path+'['+i+'] invalid other-character ACTIVE');
+   }
   }
   if(e.op==='grantSelfBlockAtLeastUntilNextOwnStart'&&(
    !integer(e.bp,1)||e.bp>50000||Object.keys(e).length!==2||
@@ -4835,8 +4883,13 @@ function validatePassiveBonuses(card){
   throw Error(card.id+' unsupported passive bonuses');
  for(const p of entries){
   if(!p||typeof p!=='object'||Array.isArray(p)||!p.condition||
-   Object.keys(p).some(k=>!['condition','bp','extraEnergy','extraDamage','impact','bpEach','impactNull','attackDamage','doubleBlock','step'].includes(k))||
-   (p.bp===undefined&&p.extraEnergy===undefined&&p.extraDamage===undefined&&p.impact===undefined&&p.bpEach===undefined&&p.impactNull===undefined&&p.attackDamage===undefined&&p.doubleBlock!==true&&p.step!==true)||
+   Object.keys(p).some(k=>!['condition','bp','extraEnergy','extraDamage','impact','bpEach','impactNull','attackDamage','doubleBlock','step','enterActive','doubleAttack'].includes(k))||
+   (p.bp===undefined&&p.extraEnergy===undefined&&p.extraDamage===undefined&&p.impact===undefined&&p.bpEach===undefined&&p.impactNull===undefined&&p.attackDamage===undefined&&p.doubleBlock!==true&&p.step!==true&&p.enterActive!==true&&p.doubleAttack!==true)||
+   (p.enterActive!==undefined&&(p.enterActive!==true||card.type!=='character'||
+    p.condition?.kind!=='ownOutsideTraitCountAtLeast'||p.condition.turn!=='any'||Object.keys(p).length!==2))||
+   (p.doubleAttack!==undefined&&(p.doubleAttack!==true||card.type!=='character'||
+    p.condition?.kind!=='ownOutsideTraitCountAtLeast'||p.condition.turn!=='own'||
+    Object.keys(p).some(k=>!['condition','bp','doubleAttack'].includes(k))))||
    (p.step!==undefined&&p.step!==true)||
    (p.doubleBlock!==undefined&&p.doubleBlock!==true)||
    (p.doubleBlock===true&&(p.bp!==undefined||p.extraEnergy!==undefined||p.extraDamage!==undefined||
@@ -4919,8 +4972,9 @@ function normalize(card,packId){
  if(card.trigger!=null&&!V2_TRIGGERS.includes(card.trigger))
   throw Error(card.id+' trigger not yet supported by universal v2 (fail closed)');
  if(card.raidBaseNames!==undefined&&(
-  !card.raidName||!Array.isArray(card.raidBaseNames)||card.raidBaseNames.length<2||
-  !card.raidBaseNames.includes(card.raidName)||
+  !Array.isArray(card.raidBaseNames)||
+  !(card.raidTrait?card.raidBaseNames.length===1:
+   card.raidName&&card.raidBaseNames.length>=2&&card.raidBaseNames.includes(card.raidName))||
   card.raidBaseNames.some(x=>typeof x!=='string'||!x.trim())||
   new Set(card.raidBaseNames).size!==card.raidBaseNames.length
  ))throw Error(card.id+' invalid alternative Raid bases');
@@ -5277,6 +5331,8 @@ function normalize(card,packId){
   typeof mainAbility.frontOnly==='boolean'&&mainAbility.oncePerTurn===true&&
   Array.isArray(frontProgram)&&(
    (frontProgram.length===1&&(frontProgram[0]?.op==='enemyBpDown'||
+    frontProgram[0]?.op==='buffOwnTraitAllTurn'&&mainAbility.frontOnly===true&&
+     frontProgram[0].bp===500&&Object.keys(frontProgram[0]).length===3||
     frontProgram[0]?.op==='grantSelfAttackWinDrawThisTurn'&&
      mainAbility.frontOnly===false&&Object.keys(frontProgram[0]).length===1||
     frontProgram[0]?.op==='restOppFrontUnderBp'||
@@ -5544,6 +5600,12 @@ function normalize(card,packId){
  const mainHandUnderOnce=mainAbility?.op==='onceTuckHandUnder'&&
   mainAbility.oncePerTurn===true&&Object.keys(mainAbility).length===2&&
   Object.keys(mainAbility).every(k=>['op','oncePerTurn'].includes(k));
+ const restOtherImpact=mainAbility?.op==='restBuffOtherImpact'&&card.type==='character'&&
+  mainAbility.bpAtMost===3000&&mainAbility.bp===1000&&mainAbility.impactPlus===1&&
+  Object.keys(mainAbility).length===4;
+ const restEntryTrait=mainAbility?.op==='restActiveEntryTrait'&&card.type==='field'&&
+  mainAbility.bpAtMost===3000&&typeof mainAbility.trait==='string'&&
+  !!mainAbility.trait.trim()&&mainAbility.trait.length<=80&&Object.keys(mainAbility).length===3;
  const mainRestBuff=mainAbility?.op==='restSelfBuffOther'&&
   integer(mainAbility.bp,1)&&mainAbility.bp<=5000&&
   (mainAbility.name===undefined&&mainAbility.trait===undefined&&mainAbility.oncePerTurn===undefined
@@ -5845,6 +5907,9 @@ function normalize(card,packId){
      mainAbility.then[0].filter?.value==='character'&&
      Object.keys(mainAbility.then[0]).every(k=>
       ['op','optional','bp','excludeSelf','filter'].includes(k)))||
+    (mainAbility.then[0]?.op==='enemyBpDown'&&mainAbility.then[0].bp===500&&
+     mainAbility.then[0].zone==='front'&&mainAbility.then[0].optional===false&&
+     Object.keys(mainAbility.then[0]).length===4)||
     (mainAbility.then[0]?.op==='enemyBpDown'&&mainAbility.then[0].bp===1000&&
      mainAbility.then[0].minBp===5000&&mainAbility.then[0].zone==='front'&&
      mainAbility.then[0].optional===false&&Object.keys(mainAbility.then[0]).length===5)))||
@@ -5922,6 +5987,11 @@ function normalize(card,packId){
    new Set(printedMains.map(m=>m?.id)).size!==printedMains.length)
    throw Error(card.id+' invalid once-per-card printed mains');
   for(const m of printedMains){
+   const paidDraw=m?.op==='payApDraw'&&m.draw===1&&m.oncePerTurn===true&&
+    Object.keys(m).length===4&&['op','id','draw','oncePerTurn'].every(k=>k in m);
+   const targeted=(m?.op==='payApBuffOther'||m?.op==='grantBlockAtLeast')&&
+    integer(m.bp,500)&&m.bp<=5000&&m.bp%500===0&&m.oncePerTurn===true&&
+    Object.keys(m).length===4&&['op','id','bp','oncePerTurn'].every(k=>k in m);
    const discard=m?.op==='discardHandThenActive'&&m.discard===1&&
     Object.keys(m).length===3&&['op','id','discard'].every(k=>k in m);
    const rest=m?.op==='restSelfEnergy'&&m.energy===1&&
@@ -5961,7 +6031,7 @@ function normalize(card,packId){
     Object.keys(m).length===4&&['op','id','discard','oncePerTurn'].every(k=>k in m);
    if((!discard&&!rest&&!buff&&!frontEnergy&&!activeEnergy&&!lineAttack&&
     !frontEvent&&!frontMove&&!plusEnergy&&!restImpact&&!restDraw&&!handActive&&
-    !restFrontEnergy&&!handOnce)||
+    !restFrontEnergy&&!handOnce&&!paidDraw&&!targeted)||
     typeof m.id!=='string'||!m.id.trim()||m.id.length>20)
     throw Error(card.id+' invalid printed main mode');
   }
@@ -6684,7 +6754,7 @@ function normalize(card,packId){
   return false;
  }
  if(mainAbility!==null&&
-  (!['character','field'].includes(card.type)||!(sharedPrintMain(card,mainAbility)||sharedPrintMoreMain(card,mainAbility)||sharedPrintNextMain(card,mainAbility)||sharedPrintLastMain(card,mainAbility)||sharedPrintVol2Main(card,mainAbility)||mcrFinishMain(card,mainAbility)||gimFinishMain(card,mainAbility)||gim2Main(card,mainAbility)||mainRestBatch||fieldDualMain||fieldRestRetireThen||fieldRestRetire||mainRestRetireRecover||mainRaid||mainRetireField||mainRetireReady||mainSelfRest||mainRestProgram||mainRestBuff||mainPayAp||mainPayApDraw||mainPayApDrawBuff||mainRestTraitOutside||mainRestRetireThen||mainActiveEnergy||mainRestFrontEnergy||mainEnergyRetire||mainEnergyRetireLines||mainPrintedEnergyRetire||mainRestDiscardTraitAp||mainRestDiscardAttackDraw||mainRestIfTraitDraw||mainEnergyMoveLines||mainDiscardBuff||mainRestDiscardRetire||mainFrontProgram||mainFrontBpChoice||mainFieldOnceBuff||mainOnceBuffField||mainDiscardDeploy||mainHandUnderOnce||mainEntryProtect||mainRestRetireUnder||mainRestTwoMove||mainOncePay||mainEnergyDraw||mainEnergyMode||mainNamedEnergy||mainRestRetireTrait||mainGunmenModes||mainDoubleEnergy||mainRestDiscard||fieldPeek||fieldRestDrawTop||mainRestLeaveReveal||mainHandBlock||mainSniperBase||mainNameDrawDiscard||mainOwnEffectRest||mainRevealBottom||mainRevealImpact||mainHandPayReveal||mainHandPayOutside||mainRestActiveFrontDraw||mainRestedRetireImpact||mainNamedImpact||mainEnergySwap||mainFrontActiveBuff||mainEmiliaHandDiscount||mainRestBuffHand||mainRestReturn||mainRepeatHand||mainFrontEnergyChoice||mainDiscardEnergy||mainActiveNamed||mainOnceActive||mainRestRetireEvent||mainOnceChoose||mainEnergyRestRetire||mainRestChoose||mainGrantBlock||mainOwnRestActive||mainEnteredDiscard||mainAbovePrinted||mainEntryRest||mainHandTop||mainDrawTrigger||mainFrontChoose||mainDualCharacter||mainRestRetireNamed||mainOutsideTrait||mainRestTrait||fieldMillEvent||fieldTuckRelease||mainTuck||fieldDualMain||fieldRestRetireThen||mainFieldReplay||mainRestTopTrait||mainRestRetireActive||card.type==='character'&&(mainRaid||mainRetireField||mainRetireReady||mainSelfRest||mainRestProgram||mainRestBuff||mainRestBuffAp||mainRestRetireRecover||mainRestOnceBuffReturn||mainRestOnceSelf||mainOnceBuffWhen||mainCurrentBpOnce||mainLifeToHand||mainEntryLife||mainFrontLife||mainRestDown||mainRestNameOnce||mainReadyFront||mainPayAp||mainPayApDraw||mainPayApDrawBuff||mainRestTraitOutside||mainRestRetireThen||mainActiveEnergy||mainRestFrontEnergy||mainEnergyRetire||mainEnergyRetireLines||mainPrintedEnergyRetire||mainRestDiscardTraitAp||mainRestDiscardAttackDraw||mainRestIfTraitDraw||mainEnergyMoveLines||mainDiscardBuff||mainRestDiscardRetire||mainFrontProgram||mainFrontBpChoice||mainFieldOnceBuff||mainOnceBuffField||mainDiscardDeploy||mainHandUnderOnce||mainEntryProtect||mainEntrySacrifice||mainNamedDouble||mainRestRetireUnder||mainRestTwoMove||mainOncePay||mainRepeatDiscard||nameOnceActive||nameOnceEvent||mainCardOnce||handNameOnce||mainRestFrontName||mainRestRetireExact||mainRestRetireNamed||mainFrontRetireLook||mainFacedownEnergy)||mainEventUntil||mainEventFrontEnergy||mainReadyRested||mainRestNamedChoose||mainActiveOnceKey||mainKurisuDual||mainRukaGrant||mainOkabeRemoveRaid||mainNamesActive||mainTraitBuff||mainEventRestChoice||mainEnergySuite||mainEntryOtherImpact||mainBpActive||mainFieldDiscardDraw||mainFieldRestBuff||mainLifeActive||mainRestPeek||mainDiscardEventEnergy||mainLifeReenter||mainOutsideActive||mainFrontDiscardBuff||mainSongRestBuff||mainFrontReturn||mainRestReturnEither||mainOnceSwap||mainOutsideDamage||mainNameLifeTrait||mainPeekBuff||mainFieldDiscard||mainNamedBpDraw||mainMmm2||mainIys||mainKjn||mainCsm||mainAot||mainAot2||mainKmr||mainKmr2||restRetireSequence||discardExactFrontMove||mainPayHandMove||mainPayHandMoveSelf||mainPayHandImpact||mainOnceTuck||mainGainLine||mainNameBuff||gatedRestRetireThen||mainNamedKit||mainBpRules||mainOppDown||mainFrontEnergyActive||mainPrintedChoice||mainNameShared||mainDistinctEnergy||mainRestTuck||mainMoveFront||mainEntryDraw||mainFrontDown||mainStripDraw||mainClearUnder||mainRetireGrant||mainPayKit||mainRetireReplay||mainEnergyPair||mainEnergyDeck||mainFieldDeploy||mainFinalPeek||mainFrontDiscount||mainMcr||updFinishMain(card,mainAbility))))
+  (!['character','field'].includes(card.type)||!(sharedPrintMain(card,mainAbility)||sharedPrintMoreMain(card,mainAbility)||sharedPrintNextMain(card,mainAbility)||sharedPrintLastMain(card,mainAbility)||sharedPrintVol2Main(card,mainAbility)||mcrFinishMain(card,mainAbility)||gimFinishMain(card,mainAbility)||gim2Main(card,mainAbility)||restOtherImpact||restEntryTrait||mainRestBatch||fieldDualMain||fieldRestRetireThen||fieldRestRetire||mainRestRetireRecover||mainRaid||mainRetireField||mainRetireReady||mainSelfRest||mainRestProgram||mainRestBuff||mainPayAp||mainPayApDraw||mainPayApDrawBuff||mainRestTraitOutside||mainRestRetireThen||mainActiveEnergy||mainRestFrontEnergy||mainEnergyRetire||mainEnergyRetireLines||mainPrintedEnergyRetire||mainRestDiscardTraitAp||mainRestDiscardAttackDraw||mainRestIfTraitDraw||mainEnergyMoveLines||mainDiscardBuff||mainRestDiscardRetire||mainFrontProgram||mainFrontBpChoice||mainFieldOnceBuff||mainOnceBuffField||mainDiscardDeploy||mainHandUnderOnce||mainEntryProtect||mainRestRetireUnder||mainRestTwoMove||mainOncePay||mainEnergyDraw||mainEnergyMode||mainNamedEnergy||mainRestRetireTrait||mainGunmenModes||mainDoubleEnergy||mainRestDiscard||fieldPeek||fieldRestDrawTop||mainRestLeaveReveal||mainHandBlock||mainSniperBase||mainNameDrawDiscard||mainOwnEffectRest||mainRevealBottom||mainRevealImpact||mainHandPayReveal||mainHandPayOutside||mainRestActiveFrontDraw||mainRestedRetireImpact||mainNamedImpact||mainEnergySwap||mainFrontActiveBuff||mainEmiliaHandDiscount||mainRestBuffHand||mainRestReturn||mainRepeatHand||mainFrontEnergyChoice||mainDiscardEnergy||mainActiveNamed||mainOnceActive||mainRestRetireEvent||mainOnceChoose||mainEnergyRestRetire||mainRestChoose||mainGrantBlock||mainOwnRestActive||mainEnteredDiscard||mainAbovePrinted||mainEntryRest||mainHandTop||mainDrawTrigger||mainFrontChoose||mainDualCharacter||mainRestRetireNamed||mainOutsideTrait||mainRestTrait||fieldMillEvent||fieldTuckRelease||mainTuck||fieldDualMain||fieldRestRetireThen||mainFieldReplay||mainRestTopTrait||mainRestRetireActive||card.type==='character'&&(mainRaid||mainRetireField||mainRetireReady||mainSelfRest||mainRestProgram||mainRestBuff||mainRestBuffAp||mainRestRetireRecover||mainRestOnceBuffReturn||mainRestOnceSelf||mainOnceBuffWhen||mainCurrentBpOnce||mainLifeToHand||mainEntryLife||mainFrontLife||mainRestDown||mainRestNameOnce||mainReadyFront||mainPayAp||mainPayApDraw||mainPayApDrawBuff||mainRestTraitOutside||mainRestRetireThen||mainActiveEnergy||mainRestFrontEnergy||mainEnergyRetire||mainEnergyRetireLines||mainPrintedEnergyRetire||mainRestDiscardTraitAp||mainRestDiscardAttackDraw||mainRestIfTraitDraw||mainEnergyMoveLines||mainDiscardBuff||mainRestDiscardRetire||mainFrontProgram||mainFrontBpChoice||mainFieldOnceBuff||mainOnceBuffField||mainDiscardDeploy||mainHandUnderOnce||mainEntryProtect||mainEntrySacrifice||mainNamedDouble||mainRestRetireUnder||mainRestTwoMove||mainOncePay||mainRepeatDiscard||nameOnceActive||nameOnceEvent||mainCardOnce||handNameOnce||mainRestFrontName||mainRestRetireExact||mainRestRetireNamed||mainFrontRetireLook||mainFacedownEnergy)||mainEventUntil||mainEventFrontEnergy||mainReadyRested||mainRestNamedChoose||mainActiveOnceKey||mainKurisuDual||mainRukaGrant||mainOkabeRemoveRaid||mainNamesActive||mainTraitBuff||mainEventRestChoice||mainEnergySuite||mainEntryOtherImpact||mainBpActive||mainFieldDiscardDraw||mainFieldRestBuff||mainLifeActive||mainRestPeek||mainDiscardEventEnergy||mainLifeReenter||mainOutsideActive||mainFrontDiscardBuff||mainSongRestBuff||mainFrontReturn||mainRestReturnEither||mainOnceSwap||mainOutsideDamage||mainNameLifeTrait||mainPeekBuff||mainFieldDiscard||mainNamedBpDraw||mainMmm2||mainIys||mainKjn||mainCsm||mainAot||mainAot2||mainKmr||mainKmr2||restRetireSequence||discardExactFrontMove||mainPayHandMove||mainPayHandMoveSelf||mainPayHandImpact||mainOnceTuck||mainGainLine||mainNameBuff||gatedRestRetireThen||mainNamedKit||mainBpRules||mainOppDown||mainFrontEnergyActive||mainPrintedChoice||mainNameShared||mainDistinctEnergy||mainRestTuck||mainMoveFront||mainEntryDraw||mainFrontDown||mainStripDraw||mainClearUnder||mainRetireGrant||mainPayKit||mainRetireReplay||mainEnergyPair||mainEnergyDeck||mainFieldDeploy||mainFinalPeek||mainFrontDiscount||mainMcr||updFinishMain(card,mainAbility))))
   throw Error(card.id+' unsupported main action ability');
  const passiveBonuses=validatePassiveBonuses(card);
  const implemented=card.implementation;
@@ -7337,13 +7407,25 @@ function normalize(card,packId){
  if(card.battleRetireSkipsOnRetire!==undefined&&(
   card.type!=='character'||implemented!=='dsl'||card.battleRetireSkipsOnRetire!==true))
   throw Error(card.id+' invalid battle retirement silence');
+ // Standalone character abilities. Restrict the serialized fields and keep
+ // them out of all vanilla, field, and event definitions.
+ const frontRules={};
+ for(const key of ['moveFrontOnNamedRetirement','frontHandEventWardExceptName','bpPerOtherFront','ownTurnFrontNotOutnumberedBp']){
+  const v=card[key];
+  if(v===undefined)continue;
+  const named=key==='moveFrontOnNamedRetirement'||key==='frontHandEventWardExceptName';
+  if(card.type!=='character'||implemented!=='dsl'||(named?
+   (typeof v!=='string'||v.trim()!==v||!v.length||v.length>80):
+   (!integer(v,500)||v%500!==0||v>5000)))throw Error(card.id+' invalid '+key);
+  frontRules[key]=v;
+ }
  if(implemented==='vanilla'&&(Object.keys(effects).length||card.effectText||
   mainAbility||nameActive||phaseEffects.length||moveTriggers.length||moveObserver||card.enterActiveIfOpponentRest||card.enterAlwaysActive||card.forceHigherBpBlock||card.attackLoseReadyTurn||card.altMainAbility||card.attackLoseActiveOnce||card.cannotAttack||card.battleRequiresAnyName||card.blockSkipsNextActive||card.handEnergyWhileActivateMain||card.enterActiveIfName||card.facedownDoubleAttack||card.bpPerDirectFacedown||card.facedownKeywordThresholds||card.facedownMoveBanned||card.mayOutsideToDeckTop||card.outsideGroupEnergy||card.frontEnergyWhen||card.handEnergyWhileName||card.doubleAttackIfFrontNames||card.activeExtraEnergy||card.selfLineMoveGrant||card.energyEndMayFront||card.lineDirectionGrant||card.unblockedByRaidedName||card.sameLineBlockPair||card.previousHandApCut||card.handOutsideByColorDraw||card.unionEnergy||card.conditionalTraitEnergy||passiveBonuses||card.impactNull||card.oppCharacterChooseImmune||card.mayReduceDamageToOne||card.raidLeaveWatch||card.attackEndMayRetire||card.battleLoseToOppDeckBottom||card.rewriteBasaraHandLoss||card.raidImpactNull||card.playMinLiveBp||card.alsoEvent||card.handBpMayWhileFront||
   card.printedImpact||card.raidImpact||card.raidImpactNull||card.printedAttackDamage||card.raidAttackDamage||card.raidBp||card.raidOwnTurnImpact||card.raidExtraDamage||card.raidOppEffectUntargetable||card.readyOnAttackCount||card.readyOnBlockCount||
 card.frontGeneratesEnergy||ownOutsideRecovery||colorTriggerFieldSubstitution||card.frontForbidden||card.ownTurnBp||card.outsideAtMost||card.removedByOwnEffect||card.handEnergyPerFrontName||card.pairedMain||card.blockFloorIfNameLeft||card.energyLossSwap||card.attackEndRestStrip||card.allyBattleWin||card.handApWhileName||card.lineChangeBuff||card.frontProtectsLowBp||card.energyLineAttack||card.allZoneHandCountEnergyCut||card.previousRaidHandApCut||card.removedPayRetire||card.attackWinDiscardIfEnergy||card.raidOwnTurnBp||card.opponentTurnBp||nameAliases||selectionHandDiscardTax||card.otherOwnBattleWonDamageTwo||attackEndSwap||blockBpRestriction||attackWinRecover||card.conditionalImpactBpAtLeast||card.playRequiresAllNames||card.attackEndRestPrintedBp||card.facedownUnderStanding||outsideEventHandEnergyDiscount||emptyOwnFieldHandEnergyDiscount||fieldReturnHandApDiscount||lifeLeave||outsideActivate||oppTurnWard||fieldLeaveThenDeploy||getInsteadRestDeploy||triggerSwapToGet||raidTopRetireInstead||facedownCountGrants||facedownTriggerImmuneAt||outsideCountGrants||energyWakeNamed||playRequiresNameOrIncludes||handOutsideEnergyDiscount||opponentFieldColorsHandEnergyDiscount||card.mustBlock||card.bpDownImmune||card.printedHandEnergyDiscount||card.raidHandLeaveReplace||card.raidTrait||card.attackEnergyMin||card.blockEnergyMin||unblockedAttack||printedMains||card.playRequiresNameOrRaidBase||card.handUseOncePerName||card.playApCutOnChosenName||card.removeUnlessUsed||card.removedMain||card.bpPerOwnRaid||card.extraRaidHost||card.mutualPlayBan||playLifeAtMost!==null||card.handFieldEnergyAura||card.chainRaidOnly||card.chainRaidNoSameTurn||card.chainRaidUnique||card.oppEffectUntargetable||card.energyLineForbidden||card.aotHook||card.attackDeckAtMost||card.attackRequiresName||card.ownTurnImpact||card.noOwnFieldTypeHandDiscount||card.facedownUnderEnergy||card.retireCapture||card.raidAttach||card.raidWitness||card.unblockedRestFront||card.substituteOppRetire||card.allyRaidAttackEnd||card.attackEndRetireSelfThen||card.handApDiscountWhileNameIncludes||card.handApDiscountWhileFrontNameIncludes||card.outsideNameLeaveToHand||attackAid||fieldTraitEnergyDiscount||energyAttackSwap||frontRetireHandGrant||card.battleRemoveInstead||card.battleEnergyInstead||card.energyForbidden||card.raidHostAny||card.blockRaidBp||card.frontLowBpShield||card.eventTurnBlockAtMost||card.handApDiscountWhileName||card.handApDiscountWhileFrontName||card.handApDiscountWhileAllNames||card.eventHandApWhileAllNames||card.handApDiscountWhileAnyNames||card.energyLineAttackEndSwap||card.attackWinActiveOnce||card.opponentRestImmune||card.opponentBounceImmune||card.battleLoseToHand||card.oppEffectLeave||card.grantStepToOtherOwn||card.step||card.battleLossRestBuff||card.cannotMove||card.playOnNamedLine||card.ownEffectMoveOnly||card.ownEffectActiveOnly||card.attackLoseStay||card.outsideRaidReturn||outsideEventPairEnergyDiscount||card.frontRemovedUse||card.playRequiresAnyNames||card.frontNameRemoveShield||card.lifeToHandDoubleAttack||card.girlNameUnblockedDraw||card.lineShiftOutsideMove||card.frontPrintedEnergyAura||card.frontAttackEndNamedSwap||card.attackWinLookBuff||card.otherHandEnergyDiscount||card.anyLineShiftOutsideMove||card.kmrHook||card.kmr2Hook||card.csmHook||card.raidNameAlsoIncludes||card.raidOnlyEntry||card.raidNameIncludes||card.raidHostNameIncludes||card.bpGainFollow||card.ownEffectPresenceBp||card.frontStripsOppAbilities||card.gatedHandDiscount||card.oppAttackReadyBp!==undefined||card.doubleAttackIfMovedThisTurn||card.doubleAttackBpAtLeast||card.energyAttackEndDiscardSwap||card.effectRestWake||card.allColors||card.doubleAttackBpAtLeast||card.energyAttackEndDiscardSwap||card.effectRestWake||card.allColors||card.playBanOtherTrait||card.playRequiresOtherTrait||card.triggerLeaveRest||card.distinctNameHandEnergy||
   handPlayBannedWhileOtherTrait||distinctNameBp||card.whileFrontNameUnchosen||card.attackSilencesBlockTrigger||card.battleRetireSkipsOnRetire||frontOwnTurnAura||colorTriggerBpWindow))
   throw Error(card.id+' claims vanilla despite printed/declared effects');
- if(implemented==='dsl'&&!Object.keys(effects).length&&!phaseEffects.length&&!moveTriggers.length&&!mainAbility&&!nameActiveOk&&!moveObserver&&!card.enterActiveIfOpponentRest&&!card.enterAlwaysActive&&!card.forceHigherBpBlock&&!card.attackLoseReadyTurn&&!card.altMainAbility&&!card.attackLoseActiveOnce&&!card.cannotAttack&&!card.battleRequiresAnyName&&!card.blockSkipsNextActive&&!card.handEnergyWhileActivateMain&&!card.enterActiveIfName&&!card.facedownDoubleAttack&&!card.bpPerDirectFacedown&&!card.facedownKeywordThresholds&&!card.facedownMoveBanned&&!card.mayOutsideToDeckTop&&!card.outsideGroupEnergy&&!card.frontEnergyWhen&&!card.handEnergyWhileName&&!card.doubleAttackIfFrontNames&&
+ if(implemented==='dsl'&&!Object.keys(frontRules).length&&!Object.keys(effects).length&&!phaseEffects.length&&!moveTriggers.length&&!mainAbility&&!nameActiveOk&&!moveObserver&&!card.enterActiveIfOpponentRest&&!card.enterAlwaysActive&&!card.forceHigherBpBlock&&!card.attackLoseReadyTurn&&!card.altMainAbility&&!card.attackLoseActiveOnce&&!card.cannotAttack&&!card.battleRequiresAnyName&&!card.blockSkipsNextActive&&!card.handEnergyWhileActivateMain&&!card.enterActiveIfName&&!card.facedownDoubleAttack&&!card.bpPerDirectFacedown&&!card.facedownKeywordThresholds&&!card.facedownMoveBanned&&!card.mayOutsideToDeckTop&&!card.outsideGroupEnergy&&!card.frontEnergyWhen&&!card.handEnergyWhileName&&!card.doubleAttackIfFrontNames&&
   !card.activeExtraEnergy&&!card.selfLineMoveGrant&&!card.energyEndMayFront&&!card.lineDirectionGrant&&!card.unblockedByRaidedName&&!card.sameLineBlockPair&&!card.previousHandApCut&&!card.handOutsideByColorDraw&&!card.unionEnergy&&!card.conditionalTraitEnergy&&!passiveBonuses&&!card.impactNull&&!card.oppCharacterChooseImmune&&!card.mayReduceDamageToOne&&!card.raidLeaveWatch&&!card.attackEndMayRetire&&!card.battleLoseToOppDeckBottom&&!card.rewriteBasaraHandLoss&&!card.raidImpactNull&&!card.playMinLiveBp&&!card.alsoEvent&&!card.handBpMayWhileFront&&
   !card.printedImpact&&!card.raidImpact&&!card.raidImpactNull&&!card.printedAttackDamage&&!card.raidAttackDamage&&!card.raidBp&&!card.raidOwnTurnImpact&&!card.raidExtraDamage&&!card.raidOppEffectUntargetable&&!card.readyOnAttackCount&&!card.readyOnBlockCount&&
 !card.frontGeneratesEnergy&&!ownOutsideRecovery&&!colorTriggerFieldSubstitution&&!card.frontForbidden&&!card.ownTurnBp&&!card.outsideAtMost&&!card.removedByOwnEffect&&!card.handEnergyPerFrontName&&!card.pairedMain&&!card.fieldLeaveRestNamed&&!card.blockWinRetireRecover&&!card.outsideMain&&!card.unraidedMain&&!card.blockFloorIfNameLeft&&!card.energyLossSwap&&!card.attackEndRestStrip&&!card.allyBattleWin&&!card.handApWhileName&&!card.lineChangeBuff&&!card.frontProtectsLowBp&&!card.energyLineAttack&&!card.allZoneHandCountEnergyCut&&!card.previousRaidHandApCut&&!card.removedPayRetire&&!card.attackWinDiscardIfEnergy&&!card.raidOwnTurnBp&&!card.opponentTurnBp&&!nameAliases&&!selectionHandDiscardTax&&!card.otherOwnBattleWonDamageTwo&&!attackEndSwap&&!blockBpRestriction&&!attackWinRecover&&!card.conditionalImpactBpAtLeast&&!attackWinDraw&&!emptyOwnFieldHandEnergyDiscount&&!fieldReturnHandApDiscount&&!lifeLeave&&!outsideActivate&&!oppTurnWard&&!fieldLeaveThenDeploy&&!getInsteadRestDeploy&&!triggerSwapToGet&&!raidTopRetireInstead&&!facedownCountGrants&&!facedownTriggerImmuneAt&&!outsideCountGrants&&!energyWakeNamed&&!playRequiresNameOrIncludes&&!handOutsideEnergyDiscount&&!outsideEventHandEnergyDiscount&&!card.facedownUnderStanding&&!card.attackEndRestPrintedBp&&!card.playRequiresAllNames&&!opponentFieldColorsHandEnergyDiscount&&!card.mustBlock&&!card.bpDownImmune&&!card.printedHandEnergyDiscount&&!card.raidHandLeaveReplace&&!card.raidTrait&&!card.attackEnergyMin&&!card.blockEnergyMin&&!unblockedAttack&&!printedMains&&!card.playRequiresNameOrRaidBase&&!card.handUseOncePerName&&!card.playApCutOnChosenName&&!card.removeUnlessUsed&&!card.removedMain&&!card.bpPerOwnRaid&&!card.extraRaidHost&&!card.mutualPlayBan&&playLifeAtMost===null&&!card.handFieldEnergyAura&&!card.chainRaidOnly&&!card.oppEffectUntargetable&&!card.energyLineForbidden&&!card.aotHook&&!card.attackDeckAtMost&&!card.attackRequiresName&&!card.ownTurnImpact&&!card.noOwnFieldTypeHandDiscount&&!card.facedownUnderEnergy&&!card.retireCapture&&!card.raidAttach&&!card.raidWitness&&!card.unblockedRestFront&&!card.substituteOppRetire&&!card.allyRaidAttackEnd&&!card.attackEndRetireSelfThen&&!card.handApDiscountWhileNameIncludes&&!card.handApDiscountWhileFrontNameIncludes&&!card.outsideNameLeaveToHand&&!attackAid&&!fieldTraitEnergyDiscount&&!energyAttackSwap&&!frontRetireHandGrant&&!card.battleRemoveInstead&&!card.battleEnergyInstead&&!card.energyForbidden&&!card.raidHostAny&&!card.blockRaidBp&&!card.frontLowBpShield&&!card.eventTurnBlockAtMost&&!card.handApDiscountWhileName&&!card.handApDiscountWhileFrontName&&!card.handApDiscountWhileAllNames&&!card.eventHandApWhileAllNames&&!card.handApDiscountWhileAnyNames&&!card.energyLineAttackEndSwap&&!card.attackWinActiveOnce&&!card.opponentRestImmune&&!card.opponentBounceImmune&&!card.battleLoseToHand&&!card.oppEffectLeave&&!card.grantStepToOtherOwn&&!card.step&&!card.battleLossRestBuff&&!card.cannotMove&&!card.playOnNamedLine&&!card.ownEffectMoveOnly&&!card.ownEffectActiveOnly&&!card.attackLoseStay&&!card.outsideRaidReturn&&!outsideEventPairEnergyDiscount&&!card.frontRemovedUse&&!card.playRequiresAnyNames&&!card.frontNameRemoveShield&&!card.lifeToHandDoubleAttack&&!card.girlNameUnblockedDraw&&!card.lineShiftOutsideMove&&!card.frontPrintedEnergyAura&&!card.frontAttackEndNamedSwap&&!card.attackWinLookBuff&&!card.otherHandEnergyDiscount&&!card.anyLineShiftOutsideMove&&!card.kmrHook&&!card.kmr2Hook&&!card.csmHook&&!card.raidNameAlsoIncludes&&!card.raidOnlyEntry&&!card.raidNameIncludes&&!card.raidHostNameIncludes&&!card.bpGainFollow&&!card.ownEffectPresenceBp&&!frontStrips&&!gatedHandDiscount&&card.oppAttackReadyBp===undefined&&!card.doubleAttackIfMovedThisTurn&&!card.doubleAttackBpAtLeast&&!card.energyAttackEndDiscardSwap&&!card.effectRestWake&&!card.allColors&&!card.doubleAttackBpAtLeast&&!card.energyAttackEndDiscardSwap&&!card.effectRestWake&&!card.allColors&&!card.playBanOtherTrait&&!card.playRequiresOtherTrait&&!card.triggerLeaveRest&&!card.distinctNameHandEnergy&&
@@ -7474,7 +7556,8 @@ card.frontGeneratesEnergy||ownOutsideRecovery||colorTriggerFieldSubstitution||ca
    (card.type!=='character'||name!=='onPlay'))
    throw Error(card.id+' trait-used draw is a character onPlay effect');
   if(program.some(e=>e.op==='grantOwnBlockAtMost'&&!(
-   card.type==='character'&&(name==='onPlay'||
+   card.type==='event'&&name==='onPlay'&&e.optional===false||
+   card.type==='character'&&e.optional===true&&(name==='onPlay'||
     (name==='onAttack'&&typeof e.nameIncludes==='string')))))
    throw Error(card.id+' own blocker floor is a character onPlay effect');
   if(program.some(e=>e.op==='grantOwnTraitBlockAtLeast')&&
@@ -8030,7 +8113,8 @@ card.frontGeneratesEnergy||ownOutsideRecovery||colorTriggerFieldSubstitution||ca
   if(program.some(e=>e.op==='buffSelfUntilNextOwnStart'&&e.line==='front')&&
    (name!=='onPlay'||card.type!=='character'))
    throw Error(card.id+' front lasting BP is a character onPlay effect');
-  if(program.some(e=>(e.op==='buffSelfUntilNextOwnStart'&&e.line!=='front')||
+  if(program.some(e=>(e.op==='buffSelfUntilNextOwnStart'&&e.line!=='front'&&
+    !(name==='onPlay'&&card.type==='character'&&card.raidName&&program.length===1))||
    e.op==='grantSelfAttackEndSwapThisTurn'))
    throw Error(card.id+' timed self gains must be nested inside gated onPlay chooseOne');
   if(program.some(e=>e.op==='chooseOne'&&e.entry==='ownEffect'&&
@@ -8645,8 +8729,11 @@ card.frontGeneratesEnergy||ownOutsideRecovery||colorTriggerFieldSubstitution||ca
   card.raidImpact!==undefined))
   throw Error(card.id+' invalid printed impact');
  // Q51 / Q552: IMPACT printed inside the Raid box is live only in raid state.
+ if(card.raidImpactIfOthers!==undefined&&!(card.raidTrait&&card.raidImpact===1&&
+   card.raidImpactIfOthers?.min===3&&traitOrTwoNames(card.raidImpactIfOthers.anyOf)&&
+   Object.keys(card.raidImpactIfOthers).length===2))throw Error(card.id+' invalid Raid impact condition');
  if(card.raidImpact!==undefined&&(
-  card.type!=='character'||card.raidImpact!==1||!card.raidName||
+  card.type!=='character'||card.raidImpact!==1||!(card.raidName||card.raidImpactIfOthers)||
   card.conditionalUnderFaceDown))
   throw Error(card.id+' invalid Raid-box impact');
  if(card.raidImpactNull!==undefined&&(
@@ -9143,6 +9230,7 @@ card.frontGeneratesEnergy||ownOutsideRecovery||colorTriggerFieldSubstitution||ca
   activeExtraEnergy:card.activeExtraEnergy||0,
   ...(selfLineMoveGrant?{selfLineMoveGrant:Object.freeze({...selfLineMoveGrant})}:{}),
   ...(lineDirectionGrant?{lineDirectionGrant:Object.freeze({...lineDirectionGrant})}:{}),
+  ...frontRules,
   ...(card.energyEndMayFront===true?{energyEndMayFront:true}:{}),
   ...(card.energyLineAttack===true?{energyLineAttack:true}:{}),
   ...(card.frontProtectsLowBp===3000?{frontProtectsLowBp:3000}:{}),
@@ -9336,6 +9424,8 @@ card.frontGeneratesEnergy||ownOutsideRecovery||colorTriggerFieldSubstitution||ca
   printedImpact:card.printedImpact===1?1:0,
   ...(card.alsoRequiredEnergy===5?{alsoRequiredEnergy:5}:{}),
   raidImpact:card.raidImpact===1?1:0,
+  ...(card.raidImpactIfOthers?{raidImpactIfOthers:Object.freeze({min:card.raidImpactIfOthers.min,
+    anyOf:Object.freeze(card.raidImpactIfOthers.anyOf.map(f=>Object.freeze({...f})))})}:{}),
   handRevealCharacterBp:handRevealCharacterBp===4000?4000:0,
   ...(handBpMayWhileFront===1000?{handBpMayWhileFront:1000}:{}),
   ...(substituteOppRetire?{substituteOppRetire:Object.freeze(substituteOppRetire.turn==='own'

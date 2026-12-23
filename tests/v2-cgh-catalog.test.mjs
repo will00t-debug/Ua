@@ -60,7 +60,9 @@ test('UA01ST exact 50 and independent eligibility of editor, saved deck, account
  const status=editorV2Status('cgh',counts);
  assert.ok(status.ready,status.issues.join(' '));
  assert.equal(status.total,50);
- assert.equal(status.registered,Object.keys(pack.cards).length);
+ assert.equal(status.registered,109);
+ assert.deepEqual(Object.keys(pack.cards).sort(),deck.map(c=>c.id));
+ assert.equal(pack.cards[id(83)].maxCopies,1);
  assert.equal(v2DeckReport('cgh',counts).ok,true);
  const row={id:'d01234567890abcde',name:'UA01ST',title:'cgh',counts};
  const local=collectSavedV2LobbyDecks({getItem:key=>key==='ua-cgh-saved-v1'?JSON.stringify([row]):null});
@@ -69,10 +71,13 @@ test('UA01ST exact 50 and independent eligibility of editor, saved deck, account
   assert.equal(r.ready,true);
   assert.deepEqual(r.counts,counts);
  }
- const incomplete={...counts,[id(1)]:1,[id(7)]:1};
- assert.equal(editorV2Status('cgh',incomplete).ready,false);
- assert.equal(v2DeckReport('cgh',incomplete).ok,false);
- assert.equal(pack.cards[id(7)],undefined);
+ const upgraded={...counts,[id(1)]:1,[id(7)]:1};
+ assert.ok(editorV2Status('cgh',upgraded).ready);
+ assert.ok(v2DeckReport('cgh',upgraded).ok);
+ const unknown={...counts,[id(1)]:1,[id(110)]:1};
+ assert.equal(editorV2Status('cgh',unknown).ready,false);
+ assert.equal(v2DeckReport('cgh',unknown).ok,false);
+ assert.equal(pack.cards[id(110)],undefined);
 });
 test('server restores CGH in both seats, advances a live action and hides the other hand',()=>{
  let room={code:'BCDE2345',status:'playing',revision:1,first:0,log:[],updatedAt:1,
