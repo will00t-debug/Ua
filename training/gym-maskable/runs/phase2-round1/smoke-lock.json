@@ -1,0 +1,13 @@
+{
+  "envs": 2,
+  "n_steps": 16,
+  "epochs": 2,
+  "batch_size": 32,
+  "timesteps": 32,
+  "wall_cap_s": 180,
+  "extend_if_unhappy": false,
+  "seeds": [
+    195800,
+    195820
+  ]
+}
