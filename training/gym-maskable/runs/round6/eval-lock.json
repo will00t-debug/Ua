@@ -1,0 +1,20 @@
+{
+  "n_seeds": 32,
+  "seed_start": 520000,
+  "budget_minutes": 70.0,
+  "projected_minutes": {
+    "16": 26.27,
+    "32": 52.54
+  },
+  "projection_exceeds_budget": false,
+  "probe_seeds": [
+    519900,
+    519901,
+    519902,
+    519903
+  ],
+  "probe_wall_s": 65.679,
+  "includes_rewards": false,
+  "locked_before_results": true,
+  "bc1": "6a5747c7d1a4f98a531aebfd4e7e3e9815e4c6d4ee510dc221a90cddeb377146"
+}
