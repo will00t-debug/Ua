@@ -3,7 +3,7 @@
 // the current legal-action array. An action this deck's engine can offer is
 // either mapped or rejected. Nothing is dropped to keep the width fixed.
 import {WHITE_SWORD_IDS} from '../../dist/universal-v2/white-sword-ai/constants.mjs';
-import {legalUniversalActions,universalPrivateChoices,universalPublicView} from '../../dist/universal-v2/engine.mjs';
+import {legalUniversalActions,universalBp,universalPrivateChoices,universalPublicView} from '../../dist/universal-v2/engine.mjs';
 
 export class ContractError extends Error{
  constructor(code,detail){
@@ -19,7 +19,7 @@ function safeDetail(value){
 export const HAND=16;
 export const BOARD=16;
 export const OUTSIDE=24;
-export const REMOVED=16;
+export const REMOVED=50;
 export const WINDOW=8;
 export const AP_CAP=8;
 export const LIFE_SLOTS=7;
@@ -82,6 +82,7 @@ function familyLayout(){
  };
  add('nullary',NULLARY.length);
  add('hand',HAND_VERBS.length*HAND);
+ add('discardPair',HAND*(HAND-1)/2);
  add('board',BOARD_VERBS.length*BOARD);
  add('activate',ACTIVATE_MODES.length*BOARD);
  add('play',HAND*2*4*2);
@@ -107,6 +108,15 @@ const FAMILY=new Map(LAYOUT.families.map(family=>[family.name,family]));
 export const ACTION_DIM=LAYOUT.n;
 export const ACTION_FAMILIES=LAYOUT.families;
 
+export function pairIndex(left,right){
+ const i=Math.min(left,right);
+ const j=Math.max(left,right);
+ if(!Number.isInteger(i)||!Number.isInteger(j)||i===j||i<0||j>=HAND)
+  throw new ContractError('discard-pair',String(left)+' '+String(right));
+ let index=0;
+ for(let a=0;a<i;a++)index+=HAND-1-a;
+ return index+(j-i-1);
+}
 function at(name,offset){
  const family=FAMILY.get(name);
  if(!family)throw new ContractError('unknown-family',name);
@@ -262,8 +272,13 @@ export function encodeAction(state,action){
  if(type==='chooseTopFiltered'&&action.uid==null)return at('nullary',17);
  if(type==='chooseRaidLeave'&&mode==='decline')return at('nullary',18);
  if(type==='chooseApRecovery'&&action.uid==null)return at('nullary',19);
- if(type==='chooseDiscardGate'&&Array.isArray(action.uids))
-  throw new ContractError('unmapped-discard-pair',String(action.uids.length));
+ if(type==='chooseDiscardGate'&&Array.isArray(action.uids)){
+  if(action.uids.length!==2)throw new ContractError('unmapped-discard-pair',String(action.uids.length));
+  const left=handSlot(state,actor,action.uids[0]);
+  const right=handSlot(state,actor,action.uids[1]);
+  if(left<0||right<0)throw new ContractError('unmapped-action',shapeOf(action));
+  return at('discardPair',pairIndex(left,right));
+ }
 
  const handVerb=type==='chooseHandLimit'?0:type==='chooseDiscardGate'?1:type==='chooseDiscard'?2:
   type==='event'?3:type==='chooseRaidLeave'&&mode==='pay'?4:-1;
@@ -445,11 +460,12 @@ function pushBoard(out,pack,state,player,viewSide){
     pushLayers(out,[]);
     continue;
    }
+   if(!body)throw new ContractError('board-body-missing');
    out.push(1,card.ready?1:0);
    pushPrinted(out,pack,card.cardId);
-   const published=typeof card.bp==='number';
-   const shownBp=published?card.bp:(definition(pack,card.cardId).bp||0);
-   out.push(finite(shownBp,10000),published?1:0,finite(producesAmount(card.produces),8));
+   // universalBp is the engine's existing read-only calculator. The website
+   // view is unchanged; only this learner vector asks for the live value.
+   out.push(finite(universalBp(pack,state,body),10000),1,finite(producesAmount(card.produces),8));
    out.push(...restrictionBits(card.restrictions));
    const granted=body?.attackDamageGranted;
    out.push(granted&&granted.turn===state.turn?finite(granted.amount||0,2):0);
@@ -471,20 +487,58 @@ function attackerId(state,uid){
  return null;
 }
 
+function visibleId(view,actor,uid){
+ if(typeof uid!=='string'||!/^[01]-\d+$/.test(uid))return null;
+ const me=view.players[actor];
+ const opp=view.players[1-actor];
+ const scan=(card,allowHidden)=>{
+  if(!card)return null;
+  if(card.uid===uid&&card.cardId&&(allowHidden||card.faceDown!==true))return card.cardId;
+  for(const layer of [...(card.raidLayers||[]),...(card.underLayers||[])])
+   if(layer?.uid===uid&&layer.cardId&&(allowHidden||layer.faceDown!==true))return layer.cardId;
+  return null;
+ };
+ for(const card of me.hand||[]){
+  const found=scan(card,true);
+  if(found)return found;
+ }
+ for(const side of [me,opp]){
+  const own=side===me;
+  for(const zone of [side.front,side.energy,side.outside,side.removed,side.faceUpLife,side.publicLife])
+   for(const card of zone||[]){
+    const found=scan(card,own);
+    if(found)return found;
+   }
+ }
+ return null;
+}
+function entryCardId(view,actor,entry){
+ const matches=String(entry?.key||'').match(/[01]-\d+/g)||[];
+ for(const uid of matches){
+  const id=visibleId(view,actor,uid);
+  if(id)return id;
+ }
+ return null;
+}
+function pushSlots(out,cards,cap,code){
+ const list=cards||[];
+ if(list.length>cap)throw new ContractError(code,String(list.length));
+ for(let i=0;i<cap;i++){
+  const card=list[i];
+  if(!card){out.push(0,...Array(WHITE_SWORD_IDS.length).fill(0));continue;}
+  if(!card.cardId)throw new ContractError('slot-without-id',code);
+  out.push(1,...oneHot(mustId(card.cardId),WHITE_SWORD_IDS.length));
+ }
+}
+
 export function encodeObservation(pack,state,actor,history,first){
  const out=[];
- const playing=state.status==='playing';
- const view=playing?universalPublicView(pack,state,actor):null;
- const phase=playing?view.phase:state.phase;
+ const view=universalPublicView(pack,state,actor);
+ const phase=view.phase||state.phase;
  const phaseIndex=PHASES.indexOf(phase);
  if(phaseIndex<0)throw new ContractError('unknown-phase',phase||'');
  out.push(1,...oneHot(phaseIndex,PHASES.length));
- out.push(actor===first?1:0,playing&&view.active===actor?1:0,finite(state.turn||0,40));
- if(!playing){
-  if(!OBS_DIM)throw new ContractError('obs-uninitialized');
-  out.push(...Array(OBS_DIM-out.length).fill(0));
-  return finish(out);
- }
+ out.push(actor===first?1:0,state.status==='playing'&&view.active===actor?1:0,finite(state.turn||0,40));
  const me=view.players[actor];
  const opp=view.players[1-actor];
  const sides=[me,opp];
@@ -515,6 +569,12 @@ export function encodeObservation(pack,state,actor,history,first){
  out.push(battle&&battle.owner===actor?1:0);
  const battleCard=battle?.cardId||(lifeBattle?attackerId(state,state.pending?.attackerUid):null);
  out.push(...oneHot(battleCard?mustId(battleCard):null,WHITE_SWORD_IDS.length));
+ const choosingLife=pending?.kind==='attack-life-target';
+ const defender=choosingLife?state.pending?.defender:null;
+ out.push(defender===actor?1:0);
+ const lifeLen=choosingLife&&(defender===0||defender===1)?(state.players[defender].life||[]).length:0;
+ if(lifeLen>LIFE_SLOTS)throw new ContractError('life-cap',String(lifeLen));
+ for(let i=0;i<LIFE_SLOTS;i++)out.push(i<lifeLen?1:0);
  for(const side of [state.players[actor],state.players[1-actor]]){
   const cards=side.apCards||[];
   if(cards.length>AP_CAP)throw new ContractError('ap-cap',String(cards.length));
@@ -540,6 +600,8 @@ export function encodeObservation(pack,state,actor,history,first){
    throw new ContractError('removed-cap',String(cards.length));
   out.push(...countIds(cards));
  }
+ pushSlots(out,me.outside,OUTSIDE,'outside-cap');
+ pushSlots(out,opp.outside,OUTSIDE,'outside-cap');
  const window=[];
  if(pending?.player===actor&&Array.isArray(state.pending?.uids)){
   if(state.pending.uids.length>WINDOW)throw new ContractError('window-cap',String(state.pending.uids.length));
@@ -602,8 +664,13 @@ export function encodeObservation(pack,state,actor,history,first){
   throw new ContractError('order-cap',String(choices.length));
  for(let i=0;i<ORDER_CAP;i++){
   const entry=entries[i];
+  const choice=choices[i];
   out.push(entry?1:0);
   out.push(i<choices.length?1:0);
+  const entryId=entry?entryCardId(view,actor,entry):null;
+  out.push(...oneHot(entryId?mustId(entryId):null,WHITE_SWORD_IDS.length));
+  const choiceId=typeof choice==='string'?visibleId(view,actor,choice):null;
+  out.push(...oneHot(choiceId?mustId(choiceId):null,WHITE_SWORD_IDS.length));
  }
  return finish(out);
 }

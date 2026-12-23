@@ -1,0 +1,17 @@
+{
+  "rollout_steps": 8192,
+  "wall_s": 34.194,
+  "steps_per_s": 239.576,
+  "rss_mb": 3125.2,
+  "cpu_s": 103.03,
+  "losses": {
+    "train/policy_gradient_loss": -0.0009375424924655817,
+    "train/value_loss": 0.056034673703834414,
+    "train/entropy_loss": -0.8682078029960394,
+    "train/approx_kl": 0.00020337841124273837,
+    "train/clip_fraction": 0.0,
+    "train/explained_variance": -0.3160635232925415,
+    "train/loss": 0.005532843992114067
+  },
+  "locked_rollouts": 4
+}

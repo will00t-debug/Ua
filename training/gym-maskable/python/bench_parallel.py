@@ -37,9 +37,14 @@ def run(width, gym_steps):
         UnionArenaSingleDeckEnv(opponent="rule", randomize_first=False, debug=False)
         for _ in range(width)
     ]
+    # Each env draws from its own block. A finished episode takes the next
+    # seed in that block, so two episodes never share a match seed.
+    next_seed = [194200 + index * 50 for index in range(width)]
     for index, env in enumerate(envs):
-        env.reset(seed=194200 + index, options={
-            "first": index % 2, "match_seed": 194200 + index, "policy_seed": 40 + index,
+        seed = next_seed[index]
+        next_seed[index] += 1
+        env.reset(seed=seed, options={
+            "first": index % 2, "match_seed": seed, "policy_seed": 40 + index,
         })
     pids = [os.getpid(), *[env.proc.pid for env in envs]]
     cpu0 = sum(cpu_jiffies(pid) for pid in pids)
@@ -48,13 +53,18 @@ def run(width, gym_steps):
     engine_ms = 0.0
     wire = 0
     games = 0
+    normal_ends = 0
+    truncations = 0
     gym_done = 0
 
     def one(env):
         nonlocal_holder = {}
         if env._done:
-            env.reset(seed=194300 + env.proc.pid % 1000, options={
-                "first": 0, "match_seed": 194300 + (env.proc.pid % 1000), "policy_seed": 9,
+            index = envs.index(env)
+            seed = next_seed[index]
+            next_seed[index] += 1
+            env.reset(seed=seed, options={
+                "first": index % 2, "match_seed": seed, "policy_seed": 40 + index,
             })
             nonlocal_holder["reset"] = True
         mask = env.action_masks()
@@ -74,8 +84,12 @@ def run(width, gym_steps):
                 gym_done += 1
                 if info.get("fault"):
                     raise RuntimeError(info.get("error") or info.get("end_reason"))
-                if row["terminated"] or row["truncated"]:
+                if row["terminated"]:
                     games += 1
+                    normal_ends += 1
+                elif row["truncated"]:
+                    games += 1
+                    truncations += 1
     wall = time.perf_counter() - wall0
     cpu1 = sum(cpu_jiffies(pid) for pid in pids)
     rss = sum(rss_kb(pid) for pid in pids)
@@ -86,6 +100,8 @@ def run(width, gym_steps):
         "gym_steps": gym_done,
         "engine_steps": engine_steps,
         "games_marked": games,
+        "normal_ends": normal_ends,
+        "truncations": truncations,
         "wall_s": round(wall, 3),
         "gym_steps_per_s": round(gym_done / wall, 2),
         "engine_steps_per_s": round(engine_steps / wall, 2),
