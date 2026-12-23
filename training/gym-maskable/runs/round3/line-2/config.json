@@ -1,0 +1,26 @@
+{
+  "line": 2,
+  "obs_dim": 4982,
+  "action_dim": 3815,
+  "hyper": {
+    "learning_rate": 0.0001,
+    "n_steps": 2048,
+    "batch_size": 1024,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "n_epochs": 4,
+    "ent_coef": 0.01,
+    "target_kl": 0.02
+  },
+  "n_envs": 4,
+  "algo_seed": 194481,
+  "opponent": "rule",
+  "reward": "terminal +1/-1",
+  "init": "random",
+  "copied_round2_weights": false,
+  "match_seed_base": 240000,
+  "match_seed_span": 5000,
+  "rollouts": 4,
+  "frozen_round2_sha256": "bab947bdeec16e52b2172bee195614b9334495b9120fe75dd72e2f7e3e0a3c2f"
+}

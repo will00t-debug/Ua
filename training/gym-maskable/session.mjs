@@ -84,6 +84,10 @@ export class GymSession{
   this.lastType='';
   this.lastLine='';
   this.decisionKind='';
+  this.learnerOpportunity=null;
+  this.learnerChoice='';
+  this.learnerLine='';
+  this.learnerDecision='';
  }
  reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false}={}){
   if(!Number.isInteger(seed))throw new ContractError('bad-seed');
@@ -107,6 +111,10 @@ export class GymSession{
   this.lastType='';
   this.lastLine='';
   this.decisionKind='';
+  this.learnerOpportunity=null;
+  this.learnerChoice='';
+  this.learnerLine='';
+  this.learnerDecision='';
   this.state=newComparedMatch([PACK,PACK],[COUNTS,COUNTS],seed,first,RULES);
   noteProgress(this.loop,this.state);
   return this.view(0);
@@ -243,6 +251,12 @@ export class GymSession{
    this.error='not-learner-turn';
    return 0;
   }
+  const mapped=this.mapLegal();
+  const chosen=mapped?.byIndex.get(index)||null;
+  this.learnerOpportunity=mapped?summarizeLegal(mapped):null;
+  this.learnerChoice=chosen?actionKey(chosen):'';
+  this.learnerLine=actionLine(chosen);
+  this.learnerDecision=this.state?.pending?.kind||this.state?.phase||'';
   const applied=this.applyIndex(index);
   if(this.endReason||!applied)return applied;
   return applied+this.advance(policy);
@@ -269,7 +283,11 @@ export class GymSession{
    seat:this.seat,first:this.first,status:this.state?.status||'error',
    winner:this.endReason==='normal'?this.state.winner:null,
    endReason:this.endReason,fault:this.fault,error:this.error,steps:this.steps,
-   engineSteps,legalCount:mapped?mapped.byIndex.size:0,
+   engineSteps,engineTotal:this.steps,legalCount:mapped?mapped.byIndex.size:0,
+   opportunity:this.learnerOpportunity,
+   learnerChoice:this.learnerChoice||'',
+   learnerLine:this.learnerLine||'',
+   learnerDecision:this.learnerDecision||'',
    actionDim:ACTION_DIM,obsDim:OBS_DIM,
    obs:Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).toString('base64'),
    mask:mask.toString('base64'),
@@ -283,6 +301,31 @@ export class GymSession{
   if(this.debug&&this.state)body.digest=digest(positionSlice(this.state));
   return body;
  }
+}
+
+function actionKey(action){
+ return (action?.type||'')+(action?.mode?'/'+action.mode:'');
+}
+function actionLine(action){
+ if(!action)return '';
+ if(action.line==='energy')return 'energy';
+ if(action.line==='front')return 'front';
+ if(action.type==='move')return 'front';
+ if(action.type==='step')return 'energy';
+ return '';
+}
+function summarizeLegal(mapped){
+ const types={};
+ for(const action of mapped.byIndex.values()){
+  const key=actionKey(action);
+  types[key]=(types[key]||0)+1;
+ }
+ const keys=Object.keys(types);
+ const forcedPhase=keys.length===1&&keys[0]==='next';
+ return {
+  types,forcedPhase,choicePass:!!types.next&&!forcedPhase,
+  legalCount:mapped.byIndex.size
+ };
 }
 
 function writeFrame(stream,payload){
