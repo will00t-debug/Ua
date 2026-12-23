@@ -1777,7 +1777,7 @@ function verifyProgram(program,path){
     [e.trait,e.alsoTrait].every(t=>typeof t==='string'&&t.trim()===t&&t.length>0&&t.length<=80)&&
     e.trait!==e.alsoTrait&&Object.keys(e).length===5;
    const event=e.trait==='王選候補者'&&Object.keys(e).length===3;
-   if(e.count!==5||!(named||event))throw Error(path+'['+i+'] invalid search with AP recovery');
+   if(e.count!==5||!(named||event))throw Error(path+'['+i+'] invalid trait or event search with AP recovery');
   }
   if(e.op==='searchTopAnyReadyAp'&&(
    e.count!==5||e.name!=='フェイリス・ニャンニャン'||e.type!=='field'||

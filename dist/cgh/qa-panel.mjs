@@ -10,5 +10,6 @@ export function appendCardQa(el,dialog,card){
  const link=(href,text)=>el('a',{href,target:'_blank',rel:'noopener noreferrer',text});
  panel.append(link(card.source,'日版官方資料 ↗'));
  if(card.correction)panel.append(link(card.correction,'　日版勘誤 ↗'));
+ if(card.rugia)panel.append(link(card.rugia,'　路基亞中文卡表 ↗'));
  dialog.append(panel);
 }

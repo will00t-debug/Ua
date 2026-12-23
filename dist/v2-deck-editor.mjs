@@ -334,6 +334,7 @@ function showDetail(id){
       '<p>日版官方卡頁未列個別問答。</p>'}
     <a href="${escapeHtml(card.source)}" target="_blank" rel="noopener noreferrer">日版官方資料 ↗</a>
     ${card.correction?`<a href="${escapeHtml(card.correction)}" target="_blank" rel="noopener noreferrer">日版勘誤 ↗</a>`:''}
+    <a href="${escapeHtml(card.rugia)}" target="_blank" rel="noopener noreferrer">路基亞中文卡表 ↗</a>
     </section>
    </section></div>`;
  }

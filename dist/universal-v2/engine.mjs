@@ -34739,10 +34739,12 @@ export function assertUniversalMatch(pack,s){
  if(s.pending?.kind==='effect-outside-rest'||s.pending?.kind==='effect-block-floor'){
   const q=s.pending,pl=s.players[q.player];
   const event=[...pl.outside,...pl.resolvingEvents].find(c=>c.uid===q.sourceUid&&card(pack,c).type==='event');
-  if(q.optional===false||event){
-   const rest=q.kind==='effect-outside-rest';
-   const step=event&&card(pack,event).effects.onPlay?.find(e=>e.optional===false&&
-    e.op===(rest?'deployOutsideRest':'grantOwnBlockAtMost'));
+  const rest=q.kind==='effect-outside-rest';
+  const step=event&&card(pack,event).effects.onPlay?.find(e=>e.optional===false&&
+   e.op===(rest?'deployOutsideRest':'grantOwnBlockAtMost'));
+  // A mandatory program must not be forged into a skip. Optional event
+  // programs (including named deployments) keep their own validation.
+  if(q.optional===false||step){
    const expected=step&&(rest?outsideRestTargets:blockFloorTargets)(pack,s,q.player,step);
    if(!step||q.optional!==false||!expected.length||!same(expected,q.choices)||q.color!==step.color||
     (rest?(step.energy!==q.energy||step.ap!==q.ap||Object.keys(q).length!==8):

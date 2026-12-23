@@ -88,7 +88,9 @@ function checkPanel(dialog,n){
  const set=n>100?'UA01ST':'UA01BT';
  const expectedLinks=[jp+'cardlist/detail_iframe.php?card_no='+encodeURIComponent(set+'/'+id(n))];
  if(corrections[n])expectedLinks.push(jp+'news/'+corrections[n]+'.php');
+ expectedLinks.push('https://rugiacreation.com/ua/search?Find1='+id(n)+'&Name=HK');
  const links=panel.querySelectorAll('a');
+ assert.match(links.at(-1).textContent,/路基亞中文卡表/);
  assert.deepEqual(links.map(a=>a.getAttribute('href')),expectedLinks,id(n));
  assert.match(links[0].textContent,/日版官方資料/);
  if(corrections[n])assert.match(links[1].textContent,/勘誤/);

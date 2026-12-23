@@ -1,6 +1,6 @@
 # Code Geass 反叛的魯路修 · 日版 UA01
 
-本批接入線上版 Universal V2。編輯器選「建立新牌組」→「Code Geass 反叛的魯路修」→「載入 UA01ST 預組」。搜尋「預組」或「UA01ST」可查看 18 種卡，搜尋「第一彈」或「UA01BT」可查看 100 種卡。按卡名查看繁中效果摘要、日文名、收錄資訊及日版來源。109 種主牌使用本機繪製的原創徽章卡面，顯示編號、繁中名稱、需求能源、AP、BP、產能和觸發。每張詳情均可前往日版官方卡頁查看原卡。譯名及問答為繁中摘要，裁定以日版官方資料為準。
+本批接入線上版 Universal V2。編輯器選「建立新牌組」→「Code Geass 反叛的魯路修」→「載入 UA01ST 預組」。搜尋「預組」或「UA01ST」可查看 18 種卡，搜尋「第一彈」或「UA01BT」可查看 100 種卡。按卡名查看繁中效果摘要、日文名、收錄資訊及日版來源。109 種主牌使用本機繪製的原創徽章卡面，顯示編號、繁中名稱、需求能源、AP、BP、產能和觸發。每張詳情均可前往日版官方卡頁或路基亞中文卡表查看原卡。路基亞連結用同一卡號搜尋，可一併查看預組重印。譯名及問答為繁中摘要，裁定以日版官方資料為準。
 
 ## 登錄範圍
 
@@ -40,5 +40,7 @@
 - 自動對局統計的使用種類數只計手牌直接打出、突襲或使用事件的卡號，不計生命觸發和效果登場。060、085 另有固定房間情境，可直接重現高需求能源突襲與降費判定。
 
 ## 資料核對
+
+[路基亞第一彈](https://rugiacreation.com/ua/search_hk?Find1=UA01BT&Name=HK) · [路基亞預組](https://rugiacreation.com/ua/search?Find1=UA01ST&Name=HK) · [失去原有效果 Q369、Q973](https://www.unionarena-tcg.com/jp/cardlist/detail.php?card_no=UA07BT%2FTSK-1-063)
 
 [日版第一彈](https://www.unionarena-tcg.com/jp/products/boosters/cgh-1.php) · [日版預組](https://www.unionarena-tcg.com/jp/products/decks/cgh-1.php) · [預組張數交叉比對](https://exburst.dev/ja/ua/starter-decks/cgh) · [018 姓名勘誤](https://www.unionarena-tcg.com/jp/news/058.php) · [063 效果勘誤](https://www.unionarena-tcg.com/jp/news/010.php) · [日版禁限卡](https://www.unionarena-tcg.com/jp/rules/limited.php)

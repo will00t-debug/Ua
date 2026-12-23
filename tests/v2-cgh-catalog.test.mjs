@@ -182,6 +182,7 @@ test('editor loads and saves UA01ST, exports its 18 print codes and hands the li
   assert.ok(app.innerHTML.includes('日版官方資料')&&app.innerHTML.includes('預組收錄 2 張'));
   assert.ok(app.innerHTML.includes('日版官方卡頁未列個別問答'));
   assert.ok(app.innerHTML.includes('紅蓮貳式 卡面'));
+  assert.ok(app.innerHTML.includes('https://rugiacreation.com/ua/search?Find1=CGH-1-107&amp;Name=HK'));
   click({action:'dismiss'});click({inspect:id(40)});
   for(const q of ['Q123','Q124','Q125'])assert.ok(app.innerHTML.includes('<summary>'+q));
   const open=app.innerHTML;
