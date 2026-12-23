@@ -8,7 +8,7 @@ import {BLEND_HARD_CAP,BLEND_SCALE} from '../../dist/universal-v2/white-sword-ai
 import {getDeck} from '../../dist/universal-v2/white-sword-ai/deck.mjs';
 import {observeActor} from '../../dist/universal-v2/white-sword-ai/observe.mjs';
 import {matchRules,newComparedMatch} from '../../dist/universal-v2/ai-v3/opening.mjs';
-import {dispatchUniversalAction} from '../../dist/universal-v2/engine.mjs';
+import {dispatchUniversalAction,universalEnergyByColor} from '../../dist/universal-v2/engine.mjs';
 import {LOOP_LIMIT,MAX_STEPS} from '../white-sword-nn/constants.mjs';
 import {encodeDecision,visibleIndex} from '../white-sword-nn/encode.mjs';
 import {digest,noteProgress,positionSlice} from '../white-sword-nn/loop.mjs';
@@ -88,8 +88,11 @@ export class GymSession{
   this.learnerChoice='';
   this.learnerLine='';
   this.learnerDecision='';
+  this.coverage=false;
+  this.learnerCoverage=null;
+  this.earlyTurns=[];
  }
- reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false}={}){
+ reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false,coverage=false}={}){
   if(!Number.isInteger(seed))throw new ContractError('bad-seed');
   if(first!==0&&first!==1)throw new ContractError('bad-first');
   if(seat!==0&&seat!==1)throw new ContractError('bad-seat');
@@ -115,6 +118,9 @@ export class GymSession{
   this.learnerChoice='';
   this.learnerLine='';
   this.learnerDecision='';
+  this.coverage=coverage===true;
+  this.learnerCoverage=null;
+  this.earlyTurns=[];
   this.state=newComparedMatch([PACK,PACK],[COUNTS,COUNTS],seed,first,RULES);
   noteProgress(this.loop,this.state);
   return this.view(0);
@@ -257,7 +263,72 @@ export class GymSession{
   this.learnerChoice=chosen?actionKey(chosen):'';
   this.learnerLine=actionLine(chosen);
   this.learnerDecision=this.state?.pending?.kind||this.state?.phase||'';
+  this.learnerCoverage=this.coverage?this.noteCoverage(mapped):null;
   return this.applyIndex(index);
+ }
+ noteCoverage(mapped){
+  if(!this.coverage||!mapped||this.actor()!==this.seat)return null;
+  const actor=this.seat;
+  const player=this.state.players[actor];
+  const produced=universalEnergyByColor(PACK,this.state,actor);
+  const apReady=player.apCards.filter(card=>card?.ready).length;
+  const pending=!!this.state.pending;
+  const phase=this.state.phase||'';
+  const windowOpen=phase==='main'&&!pending;
+  const legal=[...mapped.byIndex.values()];
+  const raidLegal=new Set(legal.filter(action=>action.type==='raid'&&!action.from).map(action=>action.uid));
+  const eventLegal=new Set(legal.filter(action=>action.type==='event'&&!action.from).map(action=>action.uid));
+  let playFront=0;
+  let playEnergy=0;
+  for(const action of legal){
+   if(action.type!=='play'||action.from)continue;
+   if(action.line==='front')playFront++;
+   else if(action.line==='energy')playEnergy++;
+  }
+  const bases=[];
+  for(const line of ['front','energy']){
+   for(const card of player[line]){
+    if(!card||card.faceDown||card.stack?.length)continue;
+    const printed=PACK.cards[card.cardId];
+    if(!printed||printed.type!=='character'||printed.raidName)continue;
+    bases.push(printed.name);
+   }
+  }
+  const raid={seen:0,legal:0,not_window:0,no_base:0,energy:0,ap:0,other:0,by_id:{}};
+  const event={seen:0,legal:0,not_window:0,energy:0,ap:0,unmet:0,by_id:{}};
+  for(const card of player.hand){
+   const printed=PACK.cards[card.cardId];
+   if(!printed)continue;
+   if(printed.raidName||printed.raidTrait){
+    const bucket=raidBucket(printed,raidLegal.has(card.uid),windowOpen,bases,produced,apReady);
+    addBucket(raid,printed.id,bucket);
+   }
+   if(printed.type==='event'){
+    const bucket=eventBucket(printed,eventLegal.has(card.uid),windowOpen,produced,apReady);
+    addBucket(event,printed.id,bucket);
+   }
+  }
+  const energyIds=zoneIds(player.energy);
+  const frontIds=zoneIds(player.front);
+  let early=null;
+  if(windowOpen&&!this.earlyTurns.includes(this.state.turn)&&this.earlyTurns.length<3){
+   this.earlyTurns.push(this.state.turn);
+   early={
+    index:this.earlyTurns.length,
+    turn:this.state.turn,
+    energy:energyIds.length,
+    front:frontIds.length,
+    green:produced.green||0,
+    ap:apReady,
+    energyIds,frontIds
+   };
+  }
+  return {
+   phase,window:windowOpen,turn:this.state.turn??null,
+   apReady,green:produced.green||0,
+   energy:energyIds.length,front:frontIds.length,
+   playFront,playEnergy,raid,event,early
+  };
  }
  turn(index,policy){
   const applied=this.learner(index);
@@ -292,6 +363,7 @@ export class GymSession{
    learnerChoice:this.learnerChoice||'',
    learnerLine:this.learnerLine||'',
    learnerDecision:this.learnerDecision||'',
+   ...(this.coverage?{coverage:this.learnerCoverage}:{}),
    actionDim:ACTION_DIM,obsDim:OBS_DIM,
    obs:Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).toString('base64'),
    mask:mask.toString('base64'),
@@ -307,6 +379,38 @@ export class GymSession{
  }
 }
 
+function zoneIds(zone){
+ const ids=[];
+ for(const card of zone){
+  if(!card||card.faceDown)continue;
+  const printed=PACK.cards[card.cardId];
+  if(printed?.id)ids.push(printed.id);
+ }
+ return ids;
+}
+function addBucket(total,id,bucket){
+ total.seen++;
+ total[bucket]++;
+ const row=total.by_id[id]||(total.by_id[id]={seen:0,legal:0,not_window:0,no_base:0,energy:0,ap:0,other:0,unmet:0});
+ row.seen++;
+ row[bucket]++;
+}
+function raidBucket(printed,legal,windowOpen,bases,produced,apReady){
+ if(legal)return 'legal';
+ if(!windowOpen)return 'not_window';
+ const names=printed.raidBaseNames||[];
+ if(!names.some(name=>bases.includes(name)))return 'no_base';
+ if((printed.energy||0)>((produced||{})[printed.color]||0))return 'energy';
+ if((printed.ap||0)>apReady)return 'ap';
+ return 'other';
+}
+function eventBucket(printed,legal,windowOpen,produced,apReady){
+ if(legal)return 'legal';
+ if(!windowOpen)return 'not_window';
+ if((printed.energy||0)>((produced||{})[printed.color]||0))return 'energy';
+ if((printed.ap||0)>apReady)return 'ap';
+ return 'unmet';
+}
 function actionKey(action){
  return (action?.type||'')+(action?.mode?'/'+action.mode:'');
 }
@@ -366,6 +470,21 @@ function handle(session,request){
   if(request.advance===true&&!session.endReason)engineSteps=session.advance(request.policy||'rule');
  } else if(cmd==='step')engineSteps=session.applyIndex(request.index);
  else if(cmd==='learner')engineSteps=session.learner(request.index);
+ else if(cmd==='advise'){
+  if(!POLICIES.has(request.policy))return {ok:false,fault:true,endReason:'engine_error',error:'unknown-policy'};
+  if(session.actor()!==session.seat){
+   session.endReason='illegal';
+   session.fault=true;
+   session.error='not-learner-turn';
+   return {ok:false,fault:true,endReason:'illegal',error:'not-learner-turn'};
+  }
+  const mapped=session.mapLegal();
+  const index=mapped?session.choose(request.policy,mapped):null;
+  if(session.fault||index==null){
+   return {ok:false,fault:true,endReason:session.endReason||'illegal',error:session.error||'no-advice'};
+  }
+  return {ok:true,index,endReason:null,fault:false};
+ }
  else if(cmd==='advance')engineSteps=session.advance(request.policy||'rule');
  else if(cmd==='turn')engineSteps=session.turn(request.index,request.policy||'rule');
  else if(cmd==='one'){

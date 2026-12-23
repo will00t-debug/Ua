@@ -75,6 +75,8 @@ class UnionArenaSingleDeckEnv(gym.Env):
         timeout_s=10.0,
         debug=False,
         seed_base=None,
+        coverage=False,
+        learner_policy=None,
     ):
         if opponent_model is not None and not isinstance(opponent, str):
             raise ValueError("a frozen model replaces a named opponent")
@@ -96,6 +98,10 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.max_steps = max_steps
         self.timeout_s = timeout_s
         self.debug = debug
+        self.coverage = bool(coverage)
+        if learner_policy is not None and learner_policy not in NAMED:
+            raise ValueError("unknown learner policy")
+        self.learner_policy = learner_policy
         self.seed_base = None if seed_base is None else int(seed_base)
         self._episode = 0
         self._gym_seeded = False
@@ -319,6 +325,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         view = self._rpc({
             "cmd": "reset", "seed": match_seed, "first": first, "seat": seat,
             "policySeed": policy_seed, "maxSteps": self.max_steps, "debug": self.debug,
+            "coverage": self.coverage,
             "advance": named, "policy": self.opponent if named else "rule",
         })
         view = self._require_clean(view)
@@ -347,6 +354,18 @@ class UnionArenaSingleDeckEnv(gym.Env):
         view = self._require_clean(view)
         self._remember(view)
         return self._obs.copy(), self._reward(), self._terminated(), self._truncated(), self._info()
+
+    def advise(self, policy: str | None = None) -> int:
+        chosen = policy or self.learner_policy
+        if chosen not in NAMED:
+            raise RuntimeError("advice needs a named policy")
+        view = self._rpc({"cmd": "advise", "policy": chosen})
+        if view.get("fault") or view.get("ok") is False:
+            self._abort(view.get("endReason") or "illegal", view.get("error") or "advice failed")
+        index = view.get("index")
+        if not isinstance(index, int) or not bool(self._mask[index]):
+            raise RuntimeError("named learner action was illegal")
+        return index
 
     def action_masks(self) -> np.ndarray:
         return self._mask.copy()
@@ -381,6 +400,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "learner_choice": view.get("learnerChoice") or "",
             "learner_line": view.get("learnerLine") or "",
             "learner_decision": view.get("learnerDecision") or "",
+            "coverage": view.get("coverage"),
             "legal_count": view.get("legalCount"),
             "decision": view.get("decision"),
             "last_choice": view.get("lastChoice"),
