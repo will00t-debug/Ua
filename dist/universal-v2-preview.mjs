@@ -1409,6 +1409,14 @@ function fieldSheetEffect(catalogue,metadata){
  if(metadata.artCredit)note.push(metadata.artCredit);
  return [printed,...note].join('\n');
 }
+function ownFieldMainActions(side,card){
+ if(side!==0||!card?.uid||!app.state||!app.packs)return [];
+ if(uiActor(app.state)!==0||app.busy||app.inspectionPaused)return [];
+ try{
+  return legalUniversalActions(app.packs,app.state)
+   .filter(action=>action.type==='activate'&&action.uid===card.uid);
+ }catch{return [];}
+}
 function showFieldSheet(side,line,card,printed){
  closeFieldSheet();
  const catalogue=printedCatalogue(side,card.cardId);
@@ -1442,6 +1450,18 @@ function showFieldSheet(side,line,card,printed){
   el('div',{},el('h2',{text:name}),el('p',{class:'note',text:stats.join(' · ')}))),
   el('p',{class:'field-effect',text:fieldSheetEffect(catalogue,point||metadata)}));
  if(facedownSection)dialog.append(facedownSection);
+ // A rested character, including one an effect just put on the field, is
+ // read by holding the card. That hold opens this sheet and cancels the
+ // short tap, so the board 啟動 chip never appears. Offer the same legal
+ // main from the sheet. A rules check must not block reading the card.
+ const mains=ownFieldMainActions(side,card);
+ if(mains.length)dialog.append(btn('啟動',()=>{
+  closeFieldSheet();
+  const root=document.querySelector('#match-view')||document.querySelector('.v2-shell')||document.body;
+  openFieldActivationPicker({el,root,cardName:name,actions:mains,
+   labelOf:action=>uiActionLabel(action,{pack:app.packs,state:app.state}),
+   onChoose:action=>applyAction(action)});
+ },'recommended'));
  dialog.append(btn('關閉',closeFieldSheet,'quiet'));
  overlay.addEventListener('click',event=>{if(event.target===overlay)closeFieldSheet();});
  overlay.addEventListener('keydown',event=>{if(event.key==='Escape')closeFieldSheet();});
