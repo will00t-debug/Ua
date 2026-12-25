@@ -115,7 +115,7 @@ test('Uma Musume catalog keeps the official identities and does not claim battle
  assert.equal(vodka.confirmedTc,false);
  assert.equal(catalog.deck.some(card=>/[\u3040-\u30ff]/.test(card.name)),false);
  assert.equal(title.cards.every(card=>card.battleReady===false&&card.onlineImage),true);
- assert.equal(TITLES.length,23);
+ assert.equal(TITLES.length,24);
 });
 
 test('only an exact shared print enters the battle pack',()=>{

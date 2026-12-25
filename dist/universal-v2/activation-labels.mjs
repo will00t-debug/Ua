@@ -2,7 +2,7 @@
 // parameters on the pack card. A Traditional Chinese catalogue clause is used
 // only when it still contains those parameters, so two cards that share a mode
 // do not inherit each other's effect.
-import {universalBp} from './engine.mjs?v=20261204upd2';
+import {universalBp} from './engine.mjs?v=20261204upd2&cgh=03';
 import {cardHasName} from './field-conditions.mjs?v=20261204upd2';
 import {cleanCardEffectText} from '../card-effect-display.mjs';
 import {TITLES} from '../title-registry.mjs';
@@ -158,11 +158,12 @@ const STEP={
  activeOwnOther:()=>'將其他最多 1 張角色轉為活動',
  buffSelf:s=>`此角色本回合 BP＋${s.bp}`,
  buffSelfUntilNextOwnStart:s=>`直到下一個自己的回合開始，BP＋${s.bp}`,
+ buffOwnTraitAllTurn:s=>`場上所有具「${s.trait==='黒の騎士団'?'黑色騎士團':s.trait==='四聖剣'?'四聖劍':s.trait}」特徵的我方角色，本回合 BP＋${s.bp}`,
  buffOwnField:s=>s.all?`自己場上其他所有角色，本回合 BP＋${s.bp}`:`${s.excludeSelf?'選擇其他角色':'選擇角色'}，本回合 BP＋${s.bp}`,
  drawDiscard:s=>`抽 ${s.count||1} 張，再將 ${s.discardCount||1} 張手牌放到場外`,
  buffAnyCharacter:s=>`${s.excludeSelf?'選擇其他 1 張角色':'選擇 1 張角色'}，本回合 BP＋${s.bp}`,
  buffEitherField:s=>`選擇最多 1 張場上角色，本回合 BP＋${s.bp||1000}`,
- enemyBpDown:s=>`選擇對手${s.zone==='front'?'前線':''} BP ${s.minBp||0} 以上的角色，本回合 BP－${s.bp}`,
+ enemyBpDown:s=>`選擇對手${s.zone==='front'?'前線':''}${s.minBp?' BP '+s.minBp+' 以上':''}的角色，本回合 BP－${s.bp}`,
  handTopBuffSelf:s=>`將 1 張手牌放到牌組上面，本回合 BP＋${s.bp}`,
  discountNextNamedHandEnergy:s=>`下一張從手牌使用的${nameZh(s.name)}，能源需求減少${COLOR[s.color]||''} ${s.amount}`,
  grantSelfFrontEnergyUntilNextOwnStart:()=>'直到下次自己的回合開始，此角色在前線也能產生能源',
@@ -324,6 +325,11 @@ function effectWords(ability,action){
  if(op==='restSelfEnergy')return `本回合產生能源＋${ability?.energy||energy||1}`;
  if(op==='payApDrawGainEnergy'||mode==='payApDrawEnergy')
   return `抽 ${ability?.draw||1} 張，本回合產生能源＋${energy||1}`;
+ if(op==='payApDraw'&&mode==='apDraw')return '支付 1 AP，抽 1 張。每回合一次';
+ if(op==='payApBuffOther')return `支付 1 AP，選擇我方其他 1 名角色，本回合 BP＋${ability.bp}。每回合一次`;
+ if(op==='grantBlockAtLeast')return `選擇我方 1 名角色，本回合不會被 BP ${ability.bp} 以上的角色阻擋。每回合一次`;
+ if(op==='restBuffOtherImpact')return `休息自身，選擇其他 1 名 BP ${ability.bpAtMost} 以下的我方角色，本回合 BP＋${ability.bp}、貫通＋1`;
+ if(op==='restActiveEntryTrait')return `休息此場域，重置我方本回合登場、BP ${ability.bpAtMost} 以下且具有「${ability.trait==='アッシュフォード学園'?'亞什弗德學園':ability.trait}」的 1 名角色`;
  if(op==='payApDraw'||mode==='payApDraw')return `抽 ${ability?.draw||1} 張`;
  if(op==='restSelfRestFrontGainEnergy'||mode==='restFrontGainEnergy')
   return `再休息 1 張己方前線角色，本回合產生能源＋${energy||1}`;
@@ -610,6 +616,8 @@ function aimedChoiceLabel(ability,action,pack,state){
   const up=Number.isInteger(ability?.selfBp)?ability.selfBp:1000;
   return `${who} BP－${down}。${polish(`前線，每回合一次，該角色本回合 BP－${down}，此角色本回合 BP＋${up}。`)}`;
  }
+ if(op==='restRetireRecoverTrait'&&mode==='restRetireTrait'&&!action.recoverUid&&ability.allowEmpty)
+  return '休息並退場。場外沒有可回收的「'+ability.trait+'」卡。';
  if(op==='restRetireRecoverTrait'&&mode==='restRetireTrait'&&recover)
   return `回收${recover.where}。${polish(`休息並退場，從場外回收特徵「${ability?.trait||''}」。`)}`;
  if(op==='restBuffMayDiscardActive'&&mode==='restBuffDiscard'){

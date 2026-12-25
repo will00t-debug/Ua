@@ -5,7 +5,7 @@ import {attackLifeSummary} from './universal-v2/attack-life-context-ui.mjs';
 // This entrypoint is intentionally NOT linked from the production index.html.
 // All game transitions pass through legalUniversalActions/dispatchUniversalAction.
 import {createAllV2PreviewRealDecks} from './universal-v2/preview-real-decks.mjs';
-import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11';
+import {officialV2Pack,v2DeckReport} from './universal-v2/official-entry.mjs?v=20261205upd11cgh03';
 import {REZERO_ALL_CARDS} from './rezero-builder.mjs';
 import {STEINS_GATE_CARDS} from './steins-gate-cards.mjs';
 import {MADOKA_CARDS} from './madoka-cards.mjs';
@@ -25,6 +25,8 @@ import {rnkEditorCards} from './rnk/editor-cards.mjs';
 import {evaEditorCards} from './eva/catalog.mjs?v=20261122evaYellow0';
 import {mcrEditorCards} from './mcr/catalog.mjs?v=20261126mcrart1';
 import {gimEditorCards} from './gim/catalog.mjs?v=20261201gim2c';
+import {cghEditorCards} from './cgh/editor.mjs?v=20261223cgh03';
+import {appendCardQa} from './cgh/qa-panel.mjs';
 import {updEditorCards} from './upd/catalog.mjs?v=20261205upd11';
 import {TORIKO_CARDS} from './toriko-cards.mjs?v=20261120mha011';
 import {TORIKO_PR_CARDS} from './toriko-pr-cards.mjs?v=20261120mha011';
@@ -43,7 +45,7 @@ import {prepareSoloBattle,saveSoloBattle,loadSoloBattle,clearSoloBattle,resolveS
 import {WHITE_SWORD_V16_POLICY,appendV16History,buildV16Request,guardMemory,resolveSwordAction} from './universal-v2/white-sword-v16/bridge.mjs?ws=97';
 import {collectSavedV2LobbyDecks,accountLobbyRows,orderedAccountLobbyRows,shadowedLocalLobbyKeys,lobbyChoiceText,validatedLobbyChoice,V2_MATCH_SETUP_STORAGE_KEY} from './universal-v2/lobby-saved-decks.mjs?v=20261030accountdeck1';
 import {newUniversalMatch,legalUniversalActions,dispatchUniversalAction,
- universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043';
+ universalPublicView,universalPrivateChoices,assertUniversalMatch} from './universal-v2/engine.mjs?v=20261214upd043&cgh=03';
 import {chooseUniversalAiAction} from './universal-v2/ai.mjs?v=20261125mill2';
 import {chooseProgressSafeAiAction,AI_ACTIONS_PER_FRAME,aiPolicyFor} from './universal-v2/ai-driver-safety.mjs?v=20261102learn1';
 import {AI_PLAYBACK_FAST_KEY,aiPlaybackDelayMs,shouldRenderAiStep} from './universal-v2/ai-playback-speed.mjs';
@@ -59,10 +61,10 @@ import {CARDS} from './cards.mjs?v=9.1.0';
 import {SOLO_LEVELING_CARDS} from './solo-leveling.mjs';
 import {SAO_CARDS} from './sao-cards.mjs';
 import {MST_V2_OFFICIAL_CATALOGUE} from './universal-v2/sources/mst-inventory.mjs';
-import {V2_PHASE_LABELS,V2_TITLE_LABELS,V2_PENDING_LABELS,
+import {V2_PHASE_LABELS,V2_TITLE_LABELS,pendingEffectPrompt,
  uiActor,isExactLegal,uiCardLabel,uiActionLabel,visibleActionsForCard,
  pendingChoiceCards,inspectedPendingChoiceCards,visiblePendingChoiceCards,pendingEntryChoiceCards,publicLifeOrderChoiceCard,pendingChoiceCaption,publicPendingTargetCard,controllerDeckWindowCards,controllerChoiceArt,pendingFocusCard,pendingEffectSourceCard,milledOutsideCards,pendingTextChoiceClass,attackBattleTags,attackKeywordBadges,frontAttackKeywordBadges,inlineBlockDecision,boardEntryMode,boardEntrySelection,entryClickPlan,moveClickPlan,
- FIELD_HOLD_MS,fieldEffectCopy} from './universal-v2/preview-actions.mjs?v=20261214upd043';
+ FIELD_HOLD_MS,fieldEffectCopy} from './universal-v2/preview-actions.mjs?v=20261214upd043&cgh=03';
 import {lifeRaidStage,withLifeRaidBoard} from './universal-v2/life-raid-flow.mjs';
 import {legalRemovedMainAction,removedMainActionText} from './universal-v2/removed-main-ui.mjs';
 import {makeAttackLifePicker} from './universal-v2/attack-life-picker.mjs?v=20261105life1';
@@ -100,6 +102,7 @@ const allArt=Object.freeze({
  eva:new Map(evaEditorCards().map(c=>[c.identity||c.id,c.image||null])),
  mcr:new Map(mcrEditorCards().map(c=>[c.identity||c.id,c.onlineImage||c.image||null])),
  gim:new Map(gimEditorCards().map(c=>[c.identity||c.id,c.onlineImage||c.image||null])),
+ cgh:new Map(cghEditorCards().map(c=>[c.id,c.image])),
  upd:new Map(updEditorCards().map(c=>[c.identity||c.id,c.onlineImage||c.image||null])),
  toriko:new Map([...TORIKO_CARDS,...TORIKO_PR_CARDS].map(c=>[c.id,c.image||null])),
  dgm:new Map(DGM_CARDS.map(c=>[c.id,c.image||null])),
@@ -134,6 +137,7 @@ const PRINTED_CATALOGUE={
  eva:printedCatalogueMap(evaEditorCards()),
  mcr:printedCatalogueMap(mcrEditorCards()),
  gim:printedCatalogueMap(gimEditorCards()),
+ cgh:printedCatalogueMap(cghEditorCards()),
  upd:printedCatalogueMap(updEditorCards()),
  toriko:printedCatalogueMap([...TORIKO_CARDS,...TORIKO_PR_CARDS]),
  dgm:printedCatalogueMap(DGM_CARDS),
@@ -690,7 +694,7 @@ function pendingDialog(legal,view){
   s.pending.kind==='effect-life-to-hand'&&s.pending.optional===false?
   '將 1 張生命加入手牌':
   (s.pending.kind==='effect-top-order'&&source?.cardId==='RNK-1-009'?
-   '依序放回牌庫頂':V2_PENDING_LABELS[s.pending.kind]||s.pending.kind);
+   '依序放回牌庫頂':pendingEffectPrompt(s.pending)||s.pending.kind);
  const triggerChoice=s.pending.kind==='life-trigger';
  const blocking=s.pending.kind==='block'&&view.battle;
  // A view-only pause: no action, state transition, or hidden-card disclosure.
@@ -1219,7 +1223,7 @@ function legacyCommands(legal){
   bar.append(el('span',{class:'v2-compact-hint',text:
    s.pending?.kind==='effect-deploy-self-active'?
    '點對話裡的角色，再點亮起的格子。它會以活動狀態登場。':
-   (s.pending?(V2_PENDING_LABELS[s.pending.kind]||'效果')+'。':'')+
+   (s.pending?(pendingEffectPrompt(s.pending)||'效果')+'。':'')+
    '先選擇要登場的角色。手牌直接點；場外或移除區請打開該區再點角色。'}));
  else if(selection.needsMode&&!chosen){
   bar.append(el('span',{class:'v2-compact-hint',text:(name?name+'：':'')+
@@ -1441,6 +1445,7 @@ function showFieldSheet(side,line,card,printed){
  dialog.append(el('div',{class:'field-sheet-card'},art,
   el('div',{},el('h2',{text:name}),el('p',{class:'note',text:stats.join(' · ')}))),
   el('p',{class:'field-effect',text:fieldSheetEffect(catalogue,point||metadata)}));
+ appendCardQa(el,dialog,catalogue);
  if(facedownSection)dialog.append(facedownSection);
  dialog.append(btn('關閉',closeFieldSheet,'quiet'));
  overlay.addEventListener('click',event=>{if(event.target===overlay)closeFieldSheet();});
@@ -2628,7 +2633,7 @@ function importV2EditorDeck(){
   sessionStorage.removeItem(V2_EDITOR_TRANSFER_KEY);}catch{return;}
  if(!raw||typeof raw!=='object')return;
  const reject=message=>{$('restart-notice').textContent='組卡頁的牌組無法進入 V2：'+message;};
- const pack=raw.title==='rezero'||raw.title==='steins-gate'||raw.title==='madoka'||raw.title==='inuyasha'||raw.title==='kjn'||raw.title==='csm'||raw.title==='aot'||raw.title==='kmr'||raw.title==='imc'||raw.title==='mha'||raw.title==='rnk'||raw.title==='eva'||raw.title==='mcr'||raw.title==='gim'||raw.title==='upd'||raw.title==='toriko'||raw.title==='dgm'||raw.title==='mgs'?officialV2Pack(raw.title):(typeof raw.title==='string'?registeredV2TitlePack(raw.title):null);
+ const pack=raw.title==='rezero'||raw.title==='steins-gate'||raw.title==='madoka'||raw.title==='inuyasha'||raw.title==='kjn'||raw.title==='csm'||raw.title==='aot'||raw.title==='kmr'||raw.title==='imc'||raw.title==='mha'||raw.title==='rnk'||raw.title==='eva'||raw.title==='mcr'||raw.title==='gim'||raw.title==='upd'||raw.title==='cgh'||raw.title==='toriko'||raw.title==='dgm'||raw.title==='mgs'?officialV2Pack(raw.title):(typeof raw.title==='string'?registeredV2TitlePack(raw.title):null);
  if(!pack){reject('該作品尚未開放正式 V2 卡包');return;}
  const counts=raw.counts;
  if(!counts||typeof counts!=='object'||Array.isArray(counts)){reject('牌組格式錯誤');return;}

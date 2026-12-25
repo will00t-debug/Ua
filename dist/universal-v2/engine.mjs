@@ -48,7 +48,7 @@ import {refreshFieldActive,expireContinuousStates,pruneContinuousStates,
  effectChoiceProtected} from './continuous-states.mjs?v=20261201gim2c';
 import {bindFinishApi,finishJob,legalFinishPending,resolveFinishChoice,
  collectRaidWitnesses,raidWitnessesFirst} from './ttg-finish-runtime.mjs';
-import {raidBoxListed,raidFeatureLive,hasFaceUpRaidBase} from './raid-box.mjs';
+import {raidBoxListed,raidFeatureLive,hasFaceUpRaidBase} from './raid-box.mjs?v=20261223cgh02';
 import {applyMcrJob,legalMcrPending,resolveMcrPending,assertMcrPending,
  mcrEventReady,restNameLockReady,queueMcrAttackEnd,noteMcrFieldLeave} from './mcr-wave.mjs?v=20261125mcr4';
 import {runSharedPrintJob,legalSharedPrintPending,resolveSharedPrintPending,
@@ -455,9 +455,13 @@ function battleNamesOpen(pack,s,owner,c){
  return names.some(name=>field(s.players[owner]).some(other=>
   printedFieldCard(other)&&cardHasName(card(pack,other),name,originalEffectsDisabled(s,other))));
 }
+function passiveEntryActive(pack,s,owner,c){
+ return (card(pack,c).passiveBonuses||[]).some(rule=>rule.enterActive===true&&
+  matchesV2LiveCondition(s,owner,c.uid,rule.condition,x=>card(pack,x)));
+}
 function defaultEntryReady(pack,s,owner,physical){
  const d=card(pack,physical);
- if(d.enterAlwaysActive===true)return true;
+ if(d.enterAlwaysActive===true||passiveEntryActive(pack,s,owner,physical))return true;
  if(typeof d.enterActiveIfName==='string'&&field(s.players[owner]).some(c=>
   printedFieldCard(c)&&cardHasName(card(pack,c),d.enterActiveIfName,
    originalEffectsDisabled(s,c))))return true;
@@ -724,7 +728,16 @@ function outsideDistinctColorTraitCount(pack,s,owner,scale){
 }
 // Each card requires its OWN printed energy color. A mixed-color deck may be
 // legal, but three green icons do not pay a purple energy-3 requirement.
-function choiceBlocked(pack,s,selector,uid,sourceType,purpose=null){
+function eventFromHand(s,selector,sourceUid){
+ const uid=sourceUid??s.pending?.sourceUid??s.effectProvenance?.uid;
+ const side=s.players[selector];
+ if(!uid||side.hand.some(c=>c.uid===uid)||side.resolvingEvents.some(c=>c.uid===uid))return true;
+ if(side.removed.some(c=>c.uid===uid))return false;
+ const used=s.zoneMoveEvents.findLast(e=>e.turn===s.turn&&e.owner===selector&&e.uid===uid&&
+  e.reason==='rule'&&(e.to==='outside'||e.to==='removed'));
+ return used?.from==='hand';
+}
+function choiceBlocked(pack,s,selector,uid,sourceType,purpose=null,sourceUid=null){
  if(effectChoiceProtected(s,selector,uid,sourceType))return true;
  if(frontWardBlocks(printApi(),pack,s,selector,uid,sourceType))return true;
  if(typeof uid==='string'&&(uid[0]==='0'||uid[0]==='1')){
@@ -745,6 +758,15 @@ function choiceBlocked(pack,s,selector,uid,sourceType,purpose=null){
  }
  if(owner===selector)return false;
  const c=[...s.players[owner].front,...s.players[owner].energy].find(x=>x?.uid===uid);
+ // Q126–127. Only choices made by the opponent's hand event are warded.
+ // An event used from the removed area and a LIFE trigger are separate uses.
+ if(c&&sourceType==='event'&&card(pack,c).type==='character'&&
+  s.players[owner].front.some(src=>{
+   if(!printedFieldCard(src)||originalEffectsDisabled(s,src))return false;
+   const except=card(pack,src).frontHandEventWardExceptName;
+   return except&&!(printedFieldCard(c)&&cardHasName(card(pack,c),except,false))&&
+    eventFromHand(s,selector,sourceUid);
+  }))return true;
  if(c&&sourceType==='trigger'&&!originalEffectsDisabled(s,c)){
   const at=card(pack,c).facedownTriggerImmuneAt;
   if(raidBoxTextLive(pack,c,'facedownTriggerImmuneAt')&&Number.isInteger(at)&&directFacedowns(c).length>=at)return true;
@@ -870,10 +892,12 @@ function oppFrontStrips(pack,s,c,ability){
   return Array.isArray(list)&&list.includes(ability);
  });
 }
+function countFrontCharacters(pack,s,owner){
+ return s.players[owner].front.filter(c=>c&&card(pack,c).type==='character').length;
+}
 function frontCountGateOpen(pack,s,owner,gate){
  if(!gate)return false;
- const own=(s.players[owner].front||[]).filter(c=>c&&card(pack,c).type==='character').length;
- const opp=(s.players[1-owner].front||[]).filter(c=>c&&card(pack,c).type==='character').length;
+ const own=countFrontCharacters(pack,s,owner),opp=countFrontCharacters(pack,s,1-owner);
  return own<=gate.ownFrontAtMost&&opp>=gate.oppFrontAtLeast;
 }
 function ownTurnTextOff(pack,s,c){
@@ -1440,7 +1464,13 @@ function bp(pack,s,c){
  const outsideBp=outsideCountGrant(pack,s,c,printed,suppressed).bp+outsideAtMostBp(pack,s,c);
  const emptyFacedownBp=emptyFacedownOwnTurnGrant(pack,s,c,printed,suppressed).bp;
  const printedStatic=suppressed||!printed.staticBp||!raidBoxTextLive(pack,c,'staticBp')?0:printed.staticBp;
- if(bpVisit.has(c.uid))return (printed?.bp||0)+turnBp+nameBp+raidBoxBp+facedown+layerBp+buffs+presence+outsideBp+emptyFacedownBp+printedStatic+madokaPair()+
+ const alliedFrontBp=!suppressed&&printed.bpPerOtherFront&&s.players[owner].front.includes(c)&&
+  raidBoxTextLive(pack,c,'bpPerOtherFront')?
+  printed.bpPerOtherFront*(countFrontCharacters(pack,s,owner)-1):0;
+ const parityBp=!suppressed&&!ownOff&&s.active===owner&&printed.ownTurnFrontNotOutnumberedBp&&
+  countFrontCharacters(pack,s,owner)>=countFrontCharacters(pack,s,1-owner)?
+  printed.ownTurnFrontNotOutnumberedBp:0;
+ if(bpVisit.has(c.uid))return (printed?.bp||0)+turnBp+nameBp+raidBoxBp+facedown+layerBp+buffs+presence+outsideBp+emptyFacedownBp+printedStatic+alliedFrontBp+parityBp+madokaPair()+
   aotPrintedBp(pack,s,c,printed,suppressed,owner)+
   aot2Bp(pack,s,c,printed,suppressed,owner)+
   kmrBp(pack,s,c,printed,suppressed,owner,card)+
@@ -1450,7 +1480,7 @@ function bp(pack,s,c){
  bpVisit.add(c.uid);
  try{
   const raidBonus=suppressed?0:(printed.bpPerOwnRaid||0)*(s.raidCount?.[owner]||0);
-  return (printed?.bp||0)+turnBp+auraBp+nameBp+raidBoxBp+facedown+layerBp+buffs+presence+raidBonus+outsideBp+emptyFacedownBp+printedStatic+madokaPair()+
+  return (printed?.bp||0)+turnBp+auraBp+nameBp+raidBoxBp+facedown+layerBp+buffs+presence+raidBonus+outsideBp+emptyFacedownBp+printedStatic+alliedFrontBp+parityBp+madokaPair()+
    aotPrintedBp(pack,s,c,printed,suppressed,owner)+
    aot2Bp(pack,s,c,printed,suppressed,owner)+
    kmrBp(pack,s,c,printed,suppressed,owner,card)+
@@ -1708,9 +1738,22 @@ function frontReferencedRetire(pack,s,owner,ceiling,sourceUid){
   cardEffectTargetPayable(pack,s,owner,c.uid,0,sourceUid)).map(c=>c.uid);
 }
 function idSetsDiffer(a,b){return !same([...a].sort(),[...b].sort());}
+function mainImpactBonus(s,c){
+ return (c?.buffs||[]).filter(b=>b.mainImpactPlus===1&&b.untilTurn===s.turn&&
+  b.targetStamp===c.fieldEntryStamp).length;
+}
 function impactPlusAmount(s,c){
  const p=c?.impactPlus;
- return p&&p.turn===s.turn&&p.stamp===c.fieldEntryStamp&&p.amount===1?1:0;
+ return p&&p.turn===s.turn&&p.stamp===c.fieldEntryStamp&&p.amount===1?(p.uses?.length??1):0;
+}
+// A separate resolution of a front-targeted Impact +1 counts again. Record the
+// paid use (not just the card ID), so a recovered event can be cast twice.
+function grantFrontImpactPlus(s,q,target){
+ const move=s.zoneMoveEvents.findLast(e=>e.turn===s.turn&&e.owner===q.player&&
+  e.uid===q.sourceUid&&e.from==='hand'&&e.to==='outside'&&e.reason==='rule');
+ const uses=impactPlusAmount(s,target)?target.impactPlus.uses||[]:[];
+ target.impactPlus={turn:s.turn,stamp:target.fieldEntryStamp,amount:1,
+  ...(move?{uses:[...uses,move.order]}:{})};
 }
 function applyFrontGrantKit(pack,s,owner,target,spec){
  target.buffs??=[];
@@ -1755,21 +1798,23 @@ function impactOnBattleWin(pack,s,c){
  const officialEarned=g&&g.turn===s.turn&&g.stamp===c.fieldEntryStamp&&Number.isInteger(g.amount)?g.amount:0;
  const earnedAll=Math.max(earned,officialEarned);
  const plusFlag=!!(officialEarned&&g.plus===true);
- const plus=impactPlusAmount(s,c);
+ const mainBonus=mainImpactBonus(s,c),plus=impactPlusAmount(s,c)+mainBonus;
  const kit=c.firstAttackKit;
  const kitImpact=kit&&kit.armed===true&&kit.consumed===false&&kit.turn===s.turn&&
   kit.stamp===c.fieldEntryStamp&&s.attacksByUid[c.uid]===1?1:0;
  const gated=c.conditionalImpactGranted;
  const gatedImpact=gated&&gated.turn===s.turn&&gated.stamp===c.fieldEntryStamp&&
   bp(pack,s,c)>=gated.minBp?1:0;
- if(originalEffectsDisabled(s,c))return Math.max(earnedAll,kitImpact,gatedImpact);
+ if(originalEffectsDisabled(s,c))return Math.max(earnedAll,kitImpact,gatedImpact)+plus;
  const impactOwner=Number(String(c.uid).split('-')[0]);
  const raidOwnTurn=d.raidOwnTurnImpact&&s.active===impactOwner&&faceUpRaid(pack,c);
  if((d.ownTurnImpact||raidOwnTurn)&&s.active===impactOwner&&!ownTurnTextOff(pack,s,c))
   return Math.max(Math.max(d.ownTurnImpact||d.raidOwnTurnImpact,earnedAll)+plus,kitImpact);
  const under=hasFacedownUnder(c)&&raidBoxTextLive(pack,c,'conditionalUnder')?(d.conditionalUnderFaceDown?.impact||0):0;
  const owner=impactOwner;
- const raidBox=!originalEffectsDisabled(s,c)&&faceUpRaid(pack,c)?d.raidImpact||0:0;
+ const squad=d.raidImpactIfOthers;
+ const raidBox=!originalEffectsDisabled(s,c)&&faceUpRaid(pack,c)&&
+  (!squad||countFieldMatchingAny(pack,s,owner,squad.anyOf,c.uid)>=squad.min)?d.raidImpact||0:0;
  const passive=livePassives(pack,s,c).reduce((n,p)=>n+(p.impact&&
   matchesV2LiveCondition(s,owner,c.uid,p.condition,x=>card(pack,x),
    ()=>calcEnergy(pack,s,owner),x=>bp(pack,s,x))?p.impact:0),0);
@@ -1878,6 +1923,10 @@ function grantTurnEnergy(host,s,amount){
 }
 // Shared named/trait/color/type selector, always resolved with the physical
 // card owner's own title pack. Never use the other player's printed ID table.
+function countFieldMatchingAny(pack,s,owner,filters,exclude=null){
+ return field(s.players[owner]).filter(c=>c.faceDown!==true&&c.uid!==exclude&&
+  filters.some(f=>matchesFilter(pack,s,c,f))).length;
+}
 function matchesFilter(pack,s,physical,filter){
  const printed=card(pack,physical);
  if(filter.field==='any')return filter.value===true;
@@ -1952,6 +2001,15 @@ function matchesSearch(pack,s,physical,query){
  if(!query.filters)return matchesFilter(pack,s,physical,query.filter);
  const result=query.filters.map(f=>matchesFilter(pack,s,physical,f));
  return query.logic==='all'?result.every(Boolean):result.some(Boolean);
+}
+// Select and recover are separate predicates. Only the one revealed card
+// can qualify for AP recovery (Q131–132).
+function traitSearchHit(d,e){
+ return e.characterOrName?d.type==='character'||cardHasName(d,e.characterOrName,false):
+  cardHasTrait(d,e.trait)||cardCountsAsEvent(d);
+}
+function traitSearchRecovery(d,e){
+ return cardHasTrait(d,e.trait)||!!e.alsoTrait&&cardHasTrait(d,e.alsoTrait);
 }
 function searchChoices(pack,s,cards,query){
  return cards.filter(c=>matchesSearch(pack,s,c,query)).map(c=>c.uid);
@@ -2553,11 +2611,11 @@ function printedNamedFieldBuffUntilOwnStart(pack,s,owner,physical,bpAmount){
  }
  return false;
 }
-function expireRequiredEnergyBuffs(s){
+function expireStampedTurnBuffs(s){
  const walk=c=>{
   if(!c)return;
   if(Array.isArray(c.buffs))c.buffs=c.buffs.filter(b=>
-   b.requiredEnergy===undefined||b.untilTurn>=s.turn);
+   (b.requiredEnergy===undefined&&b.mainImpactPlus===undefined)||b.untilTurn>=s.turn);
   for(const layer of [...(c.stack||[]),...(c.under||[])])walk(layer);
  };
  for(const side of s.players){
@@ -2570,7 +2628,7 @@ function startTurn(pack,s){
  const p=s.active,pl=s.players[p];
  pl.ownTurns++;
  for(const c of field(pl))if(c.sniperImmune&&c.sniperImmune.ownTurns!==pl.ownTurns)delete c.sniperImmune;
- s.turn++;expireRequiredEnergyBuffs(s);clearTraitEntryGrants(s);s.phase='start';s.extraDrawn=false;s.moved=false;s.movedUids=[];s.pending=null;s.attacksThisTurn=0;s.drawnThisTurn=[0,0];
+ s.turn++;expireStampedTurnBuffs(s);clearTraitEntryGrants(s);s.phase='start';s.extraDrawn=false;s.moved=false;s.movedUids=[];s.pending=null;s.attacksThisTurn=0;s.drawnThisTurn=[0,0];
  s.attacksByUid={};s.blocksByUid={};s.attackedNames=[];delete s.attackLifeReveals;
  s.endRefreshed=false;
  expireContinuousStates(s,{player:p,phase:'start',edge:'start'});
@@ -2858,7 +2916,7 @@ function effectEnter(pack,s,{owner,from,uid,line,slot,replaceUid,ready,sourceUid
  // Printed 「アクティブで登場させる」 belongs to this card. An effect that
  // asks for REST still yields to enterAlwaysActive. Paid play already
  // reads the same flag in defaultEntryReady.
- physical.ready=ready===true||definition.enterAlwaysActive===true||
+ physical.ready=ready===true||definition.enterAlwaysActive===true||passiveEntryActive(pack,s,owner,physical)||
   (typeof definition.enterActiveIfName==='string'&&field(s.players[owner]).some(c=>
    c.uid!==physical.uid&&printedFieldCard(c)&&cardHasName(card(pack,c),definition.enterActiveIfName,
     originalEffectsDisabled(s,c))));
@@ -3515,7 +3573,7 @@ function legalLookScript(pack,s,q){
   {type:'chooseTopScript',mode:'confirm'},
   ...choices.filter(uid=>!q.selected.includes(uid))
    .map(uid=>({type:'chooseTopScript',mode:'pick',uid}))];
- const out=[{type:'chooseTopScript',mode:'skip'}];
+ const out=take.mandatory?[]:[{type:'chooseTopScript',mode:'skip'}];
  for(const physical of window){
   if(!choices.includes(physical.uid))continue;
   if(take.to==='hand')out.push({type:'chooseTopScript',mode:'pick',uid:physical.uid});
@@ -3552,6 +3610,7 @@ function resolveLookScript(pack,s,a){
   return;
  }
  if(a.mode==='skip'){
+  if(take.mandatory)throw Error('A mandatory take cannot be skipped');
   s.pending=null;
   continueLook(pack,s,q,q.uids,q.used,q.usedNames,q.index+1);
   return;
@@ -4543,6 +4602,45 @@ function resolveSharedRestPending(pack,s,a){
  }
  return false;
 }
+// Do not offer the cost of a mandatory selection without an eligible target.
+// A current-BP ceiling is checked on both lines (Q135, Q140, Q144).
+function ownMainTargets(pack,s,owner,source,ability){
+ return field(s.players[owner]).filter(c=>{
+  if(card(pack,c).type!=='character')return false;
+  if(ability.op==='grantBlockAtLeast')return true;
+  if(c.uid===source.uid)return false;
+  if(ability.op==='payApBuffOther')return true;
+  if(bp(pack,s,c)>ability.bpAtMost)return false;
+  if(ability.op==='restActiveEntryTrait')
+   return printedFieldCard(c)&&c.entryTurn===s.turn&&cardHasTrait(card(pack,c),ability.trait);
+  return ability.op==='restBuffOtherImpact';
+ }).map(c=>c.uid);
+}
+function ownMainPending(pack,s,owner,source,ability){
+ const choices=ownMainTargets(pack,s,owner,source,ability);
+ if(!choices.length)throw Error('Mandatory main has no target');
+ const common={player:owner,sourceUid:source.uid,sourceStamp:source.fieldEntryStamp,
+  mainTargetMode:ability.id||ability.op,choices,optional:false};
+ if(ability.op==='grantBlockAtLeast')
+  return {...common,kind:'effect-grant-block-at-least',bp:ability.bp};
+ if(ability.op==='restActiveEntryTrait')
+  return {...common,kind:'effect-active-character'};
+ return {...common,kind:'effect-buff-own',filter:{field:'type',value:'character'},
+  bp:ability.bp,excludeSelf:true};
+}
+function assertOwnMainPending(pack,s,q){
+ const source=field(s.players[q.player]).find(c=>c.uid===q.sourceUid);
+ if(!source||s.phase!=='main'||q.player!==s.active||q.sourceStamp!==source.fieldEntryStamp)
+  throw Error('Missing own main source');
+ const d=card(pack,source);
+ const listed=d.printedMains.find(m=>m.id===q.mainTargetMode);
+ const ability=listed||d.mainAbility;
+ const paid=listed?s.mainAbilityUsedUids.includes(source.uid+'|'+listed.id):
+  !source.ready&&restedByOwnEffectThisTurn(s,q.player,source);
+ if(!paid||!['payApBuffOther','grantBlockAtLeast','restActiveEntryTrait','restBuffOtherImpact'].includes(ability?.op)||
+  !same(q,ownMainPending(pack,s,q.player,source,ability)))
+  throw Error('Unproven own main target or payment');
+}
 function offerSharedRestMains(pack,s,p,pl,out){
  if(s.phase!=='main')return;
  for(const c of field(pl)){
@@ -5263,6 +5361,14 @@ function continueEffectQueue(pack,s){
    if(s.pending)break;
   }
   else if(job.op==='draw'){
+   // Q109 / Q514. Count an actual own card use, never two separate AP payments
+   // or a discarded card. Recovering AP afterwards cannot undo that use.
+   if(job.ifUsedAp!==undefined&&!(s.zoneMoveEvents||[]).some(e=>{
+    if(e.turn!==s.turn||e.owner!==owner||e.controller!==owner||e.from!=='hand'||e.reason!=='rule')return false;
+    const used=card(pack,{uid:e.uid,cardId:e.cardId});
+    return used.ap===job.ifUsedAp&&(used.type==='event'?
+     e.to==='outside'||e.to==='removed':e.to==='front'||e.to==='energy');
+   }))continue;
    if(job.entry!==undefined&&job.entry!=='ownEffect'&&job.entry!=='ownCharacter')
     throw Error('Invalid draw entry gate');
    const characterEntry=job.entry==='ownCharacter'&&
@@ -6121,9 +6227,11 @@ function continueEffectQueue(pack,s){
   }else if(job.op==='offerEnergyEndFront'){
    const pos=location(s,owner,job.sourceUid);
    if(pos&&pos.line==='energy'&&pos.c.fieldEntryStamp===job.sourceStamp&&
-    pos.c.faceDown!==true&&!originalEffectsDisabled(s,pos.c)&&
-    card(pack,pos.c).energyEndMayFront===true&&
-    raidBoxTextLive(pack,pos.c,'energyEndMayFront'))
+    (job.retiredUid?
+     card(pack,pos.c).moveFrontOnNamedRetirement===job.retiredName&&
+     namedRetiredThisTurn(pack,s,owner,job.retiredName):
+     pos.c.faceDown!==true&&!originalEffectsDisabled(s,pos.c)&&
+     card(pack,pos.c).energyEndMayFront===true&&raidBoxTextLive(pack,pos.c,'energyEndMayFront')))
     s.pending={kind:'effect-line-move',player:owner,sourceUid:pos.c.uid,
      choices:[pos.c.uid],optional:true,excludeName:null,includeSelf:true,
      traitless:false,eventSource:true};
@@ -6783,7 +6891,7 @@ function continueEffectQueue(pack,s){
     if(uids.length){
      const choices=inspected.filter(c=>{
       const d=card(pack,c);
-      return cardHasTrait(d,job.trait)||cardCountsAsEvent(d);
+      return traitSearchHit(d,job);
      }).map(c=>c.uid);
      s.pending=choices.length?{kind:'effect-top-trait-event',player:owner,
       sourceUid:job.sourceUid,uids,choices,trait:job.trait}:
@@ -7167,14 +7275,10 @@ function continueEffectQueue(pack,s){
      sourceUid:job.sourceUid,uids,color:job.color,trait:job.trait,name:job.name,
      ingredientNames:[],namedTaken:false,rest:'bottom'};
    }else if(job.op==='deployOutsideRest'){
-    const choices=pl.outside.filter(c=>{
-     const d=card(pack,c);
-     return d.type==='character'&&!d.raidName&&cardHasName(d,job.name)&&
-      d.color===job.color&&d.energy<=job.energy&&d.ap===job.ap;
-    }).map(c=>c.uid);
+    const choices=outsideRestTargets(pack,s,owner,job);
     if(choices.length)s.pending={kind:'effect-outside-rest',player:owner,
-     sourceUid:job.sourceUid,choices,name:job.name,color:job.color,
-     energy:job.energy,ap:job.ap,optional:true};
+     sourceUid:job.sourceUid,choices,...(job.name?{name:job.name}:{}),color:job.color,
+     energy:job.energy,ap:job.ap,optional:job.optional};
    }else if(job.op==='deployOutsidePrintedRest'){
     const choices=pl.outside.filter(c=>{
      const d=card(pack,c);
@@ -7394,7 +7498,7 @@ function continueEffectQueue(pack,s){
    if(named&&pl.deck.length)s.pending={kind:'private-top-choice',player:owner,
     sourceUid:job.sourceUid};
   }else if(job.op==='activeOwnTrait'){
-   const choices=field(pl).filter(c=>card(pack,c).type==='character'&&
+   const choices=field(pl).filter(c=>!c.faceDown&&card(pack,c).type==='character'&&
     cardHasTrait(card(pack,c),job.trait)).map(c=>c.uid);
    if(choices.length)s.pending={kind:'effect-active-own-trait',player:owner,
     sourceUid:job.sourceUid,trait:job.trait,choices,optional:job.optional===true,max:job.max};
@@ -7686,11 +7790,11 @@ function continueEffectQueue(pack,s){
     impactPlusIfName:job.name,impactPlus:job.impactPlus};
   }else if(job.op==='grantFrontTraitImpactPlus'){
    const choices=pl.front.filter(c=>c&&card(pack,c).type==='character'&&
-    cardHasTrait(card(pack,c),job.trait)&&Number.isInteger(c.fieldEntryStamp)&&
+    (!job.trait||cardHasTrait(card(pack,c),job.trait))&&Number.isInteger(c.fieldEntryStamp)&&
     c.fieldEntryStamp>0).map(c=>c.uid);
    if(!choices.length)throw Error('Front trait impact plus lost its mandatory target');
    s.pending={kind:'effect-buff-trait',player:owner,
-    sourceUid:job.sourceUid,choices,trait:job.trait,impactPlus:job.amount};
+    sourceUid:job.sourceUid,choices,trait:job.trait??null,impactPlus:job.amount};
   }else if(job.op==='drawDiscardIfEveryOwnCharacterNamed'){
    const named=field(pl).filter(c=>card(pack,c).type==='character');
    const all=named.length>0&&named.every(c=>
@@ -8687,7 +8791,7 @@ function continueEffectQueue(pack,s){
    // A snapshot of current qualifying field units. Later entrants do not
    // inherit this temporary, printed action effect. excludeSelf is the
    // printed 他の: this physical card is not one of the recipients.
-   for(const c of field(pl))if(cardHasTrait(card(pack,c),job.trait)&&
+   for(const c of field(pl))if(!c.faceDown&&cardHasTrait(card(pack,c),job.trait)&&
     !(job.excludeSelf===true&&c.uid===job.sourceUid)){
     c.buffs??=[];c.buffs.push({bp:job.bp,untilTurn:s.turn});
    }
@@ -9295,13 +9399,14 @@ function continueEffectQueue(pack,s){
     (job.maxBp===undefined||bp(pack,s,c)<=job.maxBp)&&
     (job.belowPrinted!==true||bp(pack,s,c)<card(pack,c).bp)&&
      cardEffectTargetPayable(pack,s,owner,c.uid,0,job.sourceUid)&&
-     !choiceBlocked(pack,s,owner,c.uid,sourceTypeFromUid(pack,s,job.sourceUid),'bpDown')).map(c=>c.uid);
+     !choiceBlocked(pack,s,owner,c.uid,sourceTypeFromUid(pack,s,job.sourceUid),'bpDown',job.sourceUid)).map(c=>c.uid);
    if(targetUids.length){
     if(job.maxTargets===2)s.pending={kind:'effect-target-many',player:owner,
      sourceUid:job.sourceUid,bp:job.bp,choices:targetUids,selected:[],
      maxTargets:2,zone:'front'};
     else s.pending={kind:'effect-target',player:owner,sourceUid:job.sourceUid,
-     bp:job.bp,optional:job.optional===true,choices:targetUids,zone:job.zone||'front'};
+     bp:job.bp*(job.perOwnMatching?countFieldMatchingAny(pack,s,owner,job.perOwnMatching):1),
+     optional:job.optional===true,choices:targetUids,zone:job.zone||'front'};
    }
   }else if(job.op==='impactIfEveryOwnTraitless'){
    const loc=location(s,owner,job.sourceUid);
@@ -9399,8 +9504,10 @@ function continueEffectQueue(pack,s){
     card(pack,c).type==='character'&&
     (typeof job.trait!=='string'||cardHasTrait(card(pack,c),job.trait))&&
     (job.printedBpAtMost===undefined||card(pack,c).bp<=job.printedBpAtMost)&&
+    (job.bpAtMost===undefined||bp(pack,s,c)<=job.bpAtMost)&&
     (job.line!=='front'||pl.front.some(x=>x?.uid===c.uid))).map(c=>c.uid);
    if(choices.length)s.pending={kind:'effect-active-own-other',player:owner,
+    ...(job.bpAtMost!==undefined?{bpAtMost:job.bpAtMost}:{}),
     sourceUid:job.sourceUid,choices,optional:job.optional===true,
     ...(typeof job.trait==='string'?{trait:job.trait}:{}),
     ...(job.line==='front'?{line:'front'}:{})};
@@ -10097,10 +10204,10 @@ function continueEffectQueue(pack,s){
     sourceUid:job.sourceUid,sourceName:job.sourceName,color:job.color,
     trait:job.trait,choices,optional:true};
   }else if(job.op==='grantOwnBlockAtMost'){
-   const choices=field(pl).filter(c=>card(pack,c).type==='character'&&
-    (typeof job.nameIncludes!=='string'||card(pack,c).name?.includes(job.nameIncludes))).map(c=>c.uid);
+   const choices=blockFloorTargets(pack,s,owner,job);
    if(choices.length)s.pending={kind:'effect-block-floor',player:owner,
-    sourceUid:job.sourceUid,choices,bp:job.bp,optional:true,
+    sourceUid:job.sourceUid,choices,bp:job.bp,optional:job.optional,
+    ...(job.color?{color:job.color}:{}),
     ...(typeof job.nameIncludes==='string'?{nameIncludes:job.nameIncludes}:{})};
   }else if(job.op==='grantOwnTraitBlockAtLeast'){
    const choices=field(pl).filter(c=>card(pack,c).type==='character'&&
@@ -10387,12 +10494,17 @@ function extraRaidHostAccepts(pack,s,owner,base,top){
   cardHasName(card(pack,c),host.blockedByName,originalEffectsDisabled(s,c)));
 }
 function validRaidBase(pack,s,owner,base,top){
- if(base?.raidLockedTurn===s.turn)return false;
+ // Q52. A printed trait Raid is a Raid even after ordinary play.
+ // A facedown card cannot provide its printed name, host text or traits.
+ if(!base||base.faceDown===true||base.raidLockedTurn===s.turn)return false;
+ if(!base.stack?.length&&card(pack,base).raidTrait)return false;
  if(base&&extraRaidHostAccepts(pack,s,owner,base,top))return true;
  if(top?.raidTrait){
   if(!base||top.raidName||base.stack?.length)return false;
   const traitCard=card(pack,base);
-  return traitCard.type==='character'&&!traitCard.raidName&&cardHasTrait(traitCard,top.raidTrait);
+  return traitCard.type==='character'&&!traitCard.raidName&&
+   (cardHasTrait(traitCard,top.raidTrait)||
+    top.raidBaseNames.some(n=>cardHasName(traitCard,n,originalEffectsDisabled(s,base))));
  }
  if(!base||!top.raidName)return false;
  const b=card(pack,base);
@@ -10754,8 +10866,17 @@ function bounceToHand(pack,s,p,uid,sourceUid=uid,{reason='own-effect',controller
 function raidBottomUid(top){
  const base=top.stack?.[0];
  if(!base)return null;
- const deepest=node=>node.under?.length?deepest(node.under[node.under.length-1]):node;
- return deepest(base).uid;
+ // Q130. Face-down attachments under a raid base are not the bottom
+ // face-up card. Chain raids can also carry an earlier face-up layer.
+ const bottom=node=>{
+  const layers=[...(node.stack||[]),...(node.under||[])];
+  for(let i=layers.length-1;i>=0;i--){
+   const hit=bottom(layers[i]);
+   if(hit)return hit;
+  }
+  return node.faceDown===true?null:node.uid;
+ };
+ return bottom(base);
 }
 function buriedMoves(top){
  return [...(top.stack||[]),...(top.under||[])].flatMap(c=>[
@@ -11110,6 +11231,16 @@ function queueRetirement(pack,s,p,c,line){
   sourceUid:c.uid,jobs});
  const watcher=raidFrontRetireDrawEntry(pack,s,p,c);
  if(watcher)entries.push(watcher);
+ // Q122. Watch actual retirements, including main-end self retirement.
+ // The existing move prompt handles the full-line replacement decision.
+ if(printedFieldCard(c))for(const unit of s.players[p].energy){
+  if(!printedFieldCard(unit)||unit.uid===c.uid||originalEffectsDisabled(s,unit))continue;
+  const name=card(pack,unit).moveFrontOnNamedRetirement;
+  if(!name||!cardHasName(card(pack,c),name,false))continue;
+  entries.push({key:unit.uid+':retiredMove:'+c.uid,owner:p,sourceUid:unit.uid,
+   jobs:[{op:'offerEnergyEndFront',owner:p,sourceUid:unit.uid,sourceStamp:unit.fieldEntryStamp,
+    retiredUid:c.uid,retiredName:name}]});
+ }
  for(const extra of traitLeaveDrawEntries(pack,s,p,c))entries.push(extra);
  if(!entries.length){retirementJobsInserted=0;return 0;}
  if(Array.isArray(s.retirementBatch)){
@@ -15019,8 +15150,10 @@ function resolveChoice(s,a,pack){
   if(a.uid!==null){
    const chosen=window.find(c=>c.uid===a.uid);
    const printed=chosen&&card(pack,chosen);
-   if(!chosen||!q.choices.includes(a.uid)||
-    !(cardHasTrait(printed,q.trait)||cardCountsAsEvent(printed)))
+   const source=findOwnedPhysical(s,q.player,q.sourceUid);
+   const rule=source&&card(pack,source).effects.onPlay?.find(e=>
+    e.op==='searchTopTraitOrEventAp'&&e.trait===q.trait);
+   if(!chosen||!q.choices.includes(a.uid)||!rule||!traitSearchHit(printed,rule))
     throw Error('Trait or event search needs a legal inspected physical card');
    const i=p.deck.findIndex(c=>c.uid===a.uid);
    if(i<0||i>=q.uids.length)throw Error('Selected physical UID outside top window');
@@ -15031,7 +15164,7 @@ function resolveChoice(s,a,pack){
     trigger:null,turn:s.turn});
    if(s.publicReveals.length>12)s.publicReveals.splice(0,s.publicReveals.length-12);
    notePublicDeckReveal(pack,s,q.player,chosen);
-   recover=cardHasTrait(printed,q.trait);
+   recover=traitSearchRecovery(printed,rule);
   }
   const remaining=q.uids.filter(uid=>uid!==a.uid);
   const restedAp=p.apCards.some(c=>c.inPlay&&!c.ready);
@@ -16489,13 +16622,13 @@ function resolveChoice(s,a,pack){
    const i=p.outside.findIndex(c=>c.uid===a.uid);
    if(i<0||!q.choices.includes(a.uid)||!['front','energy'].includes(a.line))
     throw Error('Outside REST deployment needs eligible own UID and line');
-   const physical=p.outside[i],d=card(pack,physical);
-   if(d.type!=='character'||(d.raidName&&q.allowRaid!==true)||!cardHasName(d,q.name)||
-    d.color!==q.color||d.energy>q.energy||d.ap!==q.ap)
+   const physical=p.outside[i];
+   if(!outsideRestTargets(pack,s,q.player,q).includes(a.uid))
     throw Error('Outside REST printed filters changed');
    commitDestination(pack,s,q.player,a.line,a.slot,a.replaceUid);
    p.outside.splice(i,1);physical.ready=false;
    physical.fieldEntryStamp=s.nextFieldEntryStamp++;
+   physical.entryTurn=s.turn;
    p[a.line][a.slot]=physical;
    recordCompletedMove(pack,s,{physical,owner:q.player,from:'outside',to:a.line,
     reason:'own-effect',sourceUid:q.sourceUid});
@@ -17577,8 +17710,10 @@ function resolveChoice(s,a,pack){
   }
   const target=field(p).find(c=>c.uid===a.uid);
   if(!target||!q.choices.includes(a.uid)||!Number.isInteger(target.fieldEntryStamp)||
-   !cardHasName(card(pack,target),q.name,originalEffectsDisabled(s,target)))
+   (q.mainTargetMode?card(pack,target).type!=='character':
+    !cardHasName(card(pack,target),q.name,originalEffectsDisabled(s,target))))
    throw Error('Illegal blocker-ceiling target');
+  if(q.mainTargetMode)s.mainAbilityUsedUids.push(q.sourceUid+'|blockTarget|'+target.uid);
   target.blockAtLeastGranted={turn:s.turn,stamp:target.fieldEntryStamp,bp:q.bp};
   if(q.alsoBp!==undefined){
    if(q.alsoBp!==1500||q.optional!==false)throw Error('Unproven blocker ceiling BP');
@@ -17853,7 +17988,8 @@ function resolveChoice(s,a,pack){
    p.front.some(c=>c?.uid===q.sourceUid&&c.faceDown!==true);
   target.buffs.push(sourceOnFront?{bp:amount,untilOwnTurnStart:s.players[q.player].ownTurns+1,
    sourceUid:q.sourceUid}:untilNamed?{bp:amount,untilOwnTurnStart:s.players[q.player].ownTurns+1}:
-   {bp:buffAmount,untilTurn:s.turn});
+   {bp:buffAmount,untilTurn:s.turn,...(q.mainTargetMode==='restBuffOtherImpact'?
+    {mainImpactPlus:1,sourceUid:q.sourceUid,sourceStamp:q.sourceStamp,targetStamp:target.fieldEntryStamp}:{})});
   }
   if(Array.isArray(q.activeIfFrontHasAllNames)&&q.activeIfFrontHasAllNames.every(name=>
    p.front.some(c=>c&&cardHasName(card(pack,c),name,originalEffectsDisabled(s,c)))))
@@ -17882,7 +18018,7 @@ function resolveChoice(s,a,pack){
    field(p).some(c=>cardHasName(card(pack,c),q.impactPlusIfName,originalEffectsDisabled(s,c)))){
    if(!Number.isInteger(target.fieldEntryStamp)||target.fieldEntryStamp<1)
     throw Error('Impact plus needs a stamped field character');
-   target.impactPlus={turn:s.turn,stamp:target.fieldEntryStamp,amount:1};
+   grantFrontImpactPlus(s,q,target);
   }
   if(q.attackEndRetire===true&&Number.isInteger(target.fieldEntryStamp))
    target.attackEndRetireGranted={turn:s.turn,stamp:target.fieldEntryStamp,sourceUid:q.sourceUid};
@@ -18151,13 +18287,16 @@ function resolveChoice(s,a,pack){
    s.pending=null;continueEffectQueue(pack,s);return;
   }
   const target=field(p).find(c=>c.uid===a.uid);
-  if(!target||!q.choices.includes(a.uid)||!cardHasTrait(card(pack,target),q.trait))
+  const unrestricted=q.impactPlus===1&&q.trait===null&&
+   [...p.outside,...p.resolvingEvents].some(ev=>ev.uid===q.sourceUid&&
+    card(pack,ev).effects.onPlay?.some(e=>e.op==='grantFrontTraitImpactPlus'&&!e.trait));
+  if(!target||!q.choices.includes(a.uid)||(!unrestricted&&!cardHasTrait(card(pack,target),q.trait)))
    throw Error('Illegal own-trait buff target');
   if(q.impactPlus===1){
    if(!p.front.includes(target)||!Number.isInteger(target.fieldEntryStamp)||
     target.fieldEntryStamp<1)
     throw Error('Front trait impact needs the chosen front character');
-   target.impactPlus={turn:s.turn,stamp:target.fieldEntryStamp,amount:1};
+   grantFrontImpactPlus(s,q,target);
   }else{
    target.buffs??=[];
    target.buffs.push({bp:q.bp,untilTurn:s.turn});
@@ -19068,8 +19207,10 @@ function resolveChoice(s,a,pack){
    s.pending=null;continueEffectQueue(pack,s);return;
   }
   target.buffs??=[];
-  target.buffs.push({bp:-q.bp,untilTurn:s.turn});
-  noteBpDownEcho(s,target);
+  if(q.bp>0){
+   target.buffs.push({bp:-q.bp,untilTurn:s.turn});
+   noteBpDownEcho(s,target);
+  }
   // Q94: characters at 0 BP or below are sidelined. Q1139: that leave is
   // not an opponent character effect. The choice list stays the snapshot
   // taken when the effect resolved.
@@ -20393,6 +20534,7 @@ function resolveChoice(s,a,pack){
   if(!target||!q.choices.includes(a.uid)||target.uid===q.sourceUid||
    card(pack,target).type!=='character'||
    (typeof q.trait==='string'&&!cardHasTrait(card(pack,target),q.trait))||
+   (q.bpAtMost!==undefined&&bp(pack,s,target)>q.bpAtMost)||
    (q.line==='front'&&!p.front.some(c=>c?.uid===target.uid)))
    throw Error('Illegal other-character ACTIVE');
   attemptFieldActive(s,q.player,target);
@@ -20863,8 +21005,9 @@ function resolveChoice(s,a,pack){
   if(a.type!=='chooseBlockFloor')throw Error('Illegal block floor choice');
   if(a.uid!==null){
    const target=field(p).find(c=>c.uid===a.uid);
-   const source=location(s,q.player,q.sourceUid);
-   const printed=source&&card(pack,source.c);
+   const source=location(s,q.player,q.sourceUid)?.c||
+    [...p.outside,...p.resolvingEvents].find(c=>c.uid===q.sourceUid);
+   const printed=source&&card(pack,source);
    const named=typeof q.nameIncludes!=='string'||card(pack,target).name?.includes(q.nameIncludes);
    const earned=(printed?.effects?.onPlay||[]).some(e=>e.op==='grantOwnBlockAtMost'&&e.bp===q.bp)||
     (printed?.effects?.onAttack||[]).some(e=>e.op==='grantOwnBlockAtMost'&&e.bp===q.bp&&
@@ -22861,9 +23004,10 @@ function legalPending(pack,s){
    ];
   }
   if(q.kind==='effect-outside-rest')return [
-   {type:'chooseOutsideRest',uid:null},
+   ...(q.optional===false?[]:[{type:'chooseOutsideRest',uid:null}]),
    ...p.outside.filter(c=>q.choices.includes(c.uid)).flatMap(c=>
-    ['front','energy'].flatMap(line=>legalDestinations(p,line)
+    ['front','energy'].filter(line=>line!=='front'||!card(pack,c).frontForbidden)
+     .flatMap(line=>legalDestinations(p,line)
      .map(dest=>({type:'chooseOutsideRest',uid:c.uid,line,...dest}))))
   ];
   if(q.kind==='effect-outside-printed-rest')return [
@@ -23124,7 +23268,7 @@ function legalPending(pack,s){
  if(q.kind==='effect-grant-block-at-least'){
   const choices=field(p).filter(c=>q.choices.includes(c.uid)&&
    card(pack,c).type==='character'&&
-   cardHasName(card(pack,c),q.name,originalEffectsDisabled(s,c))).map(c=>c.uid);
+   (q.mainTargetMode||cardHasName(card(pack,c),q.name,originalEffectsDisabled(s,c)))).map(c=>c.uid);
   return [...(q.optional?[{type:'chooseGrantBlockAtLeast',uid:null}]:[]),
    ...choices.map(uid=>({type:'chooseGrantBlockAtLeast',uid}))];
  }
@@ -24047,7 +24191,7 @@ function legalPending(pack,s){
 if(q.kind==='effect-active-own-other')return [
   ...(q.optional?[{type:'chooseActiveOwnOther',uid:null}]:[]),
   ...q.choices.filter(uid=>field(p).some(c=>c.uid===uid&&c.uid!==q.sourceUid&&
-   card(pack,c).type==='character')&&
+   card(pack,c).type==='character'&&(q.bpAtMost===undefined||bp(pack,s,c)<=q.bpAtMost))&&
    (q.line!=='front'||p.front.some(c=>c?.uid===uid))).map(uid=>({type:'chooseActiveOwnOther',uid}))
  ];
 if(q.kind==='effect-grant-field-energy')return [
@@ -24169,7 +24313,7 @@ if(q.kind==='effect-hand-fresh-name'){
   {type:'chooseRestApLock',uid:null}
  ];
  if(q.kind==='effect-block-floor')return [
-  {type:'chooseBlockFloor',uid:null},
+  ...(q.optional?[{type:'chooseBlockFloor',uid:null}]:[]),
   ...q.choices.filter(uid=>field(p).some(c=>c.uid===uid&&card(pack,c).type==='character'))
    .map(uid=>({type:'chooseBlockFloor',uid}))
  ];
@@ -24501,7 +24645,14 @@ function printedRetireRestAll(pack,s,q){
 function retireOppFrontLimit(pack,s,owner,job){
  return retireOppFrontLimitPrinted(pack,s,owner,job)+(s.aotBpRange?.[owner]||0)+aot2StandingBp(pack,s,owner)+(s.bpWindowPlus?.[owner]||0)+standingBpWindow(pack,s,owner,null);
 }
+// The resolving event is not part of the count, even along paths that have
+// already moved its physical card from hand to outside.
 function retireOppFrontLimitPrinted(pack,s,owner,job){
+ if(Number.isInteger(job.perOwnFront))return job.bp+job.perOwnFront*countFrontCharacters(pack,s,owner);
+ if(Number.isInteger(job.bonusOutsideEvents))
+  return outsideEventCount(pack,s,owner,job.sourceUid)>=job.bonusOutsideEvents?job.bonusBp:job.bp;
+ if(Number.isInteger(job.bonusOppLifeAtMost))
+  return s.players[1-owner].life.length<=job.bonusOppLifeAtMost?job.bonusBp:job.bp;
  if(Number.isInteger(job.triggerlessPer)){
   const count=field(s.players[owner]).filter(c=>{
    if(!printedFieldCard(c))return false;
@@ -24703,6 +24854,7 @@ function restThenOpen(pack,s,owner,source,ability){
    (!step.excludeSelf||c.uid!==source.uid)&&matchesBuffTarget(pack,s,c,step));
  if(step?.op==='enemyBpDown'&&step.optional===false)
   return s.players[1-owner].front.some(c=>c&&bp(pack,s,c)>=(step.minBp||0)&&
+   !choiceBlocked(pack,s,owner,c.uid,sourceTypeFromUid(pack,s,source.uid),'bpDown')&&
    cardEffectTargetPayable(pack,s,owner,c.uid,0,source.uid));
  if(step?.op==='skipNextActiveOppRest'&&step.optional===false){
   const area=step.frontOnly===true?s.players[1-owner].front:field(s.players[1-owner]);
@@ -24738,6 +24890,20 @@ function retireFrontOneLimit(pack,s,owner,job){
  }
  return limit;
 }
+function outsideRestTargets(pack,s,owner,job){
+ return s.players[owner].outside.filter(c=>{
+  const d=card(pack,c);
+  if(d.type!=='character'||d.color!==job.color||d.ap!==job.ap)return false;
+  if(job.optional===false)return zoneRequiredEnergy(pack,s,owner,d,'outside')<=job.energy&&
+   !entryBanned(pack,s,owner,d);
+  return (!d.raidName||job.allowRaid===true)&&cardHasName(d,job.name)&&d.energy<=job.energy;
+ }).map(c=>c.uid);
+}
+function blockFloorTargets(pack,s,owner,job){
+ return field(s.players[owner]).filter(c=>card(pack,c).type==='character'&&
+  (!job.color||!c.faceDown&&card(pack,c).color===job.color)&&
+  (typeof job.nameIncludes!=='string'||card(pack,c).name?.includes(job.nameIncludes))).map(c=>c.uid);
+}
 function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedHandUid=null){
  const enemy=s.players[1-owner];
  return (d.effects?.onPlay||[]).every(job=>{
@@ -24753,9 +24919,16 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
   if(job.op==='retireOppFrontOneUnderBp'&&job.optional===false){
    const limit=retireFrontOneLimit(pack,s,owner,job);
    return enemy.front.some(c=>c&&bp(pack,s,c)<=limit&&
-    !choiceBlocked(pack,s,owner,c.uid,'event','retire')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event','retire',reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
+  if(job.op==='deployOutsideRest'&&job.optional===false)
+   return outsideRestTargets(pack,s,owner,job).length>0;
+  if(job.op==='enemyBpDown'&&job.perOwnMatching)
+   return enemy.front.some(c=>c&&!choiceBlocked(pack,s,owner,c.uid,'event','bpDown',reservedHandUid)&&
+    cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
+  if(job.op==='grantOwnBlockAtMost'&&job.optional===false)
+   return blockFloorTargets(pack,s,owner,job).length>0;
   if(job.op==='outsideNamedHandOrRaid')
    return s.players[owner].outside.some(c=>cardHasName(card(pack,c),job.name,false));
   if(job.op==='modeBottomOrDeploy'){
@@ -24816,7 +24989,7 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
   if(job.op==='conditionalBounceOrRetireByOwnOutsideNames')
    return enemy.front.some(c=>c&&card(pack,c).type==='character'&&
     bp(pack,s,c)<=job.bp&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   // Q1119: this printed profile is a mandatory "choose one" even when the
   // shared op omits optional:false. Check it before the optional early return.
@@ -24835,7 +25008,7 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
    return s.players[owner].front.some(c=>c&&card(pack,c).type==='character');
   if(job.op==='grantFrontTraitImpactPlus')
    return s.players[owner].front.some(c=>c&&card(pack,c).type==='character'&&
-    cardHasTrait(card(pack,c),job.trait)&&Number.isInteger(c.fieldEntryStamp)&&
+    (!job.trait||cardHasTrait(card(pack,c),job.trait))&&Number.isInteger(c.fieldEntryStamp)&&
     c.fieldEntryStamp>0);
   if(job.op==='grantOwnFieldAttackKit')
    return field(s.players[owner]).some(c=>card(pack,c).type==='character'&&
@@ -24848,13 +25021,13 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
   if((job.op==='retireOppFrontUnderBp'||job.op==='removeOppFrontUnderBp')&&Array.isArray(job.bonusNames)){
    const limit=retireOppFrontLimit(pack,s,owner,job);
    return enemy.front.some(c=>c&&bp(pack,s,c)<=limit&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
   if(job.op==='retireOppFrontUnderBp'&&job.mandatory===true){
    const limit=retireOppFrontLimit(pack,s,owner,job);
    return enemy.front.some(c=>c&&bp(pack,s,c)<=limit&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
   if(job.op==='removeOppFieldOne')
@@ -24880,7 +25053,7 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
   if(job.op==='retireOppFrontUnderBp'&&typeof job.scaleTrait==='string'){
    const limit=retireOppFrontLimit(pack,s,owner,job);
    return enemy.front.some(c=>c&&bp(pack,s,c)<=limit&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
   if(job.op==='chooseFrontOrOwnTrait'&&job.optional===false)
@@ -24890,7 +25063,7 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
     matchesOutsidePrintedFilter(pack,c,outsidePrintedFilterOf(job)));
   if(job.op==='bounceOrRetireFrontByName')
    return enemy.front.some(c=>c&&bp(pack,s,c)<=job.bp&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   if(job.op==='recoverAp'&&(job.mandatory===true||job.optional===false))
    return s.players[owner].apCards.some(c=>c.inPlay&&!c.ready);
@@ -24907,7 +25080,7 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
      cardHasName(card(pack,c),job.name,originalEffectsDisabled(s,c)))?job.named:job.bp||job.base;
    const cap=job.op==='frontBaseOrInstead'?job.bp:limit;
    return enemy.front.some(c=>c&&bp(pack,s,c)<=cap&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
   if(job.op==='oppFrontRestBranch'){
@@ -24918,21 +25091,19 @@ function eventMandatoryTargetsAvailable(pack,s,owner,d,reservedAp=d.ap,reservedH
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
   if(job.op==='restOppFrontOne')
-   return enemy.front.some(c=>c&&!choiceBlocked(pack,s,owner,c.uid,'event')&&
+   return enemy.front.some(c=>c&&!choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   if(job.op==='restOppFrontUnderBp'||job.op==='restOrRetireOppFrontByLife')
    return enemy.front.some(c=>c&&bp(pack,s,c)<=job.bp&&
-    !choiceBlocked(pack,s,owner,c.uid,'event')&&
+    !choiceBlocked(pack,s,owner,c.uid,'event',null,reservedHandUid)&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
-  if(job.op==='buffOwnField')
-   return field(s.players[owner]).some(c=>c&&card(pack,c).type==='character'&&
-    (!job.excludeSelf||c.uid!==job.sourceUid)&&matchesBuffTarget(pack,s,c,job));
+  // Q1119. Check the printed selection zone before spending the event's AP.
   if(job.op==='buffOwnField'){
    const mine=s.players[owner];
    const pool=job.zone==='front'?mine.front.filter(Boolean):field(mine);
    return pool.some(c=>card(pack,c).type==='character'&&
     (!job.excludeSelf||c.uid!==reservedHandUid)&&
-    matchesFilter(pack,s,c,job.filter)&&
+    matchesBuffTarget(pack,s,c,job)&&
     (!job.also||matchesFilter(pack,s,c,job.also))&&
     cardEffectTargetPayable(pack,s,owner,c.uid,reservedAp,null,'event',reservedHandUid));
   }
@@ -25250,7 +25421,7 @@ function cardEffectTargetPayable(pack,s,selector,uid,reservedAp=0,
  if(tax.cost&&reservedHandUid!==null&&
   s.players[selector].hand.filter(c=>c.uid!==reservedHandUid).length<tax.cost)
   return false;
- if(choiceBlocked(pack,s,selector,uid,proven))return false;
+ if(choiceBlocked(pack,s,selector,uid,proven,null,reservedHandUid??sourceUid))return false;
  return apTax<=availableAp(s,selector)-reservedAp;
 }
 function oppFrontReducedOrRest(pack,s,owner,sourceUid,when){
@@ -25680,6 +25851,11 @@ export function legalUniversalActions(pack,s){
    if(!silenced&&raidBoxTextLive(pack,c,'main'))for(const mode of d.printedMains||[]){
     const key=c.uid+'|'+mode.id;
     if(s.mainAbilityUsedUids.includes(key))continue;
+    if(mode.op==='payApDraw'&&pl.apCards.some(x=>x.ready))
+     out.push({type:'activate',uid:c.uid,mode:mode.id});
+    if((mode.op==='grantBlockAtLeast'||(mode.op==='payApBuffOther'&&pl.apCards.some(x=>x.ready)))&&
+     ownMainTargets(pack,s,p,c,mode).length)
+     out.push({type:'activate',uid:c.uid,mode:mode.id});
     if((mode.op==='discardHandThenActive'||mode.op==='discardHandBuff'||
      mode.op==='handOutsideActive')&&pl.hand.length>=mode.discard)
      out.push({type:'activate',uid:c.uid,mode:mode.id});
@@ -25884,7 +26060,11 @@ export function legalUniversalActions(pack,s){
      out.push({type:'activate',uid:c.uid,mode:'oncePay'});
    }
    if(ability?.op==='restRetireRecoverTrait'&&c.ready){
-    for(const target of pl.outside.filter(x=>cardHasTrait(card(pack,x),ability.trait)))
+    const targets=pl.outside.filter(x=>cardHasTrait(card(pack,x),ability.trait));
+    // Q110: the payment is legal even when the effect has no target.
+    if(ability.allowEmpty&&!targets.length)
+     out.push({type:'activate',uid:c.uid,mode:'restRetireTrait'});
+    for(const target of targets)
      out.push({type:'activate',uid:c.uid,mode:'restRetireTrait',recoverUid:target.uid});
    }
    if(ability?.op==='gunmenModeSubset'&&!s.mainAbilityUsedUids.includes(c.uid)&&
@@ -26062,6 +26242,9 @@ export function legalUniversalActions(pack,s){
     !s.mainReadyOnceByName[p].includes(card(pack,c).name+'|restNameOnce')&&
     pl.front.some(x=>x&&String(card(pack,x).name||'').includes(printedMain.requiresIncludes)))
     out.push({type:'activate',uid:c.uid,mode:'restNameOnce'});
+   if((printedMain?.op==='restActiveEntryTrait'||printedMain?.op==='restBuffOtherImpact')&&
+    c.ready&&ownMainTargets(pack,s,p,c,printedMain).length)
+    out.push({type:'activate',uid:c.uid,mode:printedMain.op});
    if(printedMain?.op==='payApDraw'&&!s.mainAbilityUsedUids.includes(c.uid)&&
     pl.apCards.some(x=>x.ready))
     out.push({type:'activate',uid:c.uid,mode:'payApDraw'});
@@ -26617,7 +26800,7 @@ export function legalUniversalActions(pack,s){
      out.push({type:'activate',uid:c.uid,mode:'frontOnce'});
      continue;
     }
-    if(step.op==='buffOwnField'&&step.all===true){
+    if(step.op==='buffOwnTraitAllTurn'||step.op==='buffOwnField'&&step.all===true){
      out.push({type:'activate',uid:c.uid,mode:'frontOnce'});
      continue;
     }
@@ -27507,6 +27690,16 @@ export function dispatchUniversalAction(pack,source,action,{actor:requested}={})
      break;
     }
     s.mainAbilityUsedUids.push(key);
+    if(printed.op==='payApDraw'||printed.op==='payApBuffOther'||printed.op==='grantBlockAtLeast'){
+     const pending=printed.op==='payApDraw'?null:ownMainPending(pack,s,p,selected,printed);
+     if(printed.op!=='grantBlockAtLeast'){
+      spendAp(pl,1);
+      noteEffectApPaid(pack,s,p,selected.uid);
+     }
+     if(pending)s.pending=pending;
+     else draw(pack,s,p,printed.draw,{reason:'own-effect',sourceUid:selected.uid});
+     break;
+    }
     if(printed.op==='restSelfEnergy'){
      if(!selected.ready)throw Error('REST main needs a ready character');
      selected.ready=false;selected.buffs??=[];
@@ -27588,6 +27781,14 @@ export function dispatchUniversalAction(pack,source,action,{actor:requested}={})
    const onceUid=gained?selected.uid+'|gained|'+gained.sourceUid:selected.uid;
    const ability=gained?gained.ability:d.mainAbility;
    if(!ability)throw Error('Main ability source missing');
+   if(!gained&&(ability.op==='restActiveEntryTrait'||ability.op==='restBuffOtherImpact')){
+    if(action.mode!==ability.op||!selected.ready)throw Error('REST main needs a ready source');
+    const pending=ownMainPending(pack,s,p,selected,ability);
+    noteOwnEffectRest(s,p,selected);
+    selected.ready=false;
+    s.pending=pending;
+    break;
+   }
    if(!gained&&ability.op==='gainSameLineMains'){
     if(action.mode!=='gainLineMains'||s.mainAbilityUsedUids.includes(onceUid))
      throw Error('Same-line main copy is not legal');
@@ -28822,11 +29023,14 @@ if(ability.op==='characterDualMain'){
     const loc=location(s,p,selected.uid);
     const index=pl.outside.findIndex(c=>c.uid===action.recoverUid&&
      cardHasTrait(card(pack,c),ability.trait));
-    if(action.mode!=='restRetireTrait'||!selected.ready||!loc||index<0)
-     throw Error('REST retire requires a ready source and an outside trait card');
+    const empty=ability.allowEmpty&&action.recoverUid===undefined&&
+     !pl.outside.some(c=>cardHasTrait(card(pack,c),ability.trait));
+    if(action.mode!=='restRetireTrait'||!selected.ready||!loc||(index<0&&!empty))
+     throw Error('REST retire requires a ready source and a valid recovery selection');
     selected.ready=false;
     const paused=retire(pack,s,p,loc.line,loc.slot);
     if(paused)throw Error('This retirement cannot pause before the recovery');
+    if(empty)break;
     const recovered=pl.outside.findIndex(c=>c.uid===action.recoverUid);
     if(recovered<0)throw Error('Outside trait card left before recovery');
     const physical=pl.outside.splice(recovered,1)[0];
@@ -30004,8 +30208,10 @@ if(ability.op==='characterDualMain'){
    const bpTwice=Number.isInteger(printedAttacker.doubleAttackBpAtLeast)&&declared===1&&
     raidBoxTextLive(pack,attacker,'doubleAttackBpAtLeast')&&
     !originalEffectsDisabled(s,attacker)&&bp(pack,s,attacker)>=printedAttacker.doubleAttackBpAtLeast;
+   const passiveTwice=declared===1&&printedAttacker.passiveBonuses.length>0&&livePassives(pack,s,attacker).some(rule=>
+    rule.doubleAttack===true&&matchesV2LiveCondition(s,p,attacker.uid,rule.condition,x=>card(pack,x)));
    if(!oppFrontStrips(pack,s,attacker,'doubleAttack')&&
-    ((keyword&&declared===keyword&&!originalEffectsDisabled(s,attacker))||grantedReady||eventReady||lifeDouble||mmm2Double||grantedDouble||liveDouble||facedownTwice||kmrTwice||movedTwice||bpTwice||
+    ((keyword&&declared===keyword&&!originalEffectsDisabled(s,attacker))||grantedReady||eventReady||lifeDouble||mmm2Double||grantedDouble||liveDouble||facedownTwice||kmrTwice||movedTwice||bpTwice||passiveTwice||
     (facedownKeywordLive(pack,s,attacker,'doubleAttack')&&declared===1)))
     attemptFieldActive(s,p,attacker);
    wakeIfFewerReadyFronts(pack,s,p,attacker);
@@ -30254,6 +30460,18 @@ export function assertUniversalMatch(pack,s){
  refreshAbsentFieldNames(pack,s);
  if(s.pending&&(!playerIndex(s.pending.player)||!['effect-mcr','effect-mcr-finish','effect-gim-finish','effect-uma','opening-mulligan','effect-retire-self-draw','effect-deck-end','effect-front-mode','effect-pay-draw','effect-impact-null-turn','effect-optional-hand-top','effect-bottom-color','effect-draw-counted','effect-top-distinct-take','effect-draw-up-to','effect-named-bottom','effect-discard-swap','effect-union-discard','effect-mill-scale','effect-facedown-hand','effect-retire-tuck','effect-reveal-union','effect-hand-rest-self','effect-outside-raid','effect-rest-battle','effect-locked-entry','effect-bounce-union','effect-retire-remove','effect-swap-fresh','effect-move-gen','effect-outside-bottom','effect-select-tax','effect-remove-aura','effect-pay-move','effect-move-line','effect-raid-source','effect-tuck-facedown','effect-strip-facedown','effect-named-facedown-strip','effect-look-under-hand','effect-look-under-order','effect-active-energy-buff','effect-pay-hand-move','effect-return-active','effect-hand-active','effect-front-open-hand','effect-opp-attack-ready','effect-field-rest-draw','effect-pay-hand-impact','effect-place-hand-outside','effect-trait-hand-outside','effect-gated-hand-retire','effect-named-follow','effect-named-kit','effect-active-self-or-ap','effect-remove-hand-main','effect-copy-main','effect-trigger-leave-rest','effect-trait-leave-draw','effect-optional-hand-outside','effect-except-hand-rest','effect-front-vacate','effect-mill-optional','effect-recover-any','effect-discard-any','effect-pay-hand-active','effect-life-order','effect-move-or-swap','effect-hand-active-or-raid','effect-opp-life-leave','effect-may-hand-rest','effect-opp-may-front-rest','effect-this-turn-block','phase-order','retirement-order','effect-move-order','effect-rest-tuck','effect-tuck-moved','effect-grant-cause','effect-hand-bottom','effect-pay-deploy-self','effect-deploy-self-active','effect-outside-hand-or-rest','effect-recover-under','effect-energy-front','effect-facedown-front','effect-entry-protect','block','attack-life-target','life-batch-order','life-trigger','effect-target','effect-target-many','effect-grant-attack','granted-attack-draw','effect-acquired-attack-draw','effect-discard','end-hand-limit','effect-recover-ap','private-top-choice','effect-peek-buff','effect-field-trait-bounce','effect-discard-scale','effect-scale-buff','effect-rest-impact','effect-hand-trait-active','effect-pay-raid-base','effect-raid-under-rest','effect-option-retire-own','effect-retire-own-other','effect-attack-win-draw','effect-entered-discard','effect-battle-energy-slot','effect-battle-energy-full','effect-opp-energy-move','effect-discard-hand-active','effect-rest-own-impact','effect-discard-active-unattacked','effect-active-unattacked','effect-recover-type','effect-hand-then-rest-deploy','effect-rest-deploy','effect-grant-attack-end','effect-attack-end-reactivate','effect-quiet-rest-draw','private-top-place','effect-retire-bp','effect-named-outside-bounce-retire','effect-optional-draw','effect-strip-raid-top','effect-retire-own-field','effect-retire-own-character','main-field-trait-retire','effect-rest-bp','effect-lock-move','effect-attack-ban','effect-own-front-protect','effect-grant-ap-tax','effect-grant-front-energy','raid-effect-order','effect-buff-trait','effect-buff-own','effect-active-own-named','effect-once-choice','main-two-buff','main-discard-buff','main-discard-self-retire','main-rest-front-energy','leave-replacement','effect-search-deck','effect-search-deck-multi','effect-top-inspect','effect-top-inspect-many','effect-top-filter-choice','effect-top-filter-many-choice','effect-top-order','effect-recover-outside','effect-outside-rest','effect-outside-name-rest','effect-outside-traitless-rest','effect-named-zone-entry','effect-hand-rest','effect-hand-rest-or-raid','effect-optional-pay-ap','effect-bounce-own','effect-discard-cost','effect-discard-gate','effect-remove-outside','effect-selection-hand-payment','attack-end-swap','effect-choice-mode','recovered-self-entry','effect-optional-mill','effect-pay-ap-deploy','effect-top-trait-outside','effect-line-move','effect-line-slot','effect-rest-two','effect-self-front','effect-raid-leave','effect-rest-lock','effect-rest-strip-lock','effect-grant-block-at-least','effect-may-draw-discard','effect-mill-up-to','effect-mill-recover-discard','effect-mill-recover','effect-grant-impact-null','effect-discard-up-to','effect-top-add-one','effect-distinct-trait-buff','effect-energy-mode','effect-may-then','effect-max-bp-impact','effect-outside-or-rest','effect-replay-base','effect-return-raid-base','effect-removed-self-grant','effect-buff-name-or-trait','effect-top-deploy-rest','effect-named-energy','effect-active-one-ap','effect-mode-discard','effect-outside-deck-top','effect-outside-names','effect-active-character','effect-raid-witness-order','effect-raid-attach','effect-raid-witness-move','effect-look-take','effect-discard-mode','effect-facedown-scale','effect-spend-facedown','effect-absorb-front','effect-simon-low','effect-replay-entry','effect-attack-end-raid','effect-retire-capture','effect-retire-at-least','effect-retire-at-most','effect-retire-scaled','effect-hand-bp-may','effect-hand-deploy-may','effect-hand-outside-active','effect-named-duration','effect-top-take-one','effect-reveal-optional','effect-referenced-bp','effect-outside-referenced','effect-reveal-retire','effect-retire-referenced','effect-hand-block','effect-hand-rest-entry','effect-active-other','effect-rest-own-front-draw','effect-raid-base-rest','effect-raid-source-rest','effect-raid-bottom-active','effect-rest-or-retire','effect-rest-skip-may-retire','effect-retire-named-draw','effect-rest-outside-events','effect-rested-retire-impact','effect-hand-named-rest','effect-grant-named-impact','effect-named-impact','effect-top-trait-event','effect-buff-either','effect-return-printed','effect-remove-named','effect-pay-named','effect-add-named','effect-reveal-bottom','effect-hand-top','effect-place-hand-top','private-top-or-outside','private-top-triggerless-hand','effect-rest-opp-if-name','effect-retire-opp-field','effect-rest-other-trait','effect-grant-unblocked-draw','effect-suppress-own-turn','effect-optional-own-trait-retire','effect-active-resting-front','effect-rest-named-then','effect-move-opp-cap','effect-move-opp-dest','effect-outside-union-top','effect-rest-front-ap','effect-discard-active','effect-outside-printed-rest','effect-grant-printed-block','effect-move-opp-front','effect-unblocked-rest','effect-energy-swap','effect-deck-named-play','effect-place-hand','effect-substitute-retire','effect-outside-printed-active','effect-bounce-include-self','effect-outside-rest-or-raid','effect-grant-bounce-instead','effect-remove-opp-field','effect-hand-reenter-under','effect-grant-impact','effect-entry-other-impact','effect-front-grant','effect-removed-enter','effect-grant-opp-block','effect-deploy-outside','effect-energy-skip-swap','effect-outside-cost-hand','effect-attack-aid','effect-attack-aid-grant','effect-tuck-damage','effect-active-own-trait','effect-tuck-hand-under','effect-chain-raid-facedown','effect-chain-raid-hand','effect-chain-discard','effect-outside-named-raid','effect-energy-trait-swap','effect-active-lines','effect-active-skip-pair','effect-pay-hand-outside','effect-play-outside-event','effect-release-facedown','effect-hand-trigger-card','effect-active-own-other','effect-grant-field-energy','effect-attack-end-rest','effect-named-energy-bounce','effect-trait-ban-move','effect-entry-rest-front','effect-grant-lose-ready','effect-outside-printed','effect-outside-except','effect-active-either','effect-rest-own','main-active-named','effect-buff-any','effect-retire-tuck-active','effect-grant-named','effect-hand-fresh-name','effect-energy-trait-front','effect-entry-sacrifice','effect-named-double','effect-field-sacrifice-replay','effect-swap-or-buff','effect-swap-pair','effect-mark-opp-start','effect-remove-hand','effect-remove-hand-scale','effect-remove-hand-cap','effect-name-energy-reveal','effect-revealed-energy-hand','effect-mandatory-hand-remove','effect-draw-instead','effect-reveal-opp-top','effect-choose-printed-energy','effect-top-trait-hand','effect-bounce-bp','effect-optional-tuck-under','effect-facedown-outside','effect-may-draw','effect-return-retired','effect-retire-other-front-name','effect-retire-missing-trait','effect-outside-color-trait-active','effect-retire-own-trait','effect-active-any','effect-equal-bp-pair','effect-printed-lock','effect-name-hand-remove','effect-named-field-protect','effect-required-energy','effect-active-energy-named','effect-top-hand-outside','effect-outside-exact-rest','effect-outside-trait-ap-rest','effect-outside-color-ap-rest','effect-outside-active-pair','effect-hand-rest-cap','effect-removed-name-outside','effect-hand-front-active','energy-line-attack-end-swap','effect-name-or-trait-impact','effect-first-attack-kit','effect-named-rest-ready','effect-named-keyword','effect-keyword-mode','effect-name-or-trait-ready','effect-name-or-trait-protect','effect-sacrifice-named','effect-rest-ap-lock','effect-life-to-hand','effect-own-life-outside','effect-life-active-self','effect-retire-life-or-hand','effect-hidden-life-hand','effect-rest-reenter','effect-hand-two-outside','effect-front-retire-look','effect-top-hand-one','effect-remove-own-other','effect-buff-other-trait','effect-active-traitless','effect-active-other-trait','effect-shift-slot','effect-energy-shift','effect-recover-event','effect-ordered-subset','effect-top-script','effect-bottom-own','effect-rest-own-field','effect-hand-active-noraid','effect-retire-trigger-ceiling','effect-retire-own-other','effect-move-opp-if-event','effect-remove-named-zones','effect-self-to-front','effect-remove-final','effect-hand-raise','effect-move-self','effect-grant-printed-ap','effect-different-field','effect-field-leave-remove','effect-suzuha-attack-end','effect-mayuri-fork','effect-printed-rest-raid','effect-zone-rest-raid','effect-removed-okabe-raid','effect-grant-retire','granted-retire-draw','effect-protect-gen','effect-raid-base-choice','effect-named-ap-outside','effect-attack-discard-active','effect-name-draw','effect-remove-outside-up-to','effect-removed-rest-pair','effect-top-character-outside','effect-peek-top-place','effect-remove-front-self','effect-bounce-named-cut','effect-front-bp-cut','effect-reveal-top-place','effect-reveal-trait-choice','effect-life-reenter-grant','effect-sayaka-reenter','effect-tuck-named','effect-hand-girl-rest','effect-mami-active','effect-discard-named-energy','effect-grant-below-printed','effect-block-floor','effect-block-ceiling','effect-swap-lines','effect-armed-draw','effect-life-mandatory','effect-trait-kit','effect-life-until','effect-named-fronts','effect-own-attack-kit','effect-active-except','effect-top-deploy','effect-top-take-ready','effect-outside-color-rest','effect-ingot-double','effect-grant-double','effect-attack-end-named','effect-return-then','effect-active-trait-buff','effect-return-trait','effect-rest-gen','effect-retire-field-gen','effect-raid-life','effect-wyrm-look','effect-bottom-retire','effect-outside-bottom','effect-life-leave','effect-grant-trait-draw','effect-triggerless-pair','effect-may-hand-ap','effect-tuck-outside-host','effect-retire-one-front','effect-grant-keyword','effect-buff-until','effect-rest-named-draw','effect-or-deploy','effect-hand-scaled','effect-rest-energy-sum','effect-discard-reenter','effect-reenter-rest','effect-strip-under','effect-tuck-host','effect-outside-pay','effect-outside-entry','effect-discard-one','effect-grant-survivor-damage','mmm2','iys','kjn','aot','aot2','kmr','kmr2','csm','effect-field-leave-deploy','effect-own-retire-front','effect-active-name-except','effect-facedown-up-to','effect-remove-trait-kit','effect-tuck-per-energy','effect-raid-top-instead','effect-pay-hand-kit','effect-retire-replay','effect-named-hand-tax','effect-discard-active-buff','effect-other-ap-tax','effect-front-ban','effect-sum-recover','effect-low-gen-front','effect-deploy-active-front','effect-active-name','effect-must-block-grant','effect-attack-draw-pay','effect-attack-draw-target','effect-attack-win-pay','effect-attack-win-rest','effect-opp-retire-instead','effect-print','effect-print-look','effect-next','effect-last','effect-vol2','effect-vol2-look'].includes(s.pending.kind)))
   throw Error('Invalid pending controller');
+ if(s.pending?.mainTargetMode!==undefined)assertOwnMainPending(pack,s,s.pending);
+ if(s.pending?.kind==='effect-active-own-other'&&s.pending.bpAtMost!==undefined){
+  const q=s.pending,pl=s.players[q.player];
+  const src=field(pl).find(c=>c.uid===q.sourceUid);
+  const gate=src&&card(pack,src).effects.onAttack?.find(e=>e.op==='oncePerTurnGate'&&
+   e.scope==='card'&&e.then[0]?.op==='activeOwnOther'&&e.then[0].bpAtMost===q.bpAtMost);
+  const choices=field(pl).filter(c=>c.uid!==q.sourceUid&&card(pack,c).type==='character'&&
+   bp(pack,s,c)<=q.bpAtMost).map(c=>c.uid);
+  if(!gate||!raidBoxTextLive(pack,src,'onAttack')||!s.onceEffectUses[q.player].includes('uid:'+q.sourceUid)||
+   q.optional!==true||!choices.length||!same(q.choices,choices))
+   throw Error('Unproven attack ACTIVE or invalid current BP');
+ }
  if(s.pending?.kind==='effect-mcr')assertMcrPending(mcrApi(pack),pack,s);
  if(s.pending?.kind==='effect-gim-finish')assertGimPending(printApi(),pack,s);
  if(s.pending?.kind==='effect-uma')assertUmaPending(printApi(),pack,s);
@@ -30852,6 +31070,8 @@ export function assertUniversalMatch(pack,s){
     Number.isInteger(g.stamp)&&g.stamp>=1&&g.stamp<s.nextFieldEntryStamp;
    const onPlay=card(pack,physical).effects.onPlay||[];
    const printedBattle=onPlay.some(x=>x.op===op||
+    x.op==='ifLiveThen'&&x.when?.kind==='ownNameExists'&&op==='grantSelfMustBlockThisTurn'&&
+     x.then[0]?.op===op&&physical.raidedTurn===g.turn||
     x.op==='optionalRetireOtherIfFrontName'&&(x.then||[]).some(t=>t.op===op));
    const paidWinDraw=op==='grantSelfAttackWinDrawThisTurn'&&
     card(pack,physical).mainAbility?.op==='repeatDiscardBattleKit'&&
@@ -31218,6 +31438,10 @@ export function assertUniversalMatch(pack,s){
      ...(s.players[owner].removed||[])].some(c=>c.uid===floor.sourceUid&&
      (card(pack,c).effects?.onPlay||[]).some(op=>op.op==='grantOwnBlockAtMost'&&
       op.bp===floor.bp));
+   const eventGrant=!!floor&&(s.zoneMoveEvents||[]).some(e=>e.turn===s.turn&&
+    e.owner===owner&&e.uid===floor.sourceUid&&e.from==='hand'&&e.to==='outside'&&e.reason==='rule'&&
+    card(pack,{uid:e.uid,cardId:e.cardId}).effects?.onPlay?.some(op=>op.op==='grantOwnBlockAtMost'&&
+     op.optional===false&&op.color===card(pack,physical).color&&op.bp===floor.bp));
    const attackGrant=!!floor&&field(s.players[owner]).some(c=>c.uid===floor.sourceUid&&
     (card(pack,c).effects?.onAttack||[]).some(op=>op.op==='grantOwnBlockAtMost'&&
      op.bp===floor.bp&&typeof op.nameIncludes==='string'&&
@@ -31230,7 +31454,7 @@ export function assertUniversalMatch(pack,s){
      e.sourceUid===physical.uid&&e.from==='hand'&&e.to==='outside'&&
      e.reason==='payment').length>=2;
    if(!floor||floor.turn!==s.turn||floor.stamp!==physical.fieldEntryStamp||
-    !Number.isInteger(floor.bp)||typeof floor.sourceUid!=='string'||!(proved||onPlayGrant||attackGrant||paidMain))
+    !Number.isInteger(floor.bp)||typeof floor.sourceUid!=='string'||!(proved||onPlayGrant||eventGrant||attackGrant||paidMain))
     throw Error('Forged caused blocker floor');
   }
   const firstBlock=physical.firstAttackBlockAtLeast;
@@ -31359,10 +31583,17 @@ export function assertUniversalMatch(pack,s){
      card(pack,physical).type==='character'&&card(pack,physical).ap===1&&
      card(pack,physical).trigger!=='raid'&&!card(pack,physical).raidName;
    });
+   const mainBlock=s.mainAbilityUsedUids.some(key=>{
+    const mark='|blockTarget|'+physical.uid;
+    if(typeof key!=='string'||!key.endsWith(mark))return false;
+    const uid=key.slice(0,-mark.length),giver=physicalAnywhere(s.players[owner],uid);
+    return giver&&card(pack,giver).printedMains.some(m=>m.op==='grantBlockAtLeast'&&
+     m.bp===ceiling.bp&&s.mainAbilityUsedUids.includes(uid+'|'+m.id));
+   });
    if(!traitGrant&&(!ceiling||ceiling.turn!==s.turn||ceiling.stamp!==physical.fieldEntryStamp||
     !Number.isInteger(ceiling.bp)||Object.keys(ceiling).length!==3||
     Object.keys(ceiling).some(k=>!['turn','stamp','bp'].includes(k))||
-    !(named||self||printedBlock||departedBlock||handBlock||aided||oppGrant||eventNamed||ruka||iysBlock||
+    !(named||self||printedBlock||departedBlock||handBlock||aided||oppGrant||eventNamed||ruka||iysBlock||mainBlock||
      csm046||selfLineMoved||csm055||reina||printMoreCeilingProved(card,pack,s,physical,ceiling)||
      ((s.mainAbilityUsedUids||[]).some(key=>{
       const mark='|umaBlock|'+physical.uid;
@@ -31528,6 +31759,15 @@ export function assertUniversalMatch(pack,s){
     Object.keys(retireGrant).some(k=>!['turn','stamp','sourceUid'].includes(k)))
     throw Error('Forged attack-end retire grant');
   }
+  for(const buff of physical.buffs||[])if(buff.mainImpactPlus!==undefined){
+   const giver=physicalAnywhere(s.players[owner],buff.sourceUid);
+   const ability=giver&&card(pack,giver).mainAbility;
+   if(ability?.op!=='restBuffOtherImpact'||physical.uid===buff.sourceUid||
+    buff.mainImpactPlus!==ability.impactPlus||buff.bp!==ability.bp||
+    buff.untilTurn!==s.turn||buff.targetStamp!==physical.fieldEntryStamp||
+    !s.ownEffectRests[owner].some(n=>n.uid===buff.sourceUid&&n.stamp===buff.sourceStamp&&n.turn===s.turn))
+    throw Error('Unproven REST main Impact bonus');
+  }
   for(const buff of physical.buffs||[])if(buff.untilOwnTurnStart!==undefined){
    const next=Number.isInteger(buff.untilOwnTurnStart)&&
     buff.untilOwnTurnStart===s.players[owner].ownTurns+1;
@@ -31550,7 +31790,7 @@ export function assertUniversalMatch(pack,s){
       ability.oncePerTurn===true&&ability.frontOnly===true&&
       ability.then?.some(t=>t.op==='buffSelfUntilNextOwnStart'&&t.bp===buff.bp))||
      card(pack,physical).effects.onPlay?.some(e=>e.op==='buffSelfUntilNextOwnStart'&&
-      e.line==='front'&&e.bp===buff.bp)||
+      (e.line==='front'||card(pack,physical).raidName)&&e.bp===buff.bp)||
      card(pack,physical).effects.onPlay?.some(e=>e.op==='galaxyBurstEntry'&&e.bp===buff.bp)||
      card(pack,physical).effects.onPlay?.some(e=>e.op==='optionalLifeToHandUntilStart'&&
       e.bp===buff.bp&&e.untargetable===true)||
@@ -32739,13 +32979,16 @@ export function assertUniversalMatch(pack,s){
    const named=printed?.effects?.onPlay?.find(e=>e.op==='searchTopOneBottomDiscard'&&
     e.discard===false&&e.logic==='any'&&Array.isArray(e.filters)&&
     e.filters.every(f=>f.field==='name'));
-   const mixed=printed?.effects?.onPlay?.find(e=>e.op==='searchTopOneBottomDiscard'&&
-    e.discard===false&&e.logic==='any'&&Array.isArray(e.filters)&&e.filters.length===2&&
+   // Q113–114: a retirement search is still earned after the source leaves.
+   const mixed=[...(printed?.effects?.onPlay||[]),...(pl.outside.includes(source)?
+    printed?.effects?.onRetire||[]:[])].find(e=>e.op==='searchTopOneBottomDiscard'&&
+    e.discard===false&&e.logic==='any'&&Array.isArray(e.filters)&&
+    (e.filters.length===2||e.filters.length===3&&q.uids?.length===Math.min(e.count,pl.deck.length))&&
     e.filters.some(f=>f.field==='name')&&e.filters.some(f=>f.field==='trait'));
    const mixedChoices=Array.isArray(q.filters)?window.filter(c=>
     matchesSearch(pack,s,c,{filters:q.filters,logic:'any'})).map(c=>c.uid):[];
    const mixedOk=!!mixed&&q.filter===undefined&&q.logic==='any'&&
-    Array.isArray(q.filters)&&q.filters.length===2&&
+    Array.isArray(q.filters)&&q.filters.length===mixed.filters.length&&
     mixed.filters.every((f,i)=>q.filters[i]?.field===f.field&&q.filters[i]?.value===f.value)&&
     same(q.choices,mixedChoices)&&Object.keys(q).length===8&&
     Object.keys(q).every(k=>['kind','player','sourceUid','uids','choices','filters','logic','discard'].includes(k));
@@ -33052,7 +33295,7 @@ export function assertUniversalMatch(pack,s){
    if(x.op==='activeOwnTrait'&&x.trait===q.trait&&x.optional===true&&x.max===q.max)return true;
    return Object.values(x).some(v=>typeof v==='object'&&walk(v));
   };
-  const expected=field(pl).filter(c=>card(pack,c).type==='character'&&
+  const expected=field(pl).filter(c=>!c.faceDown&&card(pack,c).type==='character'&&
    cardHasTrait(card(pack,c),q.trait)).map(c=>c.uid);
   if(!printed||!(walk(printed.effects)||walk(printed.phaseEffects))||
    q.optional!==true||q.max!==1||!same(q.choices,expected)||!q.choices.length||
@@ -34152,11 +34395,11 @@ export function assertUniversalMatch(pack,s){
   const window=pl.deck.slice(0,q.uids?.length||0);
   const choices=window.filter(c=>{
    const d=card(pack,c);
-   return cardHasTrait(d,q.trait)||cardCountsAsEvent(d);
+   return effect&&traitSearchHit(d,effect);
   }).map(c=>c.uid);
   const moved=s.zoneMoveEvents.some(e=>e.turn===s.turn&&e.owner===q.player&&
    e.uid===q.sourceUid&&e.from==='hand'&&e.to==='outside'&&e.reason==='rule');
-  if(!effect||card(pack,source).type!=='event'||q.trait!=='王選候補者'||!moved||
+  if(!effect||card(pack,source).type!=='event'||!moved||
    !Array.isArray(q.uids)||!q.uids.length||q.uids.length>5||
    window.length!==q.uids.length||window.some((c,i)=>c.uid!==q.uids[i])||
    !choices.length||!same(q.choices,choices)||
@@ -34169,10 +34412,10 @@ export function assertUniversalMatch(pack,s){
   const source=pl.outside.find(c=>c.uid===q.sourceUid)||
    (pl.resolvingEvents||[]).find(c=>c.uid===q.sourceUid);
   const effect=source&&card(pack,source).effects?.onPlay?.find(e=>
-   e.op==='searchTopTraitOrEventAp'&&e.trait==='王選候補者');
-  const took=s.zoneMoveEvents.some(e=>e.turn===s.turn&&e.owner===q.player&&
+   e.op==='searchTopTraitOrEventAp');
+  const took=effect&&s.zoneMoveEvents.some(e=>e.turn===s.turn&&e.owner===q.player&&
    e.sourceUid===q.sourceUid&&e.from==='deck'&&e.to==='hand'&&e.reason==='own-effect'&&
-   cardHasTrait(card(pack,{uid:e.uid,cardId:e.cardId}),'王選候補者'));
+   traitSearchRecovery(card(pack,{uid:e.uid,cardId:e.cardId}),effect));
   const traitOk=!!effect&&!!took&&q.rest==='bottom'&&!q.discardAfter&&
    Array.isArray(q.uids)&&!!q.uids.length&&Array.isArray(q.order);
   const anyEffect=source&&card(pack,source).effects?.onPlay?.find(e=>
@@ -34483,6 +34726,31 @@ export function assertUniversalMatch(pack,s){
    !same(q.choices,eligible)||Object.keys(q).length!==keys.length||
    Object.keys(q).some(k=>!keys.includes(k)))
    throw Error('Invalid outside REST payment pending');
+ }
+ if(s.pending?.kind==='effect-target'){
+  const q=s.pending,pl=s.players[q.player];
+  const event=[...pl.outside,...pl.resolvingEvents].find(c=>c.uid===q.sourceUid&&card(pack,c).type==='event');
+  const step=event&&card(pack,event).effects.onPlay?.find(e=>e.op==='enemyBpDown'&&e.perOwnMatching);
+  if(step&&(q.optional!==false||q.zone!==step.zone||!q.choices?.length||
+   q.bp!==step.bp*countFieldMatchingAny(pack,s,q.player,step.perOwnMatching)||
+   q.choices.some(uid=>!s.players[1-q.player].front.some(x=>x?.uid===uid))))
+   throw Error('Invalid scaled field BP reduction');
+ }
+ if(s.pending?.kind==='effect-outside-rest'||s.pending?.kind==='effect-block-floor'){
+  const q=s.pending,pl=s.players[q.player];
+  const event=[...pl.outside,...pl.resolvingEvents].find(c=>c.uid===q.sourceUid&&card(pack,c).type==='event');
+  const rest=q.kind==='effect-outside-rest';
+  const step=event&&card(pack,event).effects.onPlay?.find(e=>e.optional===false&&
+   e.op===(rest?'deployOutsideRest':'grantOwnBlockAtMost'));
+  // A mandatory program must not be forged into a skip. Optional event
+  // programs (including named deployments) keep their own validation.
+  if(q.optional===false||step){
+   const expected=step&&(rest?outsideRestTargets:blockFloorTargets)(pack,s,q.player,step);
+   if(!step||q.optional!==false||!expected.length||!same(expected,q.choices)||q.color!==step.color||
+    (rest?(step.energy!==q.energy||step.ap!==q.ap||Object.keys(q).length!==8):
+     (step.bp!==q.bp||Object.keys(q).length!==7)))
+    throw Error('Invalid mandatory event deployment or blocking restriction');
+  }
  }
  if(s.pending?.kind==='effect-outside-rest'&&s.pending.allowRaid===true){
   const q=s.pending,pl=s.players[q.player];
@@ -35873,9 +36141,21 @@ export function assertUniversalMatch(pack,s){
    }
    if(c.impactPlus!==undefined&&field(pl).includes(c)){
     const g=c.impactPlus;
-    const played=ev=>s.zoneMoveEvents.some(m=>m.turn===s.turn&&m.owner===p&&m.uid===ev.uid&&
-     m.from==='hand'&&m.to==='outside'&&m.reason==='rule');
-    const proved=pl.outside.some(ev=>{
+    const plays=m=>m.turn===s.turn&&m.owner===p&&m.from==='hand'&&m.to==='outside'&&m.reason==='rule';
+    const played=ev=>s.zoneMoveEvents.some(m=>m.uid===ev.uid&&plays(m));
+    const proved=g?.uses!==undefined?
+     Array.isArray(g.uses)&&g.uses.length>0&&g.uses.every((order,i)=>{
+      if(!Number.isInteger(order)||(i&&order<=g.uses[i-1]))return false;
+      const use=s.zoneMoveEvents.find(m=>m.order===order&&plays(m));
+      if(!use||field(pl).some(x=>x!==c&&x.impactPlus?.uses?.includes?.(order)))return false;
+      const source=physicalAnywhere(pl,use.uid);
+      if(!source||source.cardId!==use.cardId)return false;
+      return card(pack,source).effects.onPlay?.some(e=>
+       (e.op==='buffOwnFrontImpactIfName'&&e.impactPlus===1&&
+        c.buffs.some(b=>b.bp===e.bp&&b.untilTurn===s.turn))||
+       (e.op==='grantFrontTraitImpactPlus'&&e.amount===1&&
+        (!e.trait||cardHasTrait(card(pack,c),e.trait))));
+     }):pl.outside.some(ev=>{
      const effects=card(pack,ev).effects?.onPlay||[];
      const named=effects.find(e=>e.op==='buffNamedImpactDraw');
      const kit=effects.find(e=>e.op==='frontGrantKit'&&e.impactPlus===1);
@@ -35886,7 +36166,7 @@ export function assertUniversalMatch(pack,s){
      if(front&&played(ev)&&(c.buffs||[]).some(b=>b.bp===front.bp&&b.untilTurn===s.turn))
       return true;
      const trait=effects.find(e=>e.op==='grantFrontTraitImpactPlus'&&e.amount===1);
-     if(trait&&played(ev)&&cardHasTrait(card(pack,c),trait.trait))return true;
+     if(trait&&played(ev)&&(!trait.trait||cardHasTrait(card(pack,c),trait.trait)))return true;
      const fieldPlus=effects.find(e=>e.op==='buffOwnField'&&e.impactPlus===1);
      if(fieldPlus&&played(ev)&&(c.buffs||[]).some(b=>b.bp===fieldPlus.bp&&b.untilTurn===s.turn))
       return true;
@@ -35897,8 +36177,8 @@ export function assertUniversalMatch(pack,s){
     });
     if(!g||g.turn!==s.turn||g.amount!==1||g.stamp!==c.fieldEntryStamp||
      !Number.isInteger(g.stamp)||g.stamp<1||g.stamp>=s.nextFieldEntryStamp||
-     Object.keys(g).length!==3||
-     Object.keys(g).some(k=>!['turn','stamp','amount'].includes(k))||!proved)
+     Object.keys(g).length!==(g.uses===undefined?3:4)||
+     Object.keys(g).some(k=>!['turn','stamp','amount','uses'].includes(k))||!proved)
      throw Error('Forged this-turn impact plus');
    }
    if(c.impactGranted?.untilOwnTurnStart!==undefined&&field(pl).includes(c)){

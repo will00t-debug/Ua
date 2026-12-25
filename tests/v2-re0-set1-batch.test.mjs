@@ -2800,9 +2800,13 @@ test('Testimony gives one field Rem BP and impact +1, then draws',()=>{
  grantContinuousState(silenced,{kind:'originalEffectsDisabled',controller:0,
   sourceUid:silencedRem.uid,targetUid:silencedRem.uid,sourceLinked:false,
   until:{player:0,phase:'attack',edge:'end'}});
- assert.equal(universalImpact(packs,silenced,silencedRem),0);
- silencedRem.impactGranted={turn:silenced.turn,stamp:silencedRem.fieldEntryStamp,amount:1};
+ // JP UA07BT/TSK-1-063 Q369 and Q973: removing original text does not
+ // cancel an already resolved grant. REZ-1-062 gives Impact (+1).
  assert.equal(universalImpact(packs,silenced,silencedRem),1);
+ assert.equal(universalImpact(packs,silenced,{...silencedRem,impactPlus:undefined}),0);
+ silencedRem.impactGranted={turn:silenced.turn,stamp:silencedRem.fieldEntryStamp,amount:1};
+ assert.equal(universalImpact(packs,silenced,silencedRem),2);
+ assert.equal(universalImpact(packs,silenced,{...silencedRem,impactPlus:undefined}),1);
  quietLife(live);
  const oneLife=live.players[1].life.length;
  const wall=stamp(live,pull(live,1,'REZ-1-043'));

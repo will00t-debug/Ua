@@ -22,6 +22,7 @@ import {rnkEditorCards} from './rnk/editor-cards.mjs';
 import {evaEditorCards} from './eva/catalog.mjs?v=20261122evaYellow0';
 import {mcrEditorCards} from './mcr/catalog.mjs?v=20261126mcrart1';
 import {gimEditorCards} from './gim/catalog.mjs?v=20261201gim2c';
+import {cghEditorCards} from './cgh/editor.mjs?v=20261223cgh03';
 import {updEditorCards} from './upd/catalog.mjs?v=20261205upd11';
 import {TORIKO_CARDS} from './toriko-cards.mjs?v=20261120mha011';
 import {TORIKO_PR_CARDS} from './toriko-pr-cards.mjs?v=20261120mha011';
@@ -49,6 +50,7 @@ export const TITLES=[
  {id:'eva',label:'新世紀福音戰士新劇場版',cards:evaEditorCards(),presets:[],playable:true},
  {id:'mcr',label:'超時空要塞',cards:mcrEditorCards(),presets:[],playable:true},
  {id:'gim',label:'學園偶像大師',cards:gimEditorCards(),presets:[],playable:true},
+ {id:'cgh',label:'Code Geass 反叛的魯路修',cards:cghEditorCards(),presets:[],playable:true},
  {id:'upd',label:'賽馬娘 Pretty Derby',cards:updEditorCards(),presets:[],playable:true},
  {id:'toriko',label:'美食獵人',cards:[...TORIKO_CARDS,...TORIKO_PR_CARDS],presets:[],playable:false},
  {id:'dgm',label:'驅魔少年',cards:DGM_CARDS,presets:[],playable:false},
