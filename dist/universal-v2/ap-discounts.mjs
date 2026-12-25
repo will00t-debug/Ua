@@ -121,16 +121,24 @@ export function handPlayApPlan(s,owner,d,{raid=false,uid=null,nameOnField=false,
  const frontCut=frontNameOnField&&d.handApDiscountWhileFrontName?.amount===1?1:0;
  return {cost:Math.max(0,d.ap-ids.length-raidCut-nameCut-namedCut-frontCut),ids};
 }
+// A room restored from JSON has fresh arrays even when every printed name matches.
+function samePrintedFilter(printed,filter){
+ return Object.keys(printed).length===Object.keys(filter).length&&Object.keys(printed).every(k=>{
+  if(!Object.hasOwn(filter,k))return false;
+  if(k!=='namesAny')return printed[k]===filter[k];
+  const names=printed[k],other=filter[k];
+  return Array.isArray(names)&&Array.isArray(other)&&names.length===other.length&&
+   names.every((name,i)=>name===other[i]);
+ });
+}
 export function definitionGrantsDiscount(value,filter){
  if(!value||typeof value!=='object')return false;
  if(value.op===DISCOUNT_KIND&&value.filter&&
-  Object.keys(value.filter).length===Object.keys(filter).length&&
-  Object.keys(filter).every(k=>value.filter[k]===filter[k]))return true;
+  samePrintedFilter(value.filter,filter))return true;
  // REST, discard one, then the next matching trait play costs 1 less AP.
  // The discount is the printed follow-up of that main, so the card proves it.
  if(value.op==='frontNameOnceApDiscount'&&value.filter&&
-  Object.keys(value.filter).length===Object.keys(filter).length&&
-  Object.keys(filter).every(k=>value.filter[k]===filter[k]))return true;
+  samePrintedFilter(value.filter,filter))return true;
  if(value.op==='restDiscardNextTraitAp'&&value.amount===1&&
   typeof value.trait==='string'&&Object.keys(filter).length===1&&
   filter.trait===value.trait)return true;
@@ -141,8 +149,7 @@ export function definitionGrantsDiscount(value,filter){
 export function definitionGrantsUsedEventDiscount(value,filter){
  if(!value||typeof value!=='object')return false;
  if(value.op===DISCOUNT_KIND&&value.fromUsedEvent===true&&value.filter&&
-  Object.keys(value.filter).length===Object.keys(filter).length&&
-  Object.keys(filter).every(k=>value.filter[k]===filter[k]))return true;
+  samePrintedFilter(value.filter,filter))return true;
  return Object.values(value).some(v=>v&&typeof v==='object'&&
   definitionGrantsUsedEventDiscount(v,filter));
 }
