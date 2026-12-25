@@ -1039,8 +1039,8 @@ export function resolveAot2Pending(pack,s,a){
   s.pending=null;
   if(hit.mode!=='done'){
    moveUid(pack,s,owner,'hand',hit.uid,'outside',q.sourceUid);
-   const ap=plOf(s,owner).apCards.find(c=>!c.ready&&c.inPlay);
-   if(ap)A.readyAp(s,owner,ap);
+   const player=plOf(s,owner);
+   if(player.apEffectReadyBanTurn!==s.turn)A.readyAp(player);
   }
   go(pack,s);return;
  }
