@@ -79,6 +79,11 @@ export class GymSession{
   this.matchSeed=1;
   this.rng=mulberry32(1);
   this.state=null;
+  this.shapes=[];
+  this.lastChoice='';
+  this.lastType='';
+  this.lastLine='';
+  this.decisionKind='';
  }
  reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false}={}){
   if(!Number.isInteger(seed))throw new ContractError('bad-seed');
@@ -97,6 +102,11 @@ export class GymSession{
   this.error=null;
   this.steps=0;
   this.rng=mulberry32(this.policySeed);
+  this.shapes=[];
+  this.lastChoice='';
+  this.lastType='';
+  this.lastLine='';
+  this.decisionKind='';
   this.state=newComparedMatch([PACK,PACK],[COUNTS,COUNTS],seed,first,RULES);
   noteProgress(this.loop,this.state);
   return this.view(0);
@@ -112,8 +122,11 @@ export class GymSession{
   if(/[01]-\d+/.test(this.error))this.error=this.error.replace(/[01]-\d+/g,'#');
  }
  mapLegal(){
-  try{return legalActionMap(PACK,this.state);}
-  catch(error){this.fail(error);return null;}
+  try{
+   const mapped=legalActionMap(PACK,this.state);
+   this.shapes=[...mapped.byIndex.values()].map(publicShape);
+   return mapped;
+  }catch(error){this.fail(error);return null;}
  }
  choose(policy,mapped){
   if(!POLICIES.has(policy)){this.fail(new ContractError('unknown-policy',policy));return null;}
@@ -161,6 +174,12 @@ export class GymSession{
   return this.applyAction(action,mapped.actor);
  }
  applyAction(action,actor){
+  this.decisionKind=this.state.pending?.kind||this.state.phase||'';
+  this.lastChoice=publicShape(action);
+  this.lastType=(action.type||'')+(action.mode?'/'+action.mode:'');
+  this.lastLine=action.line==='energy'?'energy':action.line==='front'?'front':
+   action.type==='move'?'front':action.type==='step'?'energy':
+   (action.type==='raid'||action.type==='play'||action.type==='chooseTrigger')?'front':'';
   let next;
   try{next=dispatchUniversalAction(PACK,this.state,action,{actor});}
   catch(error){this.fail(error);return 0;}
@@ -229,14 +248,17 @@ export class GymSession{
   return applied+this.advance(policy);
  }
  view(engineSteps){
-  const actor=this.endReason?this.seat:this.actor();
+  const ended=!!this.endReason;
+  // A finished or truncated step is always the learner's own public view.
+  // The opponent's mask is not returned with that step.
+  const audience=ended?this.seat:(this.actor()??this.seat);
   let observation=null;
   let mapped=null;
   if(!this.fault&&this.state){
    try{
-    const viewer=this.state.status==='playing'?this.actor():this.seat;
-    observation=encodeObservation(PACK,this.state,viewer??this.seat,this.history,this.first);
-    if(this.state.status==='playing'&&!this.endReason)mapped=legalActionMap(PACK,this.state);
+    observation=encodeObservation(PACK,this.state,audience,this.history,this.first);
+    if(this.state.status==='playing'&&!ended&&this.actor()===audience)
+     mapped=legalActionMap(PACK,this.state);
    }catch(error){this.fail(error);}
   }
   const mask=Buffer.alloc(ACTION_DIM);
@@ -250,8 +272,14 @@ export class GymSession{
    engineSteps,legalCount:mapped?mapped.byIndex.size:0,
    actionDim:ACTION_DIM,obsDim:OBS_DIM,
    obs:Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).toString('base64'),
-   mask:mask.toString('base64')
+   mask:mask.toString('base64'),
+   decision:this.decisionKind||this.state?.pending?.kind||this.state?.phase||'',
+   turn:this.state?.turn??null,
+   lastChoice:this.lastChoice||'',
+   lastType:this.lastType||'',
+   lastLine:this.lastLine||''
   };
+  if(this.fault)body.shapes=this.shapes;
   if(this.debug&&this.state)body.digest=digest(positionSlice(this.state));
   return body;
  }

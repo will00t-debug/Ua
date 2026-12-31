@@ -7,7 +7,8 @@ import {matchRules,newComparedMatch} from '../dist/universal-v2/ai-v3/opening.mj
 import {dispatchUniversalAction,legalUniversalActions} from '../dist/universal-v2/engine.mjs';
 import {digest,positionSlice} from '../training/white-sword-nn/loop.mjs';
 import {
- ACTION_DIM,PHASES,canonicalAction,encodeAction,encodeObservation,legalActionMap,publicShape
+ ACTION_DIM,ACTION_FAMILIES,PHASES,canonicalAction,encodeAction,encodeObservation,
+ legalActionMap,pairIndex,publicShape
 } from '../training/gym-maskable/encode.mjs';
 import {GymSession,ruleIndex} from '../training/gym-maskable/session.mjs';
 
@@ -165,6 +166,8 @@ test('hidden hand, life and deck order do not change the actor observation',()=>
  assert.equal(session.fault,false,session.error||'');
  const actor=session.actor();
  const before=encodeObservation(DECK.pack,session.state,actor,session.history,session.first);
+ const maskOf=state=>[...legalActionMap(DECK.pack,state).byIndex.keys()].sort((a,b)=>a-b);
+ const maskBefore=maskOf(session.state);
  const opp=session.state.players[1-actor];
  let swapped=false;
  for(let i=0;i<opp.deck.length;i++){
@@ -190,6 +193,7 @@ test('hidden hand, life and deck order do not change the actor observation',()=>
  }
  const afterLife=encodeObservation(DECK.pack,session.state,actor,session.history,session.first);
  vectorsEqual(before,afterLife);
+ assert.deepEqual(maskOf(session.state),maskBefore);
  const mine=session.state.players[actor].hand;
  let own=false;
  for(let i=1;i<mine.length;i++){
@@ -282,4 +286,77 @@ test('coverage play maps every legal action that comes up',()=>{
   'openingMulligan/keep','chooseLineMove','chooseLineSlot','chooseRestTwo',
   'chooseApRecovery','chooseTopFilteredMany','chooseTopOrder','chooseRetireBp','chooseRestLock'])
   assert.ok([...seen].some(shape=>shape.startsWith(required)),'missing '+required+' in '+[...seen].join(','));
+});
+
+test('an outside index is the same slot the learner sees',()=>{
+ const session=new GymSession();
+ session.reset({seed:194116,first:0,seat:0,policySeed:1,maxSteps:20});
+ const me=session.state.players[0];
+ const first=me.hand[0];
+ const second=me.hand.find(card=>card.cardId!==first.cardId);
+ assert.ok(second);
+ me.hand=me.hand.filter(card=>card!==first&&card!==second);
+ me.outside.push(first,second);
+ const before=encodeObservation(DECK.pack,session.state,0,session.history,0);
+ const held=me.outside[0];
+ me.outside[0]=me.outside[1];
+ me.outside[1]=held;
+ const after=encodeObservation(DECK.pack,session.state,0,session.history,0);
+ let differs=false;
+ for(let i=0;i<before.length;i++)if(before[i]!==after[i])differs=true;
+ assert.equal(differs,true);
+ const family=ACTION_FAMILIES.find(item=>item.name==='outside');
+ const index=encodeAction(session.state,{type:'chooseOutsideRecovery',uid:me.outside[1].uid});
+ assert.equal(index,family.start+1);
+});
+
+test('two-card discard keeps both hand slots',()=>{
+ const session=new GymSession();
+ session.reset({seed:194118,first:0,seat:0,policySeed:1,maxSteps:20});
+ const hand=session.state.players[0].hand;
+ const family=ACTION_FAMILIES.find(item=>item.name==='discardPair');
+ const pair=encodeAction(session.state,{type:'chooseDiscardGate',uids:[hand[0].uid,hand[2].uid]});
+ const flipped=encodeAction(session.state,{type:'chooseDiscardGate',uids:[hand[2].uid,hand[0].uid]});
+ const other=encodeAction(session.state,{type:'chooseDiscardGate',uids:[hand[0].uid,hand[1].uid]});
+ assert.equal(pair,flipped);
+ assert.equal(pair,family.start+pairIndex(0,2));
+ assert.notEqual(pair,other);
+ assert.throws(()=>encodeAction(session.state,{type:'chooseDiscardGate',uids:[hand[0].uid,hand[1].uid,hand[2].uid]}),
+  /unmapped-discard-pair/);
+});
+
+test('energy line BP follows the live calculator',()=>{
+ const session=new GymSession();
+ session.reset({seed:194119,first:0,seat:0,policySeed:1,maxSteps:20});
+ const card=session.state.players[0].hand.pop();
+ session.state.players[0].energy[0]=card;
+ const before=encodeObservation(DECK.pack,session.state,0,session.history,0);
+ card.buffs=[{bp:1000,untilTurn:session.state.turn}];
+ const after=encodeObservation(DECK.pack,session.state,0,session.history,0);
+ let differs=false;
+ for(let i=0;i<before.length;i++)if(before[i]!==after[i])differs=true;
+ assert.equal(differs,true);
+});
+
+test('a truncated opponent turn stays in the learner view',()=>{
+ const session=new GymSession();
+ session.reset({seed:194117,first:1,seat:0,policySeed:3,maxSteps:1});
+ assert.equal(session.actor(),1);
+ session.advance('rule');
+ assert.equal(session.endReason,'step_cap');
+ const view=session.view(1);
+ assert.equal(view.fault,false);
+ assert.equal(view.actor,null);
+ const expected=encodeObservation(DECK.pack,session.state,0,session.history,1);
+ const obs=new Float32Array(Buffer.from(view.obs,'base64').buffer);
+ assert.equal(obs.length,expected.length);
+ for(let i=0;i<obs.length;i++)assert.equal(obs[i],expected[i]);
+ const mask=Buffer.from(view.mask,'base64');
+ assert.equal([...mask].every(bit=>bit===0),true);
+ const opp=session.state.players[1];
+ const held=opp.hand[0];
+ opp.hand[0]=opp.deck[0];
+ opp.deck[0]=held;
+ const hidden=encodeObservation(DECK.pack,session.state,0,session.history,1);
+ for(let i=0;i<hidden.length;i++)assert.equal(hidden[i],expected[i]);
 });
