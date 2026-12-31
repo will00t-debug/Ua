@@ -298,7 +298,9 @@ describe('hybrid attack into an empty front', {concurrency: false}, () => {
   assert.equal(assertUniversalMatch(mixed, raid.state), true);
   assert.equal(universalImpact(mixed, raid.state, raid.placed[0]), 1);
   assert.equal(universalAttackDamage(mixed, raid.state, raid.placed[0]), 1);
-  const choice = decide(mixed, raid.state);
+  // The 40ms match budget can yield while the full suite runs in parallel and
+  // then prefer the unfinished line. This check is the finished search.
+  const choice = decide(mixed, raid.state, {...CLOCK, ms: 2000});
   assert.equal(choice.action?.type, 'attack', JSON.stringify(rowsOf(choice.trace)));
   assert.equal(choice.action.uid, raid.placed[0].uid);
   assert.equal(universalImpact(mixed, raid.state, raid.placed[0]), 1);

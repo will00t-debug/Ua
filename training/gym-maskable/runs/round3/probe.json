@@ -1,0 +1,18 @@
+{
+  "probe_games": 16,
+  "probe_seeds": [
+    279900,
+    279901,
+    279902,
+    279903
+  ],
+  "parallel_envs": 4,
+  "opponent": "frozen-a",
+  "wall_s": 13.546,
+  "seconds_per_game": 0.847,
+  "projected_full_eval_minutes": {
+    "32": 27.09,
+    "64": 54.18
+  },
+  "includes_rewards": false
+}

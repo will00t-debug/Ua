@@ -27,6 +27,7 @@ sys.path.insert(0, str(PYTHON))
 os.chdir(REPO)
 
 from gym_union_arena import LegalActionGuard, UnionArenaSingleDeckEnv
+from gym_union_arena.monitor import DecisionTally
 
 OUT = REPO / "training" / "gym-maskable" / "runs" / "round2"
 HYPER = {
@@ -93,6 +94,7 @@ class Trace(BaseCallback):
         self.turns = []
         self.engine_steps = []
         self.gym_lengths = []
+        self.tally = DecisionTally()
         self._gym = None
 
     def _on_training_start(self):
@@ -103,13 +105,14 @@ class Trace(BaseCallback):
         infos = self.locals.get("infos") or []
         for index, info in enumerate(infos):
             self._gym[index] += 1
-            kind = info.get("last_type") or ""
+            self.tally.add(info)
+            kind = info.get("learner_choice") or ""
             if kind:
                 self.actions[kind] += 1
-            line = info.get("last_line") or ""
+            line = info.get("learner_line") or ""
             if line:
                 self.lines[line] += 1
-            decision = info.get("decision") or ""
+            decision = info.get("learner_decision") or ""
             if decision:
                 self.decisions[decision] += 1
             reason = info.get("end_reason")
@@ -118,7 +121,8 @@ class Trace(BaseCallback):
             self.ends[reason] += 1
             self.gym_lengths.append(self._gym[index])
             self._gym[index] = 0
-            self.engine_steps.append(int(info.get("engine_steps") or 0))
+            # engine_total is every engine action in the episode, not the last command.
+            self.engine_steps.append(int(info.get("engine_total") or info.get("steps") or 0))
             if info.get("turn") is not None:
                 self.turns.append(int(info["turn"]))
             if reason != "normal":
@@ -146,6 +150,7 @@ class Trace(BaseCallback):
             "mean_turn": round(float(np.mean(self.turns)), 3) if self.turns else None,
             "mean_engine_steps": round(float(np.mean(self.engine_steps)), 3) if self.engine_steps else None,
             "mean_gym_steps": round(float(np.mean(self.gym_lengths)), 3) if self.gym_lengths else None,
+            "decisions_detail": self.tally.snapshot(),
         }
 
 
@@ -186,8 +191,8 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def build(envs):
-    return MaskablePPO("MlpPolicy", envs, seed=ALGO_SEED, verbose=0, **HYPER)
+def build(envs, algo_seed=ALGO_SEED):
+    return MaskablePPO("MlpPolicy", envs, seed=algo_seed, verbose=0, **HYPER)
 
 
 def losses(model):
