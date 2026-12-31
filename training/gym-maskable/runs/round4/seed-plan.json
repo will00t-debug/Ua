@@ -1,0 +1,85 @@
+{
+  "round": 4,
+  "added_steps": 32768,
+  "rollouts": 4,
+  "n_envs": 4,
+  "span": 5000,
+  "reward": "terminal +1/-1",
+  "load": "MaskablePPO.load into the training environments, keep the saved Adam state, keep the constant learning rate 0.0001, and continue with reset_num_timesteps false. Groups A and B use this same load.",
+  "lines": [
+    {
+      "id": "1-a",
+      "line": 1,
+      "group": "A",
+      "source": "training/gym-maskable/runs/round2/step-32768.zip",
+      "sha256": "bab947bdeec16e52b2172bee195614b9334495b9120fe75dd72e2f7e3e0a3c2f",
+      "opponent": "rule",
+      "algo_seed": 194461,
+      "match_base": 320000
+    },
+    {
+      "id": "1-b",
+      "line": 1,
+      "group": "B",
+      "source": "training/gym-maskable/runs/round2/step-32768.zip",
+      "sha256": "bab947bdeec16e52b2172bee195614b9334495b9120fe75dd72e2f7e3e0a3c2f",
+      "opponent": "frozen-self",
+      "algo_seed": 194462,
+      "match_base": 340000
+    },
+    {
+      "id": "2-a",
+      "line": 2,
+      "group": "A",
+      "source": "training/gym-maskable/runs/round3/line-2/step-32768.zip",
+      "sha256": "664bd566dc192de869f81181ed9b39e6d916cab4b31a0a4af0a50515ff4a5d68",
+      "opponent": "rule",
+      "algo_seed": 194463,
+      "match_base": 360000
+    },
+    {
+      "id": "2-b",
+      "line": 2,
+      "group": "B",
+      "source": "training/gym-maskable/runs/round3/line-2/step-32768.zip",
+      "sha256": "664bd566dc192de869f81181ed9b39e6d916cab4b31a0a4af0a50515ff4a5d68",
+      "opponent": "frozen-self",
+      "algo_seed": 194464,
+      "match_base": 380000
+    },
+    {
+      "id": "3-a",
+      "line": 3,
+      "group": "A",
+      "source": "training/gym-maskable/runs/round3/line-3/step-32768.zip",
+      "sha256": "b17eaddf9e1836c1c18c7042697428f2a034d23bfdee3e6f20a5fcbb42e31321",
+      "opponent": "rule",
+      "algo_seed": 194465,
+      "match_base": 400000
+    },
+    {
+      "id": "3-b",
+      "line": 3,
+      "group": "B",
+      "source": "training/gym-maskable/runs/round3/line-3/step-32768.zip",
+      "sha256": "b17eaddf9e1836c1c18c7042697428f2a034d23bfdee3e6f20a5fcbb42e31321",
+      "opponent": "frozen-self",
+      "algo_seed": 194466,
+      "match_base": 420000
+    }
+  ],
+  "excluded_match_seeds": [
+    [196000, 196031],
+    [210000, 239999],
+    [240000, 280031],
+    [300000, 307999],
+    [459900, 460031]
+  ],
+  "eval": {
+    "seed_start": 460000,
+    "planned_seeds": 32,
+    "fallback_seeds": 16,
+    "budget_minutes": 70,
+    "probe_seeds": [459900, 459901, 459902, 459903]
+  }
+}

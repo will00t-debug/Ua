@@ -244,7 +244,7 @@ export class GymSession{
   }
   return applied;
  }
- turn(index,policy){
+ learner(index){
   if(this.actor()!==this.seat){
    this.endReason='illegal';
    this.fault=true;
@@ -257,7 +257,10 @@ export class GymSession{
   this.learnerChoice=chosen?actionKey(chosen):'';
   this.learnerLine=actionLine(chosen);
   this.learnerDecision=this.state?.pending?.kind||this.state?.phase||'';
-  const applied=this.applyIndex(index);
+  return this.applyIndex(index);
+ }
+ turn(index,policy){
+  const applied=this.learner(index);
   if(this.endReason||!applied)return applied;
   return applied+this.advance(policy);
  }
@@ -284,6 +287,7 @@ export class GymSession{
    winner:this.endReason==='normal'?this.state.winner:null,
    endReason:this.endReason,fault:this.fault,error:this.error,steps:this.steps,
    engineSteps,engineTotal:this.steps,legalCount:mapped?mapped.byIndex.size:0,
+   active:this.state?.active??null,
    opportunity:this.learnerOpportunity,
    learnerChoice:this.learnerChoice||'',
    learnerLine:this.learnerLine||'',
@@ -360,7 +364,8 @@ function handle(session,request){
  if(cmd==='reset'){
   session.reset(request);
   if(request.advance===true&&!session.endReason)engineSteps=session.advance(request.policy||'rule');
- }else if(cmd==='step')engineSteps=session.applyIndex(request.index);
+ } else if(cmd==='step')engineSteps=session.applyIndex(request.index);
+ else if(cmd==='learner')engineSteps=session.learner(request.index);
  else if(cmd==='advance')engineSteps=session.advance(request.policy||'rule');
  else if(cmd==='turn')engineSteps=session.turn(request.index,request.policy||'rule');
  else if(cmd==='one'){
@@ -374,6 +379,17 @@ function handle(session,request){
   const mapped=session.mapLegal();
   return {ok:!session.fault,shapes:mapped?[...mapped.byIndex.values()].map(publicShape):[],
    endReason:session.endReason,error:session.error};
+ }else if(cmd==='catalog'){
+  const mapped=session.mapLegal();
+  const catalog=[];
+  if(mapped)for(const [index,action] of mapped.byIndex){
+   catalog.push({index,type:action?.type||'',mode:typeof action?.mode==='string'?action.mode:''});
+  }
+  return {
+   ok:!session.fault,catalog,actor:session.actor(),active:session.state?.active??null,
+   decision:session.state?.pending?.kind||session.state?.phase||'',
+   endReason:session.endReason,error:session.error
+  };
  }else return {ok:false,error:'unknown-command',endReason:'engine_error',fault:true};
  const view=session.view(engineSteps);
  view.engineMs=performance.now()-started;
