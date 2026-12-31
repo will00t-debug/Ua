@@ -366,6 +366,15 @@ class UnionArenaSingleDeckEnv(gym.Env):
             self._abort(view.get("endReason") or "illegal", view.get("error") or "collect failed")
         return view
 
+    def reference(self, student_index: int, timeout: float = 120) -> dict:
+        view = self._rpc({"cmd": "reference", "index": int(student_index)}, timeout=timeout)
+        if view.get("fault") or view.get("ok") is False:
+            self._abort(view.get("endReason") or "illegal", view.get("error") or "reference failed")
+        text = json.dumps({key: value for key, value in view.items() if key in ("student", "teacher")})
+        if "uid" in text:
+            raise RuntimeError("reference leaked a private id")
+        return view
+
     def advise(self, policy: str | None = None) -> int:
         chosen = policy or self.learner_policy
         if chosen not in NAMED:
@@ -419,6 +428,9 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "last_type": view.get("lastType"),
             "last_line": view.get("lastLine"),
             "turn": view.get("turn"),
+            "active": view.get("active"),
+            "phase": view.get("phase") or "",
+            "pending_kind": view.get("pendingKind") or "",
             "engine_ms": self.last_engine_ms,
             "wire_bytes": self.last_bytes,
         }

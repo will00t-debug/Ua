@@ -1,0 +1,102 @@
+{
+  "policy": "MaskableActorCriticPolicy",
+  "actor": "4982 to 64, tanh, 64, tanh, linear 3815",
+  "value": "4982 to 64, tanh, 64, tanh, linear 1, left at initialization and unused for these decisions",
+  "parameters": 894184,
+  "actor_parameters": 571047,
+  "tensors": [
+    {
+      "name": "mlp_extractor.policy_net.0.weight",
+      "shape": [
+        64,
+        4982
+      ],
+      "params": 318848
+    },
+    {
+      "name": "mlp_extractor.policy_net.0.bias",
+      "shape": [
+        64
+      ],
+      "params": 64
+    },
+    {
+      "name": "mlp_extractor.policy_net.2.weight",
+      "shape": [
+        64,
+        64
+      ],
+      "params": 4096
+    },
+    {
+      "name": "mlp_extractor.policy_net.2.bias",
+      "shape": [
+        64
+      ],
+      "params": 64
+    },
+    {
+      "name": "mlp_extractor.value_net.0.weight",
+      "shape": [
+        64,
+        4982
+      ],
+      "params": 318848
+    },
+    {
+      "name": "mlp_extractor.value_net.0.bias",
+      "shape": [
+        64
+      ],
+      "params": 64
+    },
+    {
+      "name": "mlp_extractor.value_net.2.weight",
+      "shape": [
+        64,
+        64
+      ],
+      "params": 4096
+    },
+    {
+      "name": "mlp_extractor.value_net.2.bias",
+      "shape": [
+        64
+      ],
+      "params": 64
+    },
+    {
+      "name": "action_net.weight",
+      "shape": [
+        3815,
+        64
+      ],
+      "params": 244160
+    },
+    {
+      "name": "action_net.bias",
+      "shape": [
+        3815
+      ],
+      "params": 3815
+    },
+    {
+      "name": "value_net.weight",
+      "shape": [
+        1,
+        64
+      ],
+      "params": 64
+    },
+    {
+      "name": "value_net.bias",
+      "shape": [
+        1
+      ],
+      "params": 1
+    }
+  ],
+  "action_dim": 3815,
+  "play_index": "((handSlot * 2 + line) * 4 + cell) * 2 + replace",
+  "sharing": "The action layer has one independent row of 64 weights for each of the 3815 indexes. A card in a different hand slot, line, or cell is a different output. Nothing in the layer ties those rows together."
+}
