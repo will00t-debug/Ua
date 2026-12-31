@@ -1,0 +1,23 @@
+{
+  "n_seeds": 16,
+  "seed_start": 480000,
+  "budget_minutes": 70.0,
+  "projected_minutes": {
+    "8": 26.54,
+    "16": 53.07,
+    "32": 106.14
+  },
+  "projection_exceeds_budget": false,
+  "probe_seeds": [
+    479900,
+    479901,
+    479902,
+    479903
+  ],
+  "probe_ppo_wall_s": 45.235,
+  "probe_mirror_wall_s": 129.646,
+  "probe_games_each": 16,
+  "full_games_at_32": 1536,
+  "includes_rewards": false,
+  "locked_before_results": true
+}

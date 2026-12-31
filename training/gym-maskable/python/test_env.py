@@ -202,6 +202,36 @@ def test_frozen_opponent_uses_its_own_turn_and_stays_frozen():
         env.close()
 
 
+def test_coverage_and_named_advice_stay_legal():
+    env = UnionArenaSingleDeckEnv(
+        opponent="rule", randomize_first=False, max_steps=40,
+        timeout_s=60, coverage=True, learner_policy="rule",
+    )
+    try:
+        env.reset(options={"match_seed": 194802, "first": 0, "seat": 0, "policy_seed": 5})
+        index = env.advise()
+        _obs, _reward, terminated, truncated, info = env.step(index)
+        coverage = info.get("coverage") or {}
+        text = json.dumps(coverage)
+        assert "uid" not in text
+        assert coverage.get("raid", {}).get("seen") is not None
+        assert info["learner_choice"]
+        assert not terminated or info["end_reason"] == "normal"
+        assert not truncated or info["end_reason"] in ("step_cap", "repeated_position", "normal")
+    finally:
+        env.close()
+    slow = UnionArenaSingleDeckEnv(
+        opponent="official-v2", randomize_first=False, max_steps=20,
+        timeout_s=60, learner_policy="official-v2",
+    )
+    try:
+        slow.reset(options={"match_seed": 194803, "first": 0, "seat": 0, "policy_seed": 6})
+        index = slow.advise()
+        assert bool(slow.action_masks()[index])
+    finally:
+        slow.close()
+
+
 if __name__ == "__main__":
     test_reset_matches_width_and_mask()
     test_same_seed_replays_and_seats_differ()
@@ -212,4 +242,5 @@ if __name__ == "__main__":
     test_maskable_ppo_can_read_the_mask()
     test_engine_total_counts_the_whole_episode()
     test_frozen_opponent_uses_its_own_turn_and_stays_frozen()
+    test_coverage_and_named_advice_stay_legal()
     print("python tests passed")
