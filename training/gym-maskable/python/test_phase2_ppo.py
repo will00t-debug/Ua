@@ -75,7 +75,8 @@ def test_faults_are_excluded_and_gae_uses_the_return():
     assert sample_disposition("normal", False) == "terminal"
     assert sample_disposition("step_cap", False) == "bootstrap"
     assert sample_disposition("repeated_position", False) == "bootstrap"
-    assert sample_disposition("representation_cap", False) == "bootstrap"
+    assert sample_disposition("representation_cap", False) == "exclude"
+    assert sample_disposition("representation", False) == "exclude"
     buffer = RolloutBuffer(
         2, spaces.Box(-1, 1, (4,), np.float32), spaces.Discrete(3),
         device="cpu", gamma=0.5, gae_lambda=1.0, n_envs=1,

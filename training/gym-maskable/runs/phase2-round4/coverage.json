@@ -1,0 +1,392 @@
+{
+  "round": "phase2-round4",
+  "fabricated": false,
+  "note": "Labels of the saved train.json files. Missing spans stay unrecorded. No counts were filled in.",
+  "program": "unrecorded",
+  "representation_cap_in_these_files": "The resumed code stored an outside-cap as representation_cap and bootstrapped the pre-action observation with reward 0. Those counts remain as recorded. They are not recomputed.",
+  "lines": [
+    {
+      "name": "B-line-1",
+      "endpoint_steps": 32768,
+      "resumed_from": 24576,
+      "recorded_updates": {
+        "count": 16,
+        "first_timesteps": 25088,
+        "last_timesteps": 32768
+      },
+      "recorded_endings": {
+        "normal": 95
+      },
+      "recorded_faults": [],
+      "recorded_wall_s": 340.9,
+      "unrecorded_before_step": 24576,
+      "interaction_steps": "unrecorded",
+      "program": "unrecorded",
+      "rng_at_resume": "reset, not restored",
+      "env_state_at_resume": "reset, not restored",
+      "recorded_metrics": {
+        "approx_kl": {
+          "min": 0.000713,
+          "max": 0.006054,
+          "first": 0.00368,
+          "last": 0.001732,
+          "negative": 0,
+          "count": 16
+        },
+        "entropy_loss": {
+          "min": -0.645903,
+          "max": -0.486802,
+          "first": -0.577631,
+          "last": -0.504374,
+          "negative": 16,
+          "count": 16
+        },
+        "clip_fraction": {
+          "min": 0.000488,
+          "max": 0.028809,
+          "first": 0.017578,
+          "last": 0.007812,
+          "negative": 0,
+          "count": 16
+        },
+        "explained_variance": {
+          "min": -0.208231,
+          "max": 0.577583,
+          "first": 0.332597,
+          "last": 0.27087,
+          "negative": 2,
+          "count": 16
+        },
+        "value_loss": {
+          "min": 0.05255,
+          "max": 0.158472,
+          "first": 0.068045,
+          "last": 0.103468,
+          "negative": 0,
+          "count": 16
+        }
+      },
+      "source": "training/gym-maskable/runs/phase2-round4/ppo/B-line-1/train.json"
+    },
+    {
+      "name": "B-line-2",
+      "endpoint_steps": 32768,
+      "resumed_from": 16384,
+      "recorded_updates": {
+        "count": 32,
+        "first_timesteps": 16896,
+        "last_timesteps": 32768
+      },
+      "recorded_endings": {
+        "normal": 193,
+        "representation_cap": 1
+      },
+      "recorded_faults": [],
+      "recorded_wall_s": 661.8,
+      "unrecorded_before_step": 16384,
+      "interaction_steps": "unrecorded",
+      "program": "unrecorded",
+      "rng_at_resume": "reset, not restored",
+      "env_state_at_resume": "reset, not restored",
+      "recorded_metrics": {
+        "approx_kl": {
+          "min": 0.00103,
+          "max": 0.004474,
+          "first": 0.002609,
+          "last": 0.001726,
+          "negative": 0,
+          "count": 32
+        },
+        "entropy_loss": {
+          "min": -0.651552,
+          "max": -0.51543,
+          "first": -0.61828,
+          "last": -0.565139,
+          "negative": 32,
+          "count": 32
+        },
+        "clip_fraction": {
+          "min": 0.003418,
+          "max": 0.017578,
+          "first": 0.009277,
+          "last": 0.008789,
+          "negative": 0,
+          "count": 32
+        },
+        "explained_variance": {
+          "min": -0.423222,
+          "max": 0.600874,
+          "first": 0.091435,
+          "last": 0.239301,
+          "negative": 4,
+          "count": 32
+        },
+        "value_loss": {
+          "min": 0.057088,
+          "max": 0.14773,
+          "first": 0.080235,
+          "last": 0.119065,
+          "negative": 0,
+          "count": 32
+        }
+      },
+      "source": "training/gym-maskable/runs/phase2-round4/ppo/B-line-2/train.json"
+    },
+    {
+      "name": "B-line-3",
+      "endpoint_steps": 32768,
+      "resumed_from": null,
+      "recorded_updates": {
+        "count": 64,
+        "first_timesteps": 512,
+        "last_timesteps": 32768
+      },
+      "recorded_endings": {
+        "normal": 414,
+        "representation_cap": 1
+      },
+      "recorded_faults": [],
+      "recorded_wall_s": 1358.6,
+      "unrecorded_before_step": null,
+      "interaction_steps": "unrecorded",
+      "program": "unrecorded",
+      "rng_at_resume": null,
+      "env_state_at_resume": null,
+      "recorded_metrics": {
+        "approx_kl": {
+          "min": 0.000799,
+          "max": 0.005777,
+          "first": 0.002753,
+          "last": 0.00084,
+          "negative": 0,
+          "count": 64
+        },
+        "entropy_loss": {
+          "min": -0.68033,
+          "max": -0.515178,
+          "first": -0.617131,
+          "last": -0.577581,
+          "negative": 64,
+          "count": 64
+        },
+        "clip_fraction": {
+          "min": 0.001953,
+          "max": 0.028809,
+          "first": 0.019531,
+          "last": 0.001953,
+          "negative": 0,
+          "count": 64
+        },
+        "explained_variance": {
+          "min": -0.684832,
+          "max": 0.647882,
+          "first": -0.684832,
+          "last": 0.440695,
+          "negative": 9,
+          "count": 64
+        },
+        "value_loss": {
+          "min": 0.026507,
+          "max": 0.155115,
+          "first": 0.125276,
+          "last": 0.111402,
+          "negative": 0,
+          "count": 64
+        }
+      },
+      "source": "training/gym-maskable/runs/phase2-round4/ppo/B-line-3/train.json"
+    },
+    {
+      "name": "C-line-1",
+      "endpoint_steps": 32768,
+      "resumed_from": null,
+      "recorded_updates": {
+        "count": 64,
+        "first_timesteps": 512,
+        "last_timesteps": 32768
+      },
+      "recorded_endings": {
+        "normal": 412,
+        "representation_cap": 3
+      },
+      "recorded_faults": [],
+      "recorded_wall_s": 1409.9,
+      "unrecorded_before_step": null,
+      "interaction_steps": "unrecorded",
+      "program": "unrecorded",
+      "rng_at_resume": null,
+      "env_state_at_resume": null,
+      "recorded_metrics": {
+        "approx_kl": {
+          "min": 0.003844,
+          "max": 0.018403,
+          "first": 0.008858,
+          "last": 0.008681,
+          "negative": 0,
+          "count": 64
+        },
+        "entropy_loss": {
+          "min": -0.61984,
+          "max": -0.434078,
+          "first": -0.459548,
+          "last": -0.510578,
+          "negative": 64,
+          "count": 64
+        },
+        "clip_fraction": {
+          "min": 0.01709,
+          "max": 0.068848,
+          "first": 0.058594,
+          "last": 0.033691,
+          "negative": 0,
+          "count": 64
+        },
+        "explained_variance": {
+          "min": -0.27725,
+          "max": 0.769684,
+          "first": 0.146619,
+          "last": 0.357893,
+          "negative": 5,
+          "count": 64
+        },
+        "value_loss": {
+          "min": 0.038766,
+          "max": 0.178175,
+          "first": 0.153319,
+          "last": 0.098128,
+          "negative": 0,
+          "count": 64
+        }
+      },
+      "source": "training/gym-maskable/runs/phase2-round4/ppo/C-line-1/train.json"
+    },
+    {
+      "name": "C-line-2",
+      "endpoint_steps": 32768,
+      "resumed_from": null,
+      "recorded_updates": {
+        "count": 64,
+        "first_timesteps": 512,
+        "last_timesteps": 32768
+      },
+      "recorded_endings": {
+        "normal": 393,
+        "representation_cap": 5
+      },
+      "recorded_faults": [],
+      "recorded_wall_s": 1406.8,
+      "unrecorded_before_step": null,
+      "interaction_steps": "unrecorded",
+      "program": "unrecorded",
+      "rng_at_resume": null,
+      "env_state_at_resume": null,
+      "recorded_metrics": {
+        "approx_kl": {
+          "min": 0.00335,
+          "max": 0.013705,
+          "first": 0.01141,
+          "last": 0.010555,
+          "negative": 0,
+          "count": 64
+        },
+        "entropy_loss": {
+          "min": -0.543001,
+          "max": -0.39415,
+          "first": -0.515546,
+          "last": -0.483726,
+          "negative": 64,
+          "count": 64
+        },
+        "clip_fraction": {
+          "min": 0.016113,
+          "max": 0.072754,
+          "first": 0.054688,
+          "last": 0.045898,
+          "negative": 0,
+          "count": 64
+        },
+        "explained_variance": {
+          "min": -0.244408,
+          "max": 0.738612,
+          "first": -0.244408,
+          "last": 0.541557,
+          "negative": 4,
+          "count": 64
+        },
+        "value_loss": {
+          "min": 0.037452,
+          "max": 0.126501,
+          "first": 0.073629,
+          "last": 0.097382,
+          "negative": 0,
+          "count": 64
+        }
+      },
+      "source": "training/gym-maskable/runs/phase2-round4/ppo/C-line-2/train.json"
+    },
+    {
+      "name": "C-line-3",
+      "endpoint_steps": 32768,
+      "resumed_from": null,
+      "recorded_updates": {
+        "count": 64,
+        "first_timesteps": 512,
+        "last_timesteps": 32768
+      },
+      "recorded_endings": {
+        "normal": 396,
+        "representation_cap": 4
+      },
+      "recorded_faults": [],
+      "recorded_wall_s": 1423.4,
+      "unrecorded_before_step": null,
+      "interaction_steps": "unrecorded",
+      "program": "unrecorded",
+      "rng_at_resume": null,
+      "env_state_at_resume": null,
+      "recorded_metrics": {
+        "approx_kl": {
+          "min": 0.003402,
+          "max": 0.019234,
+          "first": 0.008877,
+          "last": 0.007363,
+          "negative": 0,
+          "count": 64
+        },
+        "entropy_loss": {
+          "min": -0.632773,
+          "max": -0.41714,
+          "first": -0.41714,
+          "last": -0.632773,
+          "negative": 64,
+          "count": 64
+        },
+        "clip_fraction": {
+          "min": 0.01709,
+          "max": 0.074707,
+          "first": 0.047363,
+          "last": 0.035156,
+          "negative": 0,
+          "count": 64
+        },
+        "explained_variance": {
+          "min": -0.424824,
+          "max": 0.702235,
+          "first": 0.363008,
+          "last": 0.306392,
+          "negative": 3,
+          "count": 64
+        },
+        "value_loss": {
+          "min": 0.0284,
+          "max": 0.143849,
+          "first": 0.071583,
+          "last": 0.107684,
+          "negative": 0,
+          "count": 64
+        }
+      },
+      "source": "training/gym-maskable/runs/phase2-round4/ppo/C-line-3/train.json"
+    }
+  ]
+}

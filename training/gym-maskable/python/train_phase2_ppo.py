@@ -42,6 +42,13 @@ from gym_union_arena.env import (
 )
 from gym_union_arena.monitor import DecisionTally
 from gym_union_arena.paired_data import schema_from_node
+from gym_union_arena.segment_journal import (
+    SegmentJournal,
+    discard_record,
+    program_version,
+    resume_record,
+    update_record,
+)
 from train_phase2_bc import make_policy
 from train_round2 import sha256
 
@@ -288,11 +295,19 @@ def open_vec(bases: list):
 
 
 class Trace(BaseCallback):
-    def __init__(self, line_dir: Path, wall_cap_s: float):
+    def __init__(self, line_dir: Path, wall_cap_s: float, journal: SegmentJournal | None = None,
+                 seeds: list | None = None, program: str = "unrecorded", rollout_steps: int = 0,
+                 origin: float | None = None, history_complete: bool = False):
         super().__init__()
         self.line_dir = line_dir
         self.wall_cap_s = wall_cap_s
+        self.journal = journal
+        self.seeds = list(seeds or [])
+        self.program = program
+        self.rollout_steps = int(rollout_steps)
+        self.history_complete = bool(history_complete)
         self.started = time.perf_counter()
+        self.origin = self.started if origin is None else origin
         self.saved = set()
         self.updates = []
         self.endings = Counter()
@@ -303,6 +318,7 @@ class Trace(BaseCallback):
         self._mark = None
         self._rollout_ended = None
         self.stopped = None
+        self.interaction = 0
 
     def _on_training_start(self) -> None:
         self.started = time.perf_counter()
@@ -319,6 +335,7 @@ class Trace(BaseCallback):
     def _on_step(self) -> bool:
         infos = self.locals["infos"]
         dones = self.locals["dones"]
+        self.interaction += len(infos)
         for info, done in zip(infos, dones):
             if done:
                 reason = info.get("end_reason") or "unknown"
@@ -360,6 +377,19 @@ class Trace(BaseCallback):
         if self.updates and self.updates[-1]["timesteps"] == row["timesteps"]:
             return
         self.updates.append(row)
+        if self.journal is not None:
+            now = time.perf_counter()
+            process_s = now - self.origin
+            self.journal.append(update_record(
+                learner_steps=row["timesteps"],
+                interaction_steps=self.interaction,
+                rollout_steps=self.rollout_steps,
+                seeds=self.seeds,
+                program=self.program,
+                elapsed_s=now - self.started,
+                process_s=process_s,
+                cumulative_s=process_s if self.history_complete else "unrecorded",
+            ))
 
     def _save_if_needed(self) -> None:
         step = int(self.model.num_timesteps)
@@ -599,6 +629,10 @@ def train_locked() -> None:
         source = bc_path(kind, line)
         blob = load_bc(source)
         bases = [int(item) for item in lock["match_bases"][name]]
+        journal = SegmentJournal(line_dir / "segments.jsonl")
+        program = program_version(REPO)
+        rollout = int(hyper["n_steps"]) * int(hyper["n_envs"])
+        history_complete = latest_snapshot(line_dir) is None
         print(f"train {name} bases {bases}", flush=True)
         envs = open_vec(bases)
         faults = []
@@ -630,9 +664,13 @@ def train_locked() -> None:
                 obs_batch = np.asarray(envs.reset())
                 model._last_obs = obs_batch
                 model._last_episode_starts = np.ones((len(bases),), dtype=bool)
+                journal.append(resume_record(resumed_from, bases, program))
                 print(f"resume {name} from step {resumed_from}", flush=True)
             while int(model.num_timesteps) < STEPS and len(faults) <= 3:
-                trace = Trace(line_dir, float(lock["line_wall_cap_s"]))
+                trace = Trace(
+                    line_dir, float(lock["line_wall_cap_s"]), journal, bases, program, rollout,
+                    origin=started, history_complete=history_complete,
+                )
                 traces.append(trace)
                 try:
                     remaining = STEPS - int(model.num_timesteps)
@@ -646,6 +684,14 @@ def train_locked() -> None:
                         "reason": getattr(error, "reason", "worker-exit"),
                         "detail": str(error)[:500],
                     })
+                    journal.append(discard_record(
+                        interaction_steps=trace.interaction,
+                        fault=faults[-1]["reason"],
+                        seeds=bases,
+                        program=program,
+                        process_s=time.perf_counter() - started,
+                        cumulative_s=(time.perf_counter() - started) if history_complete else "unrecorded",
+                    ))
                     print(f"{name} excluded a fault ({len(faults)})", flush=True)
                     close_quiet(envs)
                     snapshot = latest_snapshot(line_dir)
@@ -659,6 +705,9 @@ def train_locked() -> None:
                     model._last_obs = obs_batch
                     model._last_episode_starts = np.ones((len(bases),), dtype=bool)
                     resumed_from = snapshot[0]
+                    journal.append(resume_record(
+                        resumed_from, bases, program, process_s=time.perf_counter() - started
+                    ))
                     print(f"resume {name} from step {resumed_from}", flush=True)
             elapsed = time.perf_counter() - started
             reached = int(model.num_timesteps)
@@ -709,6 +758,8 @@ def train_locked() -> None:
                 "normal_games": int(endings.get("normal", 0)),
                 "bootstrap_games": int(sum(endings.get(reason, 0) for reason in BOOTSTRAP)),
                 "excluded_faults": faults,
+                "segments": str((line_dir / "segments.jsonl").relative_to(REPO)),
+                "program": program,
             }
             (line_dir / "train.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             print(f"done {name} steps {reached} complete {record['complete']}", flush=True)

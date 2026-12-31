@@ -19,6 +19,9 @@ function safeDetail(value){
 export const HAND=16;
 export const BOARD=16;
 export const OUTSIDE=24;
+// One white-sword deck is 50 cards. Version 3 can name every card in that
+// pile. Slots 0..23 keep the version-2 indices; later slots are appended.
+export const OUTSIDE_FULL=50;
 export const REMOVED=50;
 export const WINDOW=8;
 export const AP_CAP=8;
@@ -107,6 +110,35 @@ const LAYOUT=familyLayout();
 const FAMILY=new Map(LAYOUT.families.map(family=>[family.name,family]));
 export const ACTION_DIM=LAYOUT.n;
 export const ACTION_FAMILIES=LAYOUT.families;
+
+function layoutWith(families,cursor,name,size){
+ families.push({name,start:cursor,size});
+ return cursor+size;
+}
+let V3=null;
+export function actionLayout(version=2){
+ if(version!==2&&version!==3)throw new ContractError('schema-version',String(version));
+ if(version===2)return {families:LAYOUT.families,n:LAYOUT.n,outside:OUTSIDE};
+ if(V3)return V3;
+ const families=LAYOUT.families.map(family=>({...family}));
+ const extra=OUTSIDE_FULL-OUTSIDE;
+ let cursor=LAYOUT.n;
+ cursor=layoutWith(families,cursor,'playOutsideExtra',extra*2*4*2);
+ cursor=layoutWith(families,cursor,'outsideExtra',extra);
+ V3={families,n:cursor,outside:OUTSIDE_FULL};
+ return V3;
+}
+function atVersion(version,name,offset){
+ const family=actionLayout(version).families.find(item=>item.name===name);
+ if(!family)throw new ContractError('unknown-family',name);
+ if(!Number.isInteger(offset)||offset<0||offset>=family.size)
+  throw new ContractError('index-range',name+' '+offset);
+ return family.start+offset;
+}
+function outsideSlot(state,actor,uid,version){
+ const cap=version===3?OUTSIDE_FULL:OUTSIDE;
+ return zoneIndex(state.players[actor].outside,uid,cap,'outside-cap');
+}
 
 export function pairIndex(left,right){
  const i=Math.min(left,right);
@@ -247,7 +279,8 @@ function shapeOf(action){
  return (action?.type||'?')+(action?.mode?'/'+action.mode:'')+' ['+keys.join(',')+']';
 }
 
-export function encodeAction(state,action){
+export function encodeAction(state,action,version=2){
+ if(version!==2&&version!==3)throw new ContractError('schema-version',String(version));
  if(!action||typeof action.type!=='string')throw new ContractError('unmapped-action',shapeOf(action));
  const actor=state.pending?.player??state.active;
  const type=action.type;
@@ -311,9 +344,11 @@ export function encodeAction(state,action){
   const slot=requireSlot(action);
   const replace=replaceBit(action);
   if(action.from==='outside'){
-   const source=zoneIndex(state.players[actor].outside,action.uid,OUTSIDE,'outside-cap');
+   const source=outsideSlot(state,actor,action.uid,version);
    if(source<0)throw new ContractError('unmapped-action',shapeOf(action));
-   return at('playOutside',((source*2+line)*4+slot)*2+replace);
+   const local=((source>=OUTSIDE?source-OUTSIDE:source)*2+line)*4+slot;
+   const family=source>=OUTSIDE?'playOutsideExtra':'playOutside';
+   return atVersion(source>=OUTSIDE?3:2,family,local*2+replace);
   }
   if(action.from)throw new ContractError('unmapped-play-from',action.from);
   const source=handSlot(state,actor,action.uid);
@@ -373,8 +408,9 @@ export function encodeAction(state,action){
   return at('window',verb*WINDOW+slot);
  }
  if(type==='chooseOutsideRecovery'){
-  const slot=zoneIndex(state.players[actor].outside,action.uid,OUTSIDE,'outside-cap');
+  const slot=outsideSlot(state,actor,action.uid,version);
   if(slot<0)throw new ContractError('unmapped-action',shapeOf(action));
+  if(slot>=OUTSIDE)return atVersion(3,'outsideExtra',slot-OUTSIDE);
   return at('outside',slot);
  }
  if(type==='chooseAttackLife'){
@@ -413,14 +449,15 @@ export function canonicalAction(action){
  return JSON.stringify(action,keys);
 }
 
-export function legalActionMap(pack,state){
+export function legalActionMap(pack,state,version=2){
+ if(version!==2&&version!==3)throw new ContractError('schema-version',String(version));
  if(state.status!=='playing')return {actor:null,byIndex:new Map(),legal:[]};
  const actor=state.pending?.player??state.active;
  const legal=legalUniversalActions(pack,state);
  if(!legal.length)throw new ContractError('no-legal-action');
  const byIndex=new Map();
  for(const action of legal){
-  const index=encodeAction(state,action);
+  const index=encodeAction(state,action,version);
   const previous=byIndex.get(index);
   if(previous&&canonicalAction(previous)!==canonicalAction(action))
    throw new ContractError('action-collision',shapeOf(action)+' ~ '+shapeOf(previous));
