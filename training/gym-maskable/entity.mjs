@@ -97,7 +97,7 @@ const OFFSETS=offsets();
 
 export function schema(){
  return {
-  version:1,
+  version:2,
   maxEntities:MAX_ENTITIES,
   maxCandidates:MAX_CANDIDATES,
   selectCap:SELECT_CAP,
@@ -111,9 +111,11 @@ export function schema(){
   pointerSelect:5,pointerGroup:5+SELECT_CAP,pointerChosen:5+SELECT_CAP*2,
   roles:ROLES,actionTypes:ACTION_TYPES,modes:MODES,fromZones:FROM_ZONES,
   entityNames:ENTITY_LAYOUT.names,candidateNames:CANDIDATE_LAYOUT.names,
-  notes:[
+   notes:[
    'uids and the match seed are not features',
-   'hand order is the hand entity order; board slot and stack index stay in place',
+   'a hand card has no absolute hand-index feature; the index is only the step-local map to its stable action',
+   'board slot, life index, and stack index stay on those entities',
+   'select pointers are an unordered set; group pointers keep window and effect order',
    'a candidate past maxCandidates or a selection past selectCap throws',
    'omitted raid line is recorded as lineOmitted and uses the front cell the stable index executes'
   ]
@@ -402,8 +404,8 @@ export function encodePosition(pack,state,actor,history,first,mapped=null){
   put(rows[context],'lifeDefenderMe',pending.defender===actor?1:0);
 
  if((me.hand||[]).length>HAND)throw new ContractError('hand-cap',String(me.hand.length));
- (me.hand||[]).forEach((card,index)=>{
-  add({role:'hand',owner:actor,occupied:1,order:index,cardId:card.cardId,ready:true},card.uid);
+ (me.hand||[]).forEach(card=>{
+  add({role:'hand',owner:actor,occupied:1,cardId:card.cardId,ready:true},card.uid);
  });
  for(const owner of [actor,1-actor]){
   for(const line of ['front','energy']){

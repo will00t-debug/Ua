@@ -396,15 +396,18 @@ export class GymSession{
   const index=turns.indexOf(turn);
   return index<0?0:index+1;
  }
- collectMirror({seed,first,file,maxSteps=MAX_STEPS,store=true}={}){
+ collectMirror({seed,first,file,maxSteps=MAX_STEPS,store=true,paired=false}={}){
   const storeBin=store!==false;
   const binPath=storeBin?teacherFile(file):'';
   const metaPath=storeBin?binPath.replace(/\.bin$/,'')+'.json':'';
+  const pairPath=storeBin&&paired===true?binPath.replace(/\.bin$/,'')+'.pair':'';
   this.reset({
    seed,first,seat:0,policySeed:(seed^0xA5A5A5A5)>>>0,
    maxSteps,debug:false,coverage:false,trace:false
   });
-  const fd=storeBin?fs.openSync(binPath,'w'):0;
+  const fd=storeBin&&!pairPath?fs.openSync(binPath,'w'):0;
+  const pairFd=pairPath?fs.openSync(pairPath,'w'):0;
+  if(pairFd)writePairPreamble(pairFd);
   const decisions=[];
   try{
    while(this.state?.status==='playing'&&!this.endReason){
@@ -419,12 +422,16 @@ export class GymSession{
     const mask=Buffer.alloc(ACTION_DIM);
     for(const key of mapped.byIndex.keys())mask[key]=1;
     if(mask[index]!==1)throw new ContractError('teacher-mask');
-    if(storeBin){
+    if(fd){
      const record=Buffer.alloc(OBS_DIM*4+ACTION_DIM+4);
      Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).copy(record,0);
      mask.copy(record,OBS_DIM*4);
      record.writeInt32LE(index,OBS_DIM*4+ACTION_DIM);
      fs.writeSync(fd,record);
+    }
+    if(pairFd){
+     const encoded=encodePosition(PACK,this.state,actor,this.history,this.first,mapped);
+     writePairRecord(pairFd,obs,mask,index,encoded);
     }
     const trace=this.noteTrace(mapped,action);
     decisions.push({
@@ -443,7 +450,8 @@ export class GymSession{
     this.applyIndex(index);
    }
   }finally{
-   if(storeBin)fs.closeSync(fd);
+   if(fd)fs.closeSync(fd);
+   if(pairFd)fs.closeSync(pairFd);
   }
   const types={};
   for(const row of decisions)types[row.type]=(types[row.type]||0)+1;
@@ -458,7 +466,7 @@ export class GymSession{
    winner:this.state?.winner??null,steps:this.steps,
    decisions:storeBin?decisions.length:decisions,
    decisionCount:decisions.length,
-   binPath,metaPath,recordBytes:OBS_DIM*4+ACTION_DIM+4,
+   binPath,metaPath,pairPath,recordBytes:OBS_DIM*4+ACTION_DIM+4,
    obsDim:OBS_DIM,actionDim:ACTION_DIM,types
   };
  }
@@ -575,12 +583,75 @@ function actedCard(player,action){
  return {id:'',gen:0};
 }
 function teacherFile(file){
- const root=path.resolve('training/gym-maskable/runs/round6');
+ const roots=[
+  path.resolve('training/gym-maskable/runs/round6'),
+  path.resolve('training/gym-maskable/runs/phase2-round2')
+ ];
  const target=path.resolve(String(file||''));
- if(target!==root&&!target.startsWith(root+path.sep))
-  throw new ContractError('teacher-path');
+ const allowed=roots.some(root=>target===root||target.startsWith(root+path.sep));
+ if(!allowed)throw new ContractError('teacher-path');
  fs.mkdirSync(path.dirname(target),{recursive:true});
  return target;
+}
+function writePairPreamble(fd){
+ const spec=entitySchema();
+ const head=Buffer.alloc(20);
+ head.write('UA2P',0,'ascii');
+ head.writeUInt16LE(spec.entityDim,4);
+ head.writeUInt16LE(spec.candidateDim,6);
+ head.writeUInt16LE(spec.pointerDim,8);
+ head.writeUInt16LE(spec.obsDim>65535?0:spec.obsDim,10);
+ head.writeUInt16LE(ACTION_DIM,12);
+ head.writeUInt32LE(OBS_DIM,14);
+ head.writeUInt16LE(spec.version,18);
+ fs.writeSync(fd,head);
+}
+function writePairRecord(fd,flat,mask,action,encoded){
+ const spec=entitySchema();
+ const entityCount=encoded.rows.length;
+ const candidateCount=encoded.candidates.length;
+ const indices=encoded.candidates.map(candidate=>candidate.actionIndex).sort((left,right)=>left-right);
+ const legal=[];
+ for(let index=0;index<mask.length;index++)if(mask[index])legal.push(index);
+ if(indices.join(',')!==legal.join(','))throw new ContractError('pair-mask');
+ const bodyBytes=OBS_DIM*4+ACTION_DIM+4+4+
+  entityCount*spec.entityDim*4+
+  candidateCount*(spec.candidateDim+spec.pointerDim)*4+
+  candidateCount*2;
+ const body=Buffer.alloc(bodyBytes);
+ let cursor=0;
+ Buffer.from(flat.buffer,flat.byteOffset,flat.byteLength).copy(body,cursor);
+ cursor+=OBS_DIM*4;
+ mask.copy(body,cursor);
+ cursor+=ACTION_DIM;
+ body.writeInt32LE(action,cursor);
+ cursor+=4;
+ body.writeUInt16LE(entityCount,cursor);
+ body.writeUInt16LE(candidateCount,cursor+2);
+ cursor+=4;
+ for(const row of encoded.rows){
+  const view=Float32Array.from(row);
+  Buffer.from(view.buffer,view.byteOffset,view.byteLength).copy(body,cursor);
+  cursor+=view.byteLength;
+ }
+ for(const candidate of encoded.candidates){
+  const view=Float32Array.from(candidate.features);
+  Buffer.from(view.buffer,view.byteOffset,view.byteLength).copy(body,cursor);
+  cursor+=view.byteLength;
+ }
+ for(const candidate of encoded.candidates){
+  const view=Float32Array.from(candidate.pointers);
+  Buffer.from(view.buffer,view.byteOffset,view.byteLength).copy(body,cursor);
+  cursor+=view.byteLength;
+ }
+ for(const candidate of encoded.candidates){
+  body.writeInt16LE(candidate.actionIndex,cursor);
+  cursor+=2;
+ }
+ const size=Buffer.alloc(4);
+ size.writeUInt32LE(bodyBytes);
+ fs.writeSync(fd,size);
+ fs.writeSync(fd,body);
 }
 function zoneIds(zone){
  const ids=[];

@@ -1,0 +1,2162 @@
+{
+  "aborted": null,
+  "margin": 0.02,
+  "margin_source": "phase2 round 1 abc-config agreement_criterion.margin",
+  "capacity_note": "A, B, and C have different parameter counts. These are results of those configs, not an attribution to the transformer.",
+  "groups": {
+    "A": {
+      "val": {
+        "choice": 0.6079,
+        "raid": 0.3273,
+        "event": 0.2105,
+        "block": 0.5888,
+        "mulligan": 0.9875,
+        "end": 0.7127,
+        "continue": 0.5037
+      },
+      "test": {
+        "choice": 0.6012,
+        "raid": 0.32,
+        "event": 0.3158,
+        "block": 0.6254,
+        "mulligan": 0.9875,
+        "end": 0.7471,
+        "continue": 0.4812
+      }
+    },
+    "B": {
+      "val": {
+        "choice": 0.6989,
+        "raid": 0.4848,
+        "event": 0.5053,
+        "block": 0.7011,
+        "mulligan": 1.0,
+        "end": 0.7394,
+        "continue": 0.636
+      },
+      "test": {
+        "choice": 0.6796,
+        "raid": 0.425,
+        "event": 0.4,
+        "block": 0.7186,
+        "mulligan": 1.0,
+        "end": 0.6986,
+        "continue": 0.6102
+      }
+    },
+    "C": {
+      "val": {
+        "choice": 0.7107,
+        "raid": 0.503,
+        "event": 0.3579,
+        "block": 0.7083,
+        "mulligan": 1.0,
+        "end": 0.7309,
+        "continue": 0.6472
+      },
+      "test": {
+        "choice": 0.6958,
+        "raid": 0.455,
+        "event": 0.3368,
+        "block": 0.7348,
+        "mulligan": 0.9875,
+        "end": 0.7281,
+        "continue": 0.6195
+      }
+    }
+  },
+  "beats_A_on_agreement": {
+    "B": {
+      "val_gap": 0.091,
+      "test_gap": 0.0784,
+      "meets_registered_agreement": true
+    },
+    "C": {
+      "val_gap": 0.1028,
+      "test_gap": 0.0946,
+      "meets_registered_agreement": true
+    }
+  },
+  "lines": [
+    {
+      "aborted": false,
+      "epoch": 20,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-1.pt",
+      "sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "val": {
+        "cross_entropy": 0.59188,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3596,
+            "agreement": 0.7082
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 83,
+            "agreement": 0.503
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 28,
+            "agreement": 0.2947
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 377,
+            "agreement": 0.683
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 603,
+            "agreement": 0.7309
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1394,
+            "agreement": 0.6472
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.621816,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3724,
+            "agreement": 0.6936
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 91,
+            "agreement": 0.455
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 20,
+            "agreement": 0.2105
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 397,
+            "agreement": 0.7115
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 691,
+            "agreement": 0.7281
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1397,
+            "agreement": 0.6195
+          }
+        }
+      },
+      "seed": 194471,
+      "kind": "C",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 23.709,
+          "train_cross_entropy": 0.888081,
+          "val_cross_entropy": 0.767166,
+          "val_choice_agreement": 0.6331
+        },
+        {
+          "epoch": 2,
+          "wall_s": 22.513,
+          "train_cross_entropy": 0.732004,
+          "val_cross_entropy": 0.713342,
+          "val_choice_agreement": 0.6459
+        },
+        {
+          "epoch": 3,
+          "wall_s": 20.645,
+          "train_cross_entropy": 0.675517,
+          "val_cross_entropy": 0.65356,
+          "val_choice_agreement": 0.6768
+        },
+        {
+          "epoch": 4,
+          "wall_s": 19.412,
+          "train_cross_entropy": 0.65062,
+          "val_cross_entropy": 0.642779,
+          "val_choice_agreement": 0.6751
+        },
+        {
+          "epoch": 5,
+          "wall_s": 18.907,
+          "train_cross_entropy": 0.635229,
+          "val_cross_entropy": 0.639196,
+          "val_choice_agreement": 0.6721
+        },
+        {
+          "epoch": 6,
+          "wall_s": 18.612,
+          "train_cross_entropy": 0.618685,
+          "val_cross_entropy": 0.628729,
+          "val_choice_agreement": 0.6865
+        },
+        {
+          "epoch": 7,
+          "wall_s": 18.806,
+          "train_cross_entropy": 0.611139,
+          "val_cross_entropy": 0.613985,
+          "val_choice_agreement": 0.6877
+        },
+        {
+          "epoch": 8,
+          "wall_s": 19.212,
+          "train_cross_entropy": 0.598147,
+          "val_cross_entropy": 0.622988,
+          "val_choice_agreement": 0.6902
+        },
+        {
+          "epoch": 9,
+          "wall_s": 20.555,
+          "train_cross_entropy": 0.593726,
+          "val_cross_entropy": 0.606612,
+          "val_choice_agreement": 0.693
+        },
+        {
+          "epoch": 10,
+          "wall_s": 19.687,
+          "train_cross_entropy": 0.578507,
+          "val_cross_entropy": 0.606201,
+          "val_choice_agreement": 0.6955
+        },
+        {
+          "epoch": 11,
+          "wall_s": 20.226,
+          "train_cross_entropy": 0.574859,
+          "val_cross_entropy": 0.600996,
+          "val_choice_agreement": 0.6969
+        },
+        {
+          "epoch": 12,
+          "wall_s": 19.863,
+          "train_cross_entropy": 0.564891,
+          "val_cross_entropy": 0.59312,
+          "val_choice_agreement": 0.6991
+        },
+        {
+          "epoch": 13,
+          "wall_s": 19.723,
+          "train_cross_entropy": 0.556471,
+          "val_cross_entropy": 0.595162,
+          "val_choice_agreement": 0.7038
+        },
+        {
+          "epoch": 14,
+          "wall_s": 19.149,
+          "train_cross_entropy": 0.548484,
+          "val_cross_entropy": 0.588868,
+          "val_choice_agreement": 0.7024
+        },
+        {
+          "epoch": 15,
+          "wall_s": 19.361,
+          "train_cross_entropy": 0.538717,
+          "val_cross_entropy": 0.584721,
+          "val_choice_agreement": 0.7024
+        },
+        {
+          "epoch": 16,
+          "wall_s": 20.864,
+          "train_cross_entropy": 0.530016,
+          "val_cross_entropy": 0.592704,
+          "val_choice_agreement": 0.7044
+        },
+        {
+          "epoch": 17,
+          "wall_s": 21.305,
+          "train_cross_entropy": 0.523274,
+          "val_cross_entropy": 0.584935,
+          "val_choice_agreement": 0.7022
+        },
+        {
+          "epoch": 18,
+          "wall_s": 19.896,
+          "train_cross_entropy": 0.516829,
+          "val_cross_entropy": 0.589019,
+          "val_choice_agreement": 0.6959
+        },
+        {
+          "epoch": 19,
+          "wall_s": 19.944,
+          "train_cross_entropy": 0.509325,
+          "val_cross_entropy": 0.587734,
+          "val_choice_agreement": 0.7062
+        },
+        {
+          "epoch": 20,
+          "wall_s": 21.209,
+          "train_cross_entropy": 0.499136,
+          "val_cross_entropy": 0.59188,
+          "val_choice_agreement": 0.7082
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 20,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-2.pt",
+      "sha256": "c37d43472fcbe5755600513d0529a187aeb9a87a425f347df6a5a607db14bed5",
+      "val": {
+        "cross_entropy": 0.581227,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3644,
+            "agreement": 0.7176
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 86,
+            "agreement": 0.5212
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 39,
+            "agreement": 0.4105
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 401,
+            "agreement": 0.7264
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 595,
+            "agreement": 0.7212
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1422,
+            "agreement": 0.6602
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.606185,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3763,
+            "agreement": 0.7009
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 104,
+            "agreement": 0.52
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 40,
+            "agreement": 0.4211
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 423,
+            "agreement": 0.7581
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 645,
+            "agreement": 0.6797
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1472,
+            "agreement": 0.6528
+          }
+        }
+      },
+      "seed": 194472,
+      "kind": "C",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 22.142,
+          "train_cross_entropy": 0.904802,
+          "val_cross_entropy": 0.78429,
+          "val_choice_agreement": 0.6258
+        },
+        {
+          "epoch": 2,
+          "wall_s": 21.64,
+          "train_cross_entropy": 0.743675,
+          "val_cross_entropy": 0.695087,
+          "val_choice_agreement": 0.6562
+        },
+        {
+          "epoch": 3,
+          "wall_s": 19.643,
+          "train_cross_entropy": 0.683816,
+          "val_cross_entropy": 0.667918,
+          "val_choice_agreement": 0.6672
+        },
+        {
+          "epoch": 4,
+          "wall_s": 21.086,
+          "train_cross_entropy": 0.659585,
+          "val_cross_entropy": 0.656724,
+          "val_choice_agreement": 0.6739
+        },
+        {
+          "epoch": 5,
+          "wall_s": 20.988,
+          "train_cross_entropy": 0.642042,
+          "val_cross_entropy": 0.636561,
+          "val_choice_agreement": 0.6812
+        },
+        {
+          "epoch": 6,
+          "wall_s": 19.545,
+          "train_cross_entropy": 0.628124,
+          "val_cross_entropy": 0.62576,
+          "val_choice_agreement": 0.6837
+        },
+        {
+          "epoch": 7,
+          "wall_s": 18.948,
+          "train_cross_entropy": 0.620079,
+          "val_cross_entropy": 0.623851,
+          "val_choice_agreement": 0.6894
+        },
+        {
+          "epoch": 8,
+          "wall_s": 21.103,
+          "train_cross_entropy": 0.608695,
+          "val_cross_entropy": 0.620374,
+          "val_choice_agreement": 0.6875
+        },
+        {
+          "epoch": 9,
+          "wall_s": 20.432,
+          "train_cross_entropy": 0.593463,
+          "val_cross_entropy": 0.625071,
+          "val_choice_agreement": 0.6835
+        },
+        {
+          "epoch": 10,
+          "wall_s": 20.599,
+          "train_cross_entropy": 0.588708,
+          "val_cross_entropy": 0.609177,
+          "val_choice_agreement": 0.6898
+        },
+        {
+          "epoch": 11,
+          "wall_s": 19.251,
+          "train_cross_entropy": 0.575046,
+          "val_cross_entropy": 0.605508,
+          "val_choice_agreement": 0.694
+        },
+        {
+          "epoch": 12,
+          "wall_s": 21.155,
+          "train_cross_entropy": 0.568241,
+          "val_cross_entropy": 0.595643,
+          "val_choice_agreement": 0.7017
+        },
+        {
+          "epoch": 13,
+          "wall_s": 22.58,
+          "train_cross_entropy": 0.55721,
+          "val_cross_entropy": 0.589194,
+          "val_choice_agreement": 0.7034
+        },
+        {
+          "epoch": 14,
+          "wall_s": 21.948,
+          "train_cross_entropy": 0.550175,
+          "val_cross_entropy": 0.589551,
+          "val_choice_agreement": 0.7064
+        },
+        {
+          "epoch": 15,
+          "wall_s": 20.481,
+          "train_cross_entropy": 0.546214,
+          "val_cross_entropy": 0.588612,
+          "val_choice_agreement": 0.703
+        },
+        {
+          "epoch": 16,
+          "wall_s": 21.039,
+          "train_cross_entropy": 0.538176,
+          "val_cross_entropy": 0.588173,
+          "val_choice_agreement": 0.7058
+        },
+        {
+          "epoch": 17,
+          "wall_s": 20.835,
+          "train_cross_entropy": 0.531096,
+          "val_cross_entropy": 0.582698,
+          "val_choice_agreement": 0.7093
+        },
+        {
+          "epoch": 18,
+          "wall_s": 18.355,
+          "train_cross_entropy": 0.522125,
+          "val_cross_entropy": 0.590196,
+          "val_choice_agreement": 0.7083
+        },
+        {
+          "epoch": 19,
+          "wall_s": 19.277,
+          "train_cross_entropy": 0.518079,
+          "val_cross_entropy": 0.588049,
+          "val_choice_agreement": 0.7082
+        },
+        {
+          "epoch": 20,
+          "wall_s": 20.277,
+          "train_cross_entropy": 0.506563,
+          "val_cross_entropy": 0.581227,
+          "val_choice_agreement": 0.7176
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 19,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-3.pt",
+      "sha256": "e7af9fe5449658a1956e7beebf8741030687ecbd40055dfe02c6b431380c84af",
+      "val": {
+        "cross_entropy": 0.597331,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3609,
+            "agreement": 0.7107
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 79,
+            "agreement": 0.4788
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 34,
+            "agreement": 0.3579
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 391,
+            "agreement": 0.7083
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 641,
+            "agreement": 0.777
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1366,
+            "agreement": 0.6342
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.604949,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3736,
+            "agreement": 0.6958
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 88,
+            "agreement": 0.44
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 32,
+            "agreement": 0.3368
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 410,
+            "agreement": 0.7348
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 78,
+            "agreement": 0.975
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 718,
+            "agreement": 0.7566
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1382,
+            "agreement": 0.6129
+          }
+        }
+      },
+      "seed": 194473,
+      "kind": "C",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 19.799,
+          "train_cross_entropy": 0.891794,
+          "val_cross_entropy": 0.776845,
+          "val_choice_agreement": 0.6276
+        },
+        {
+          "epoch": 2,
+          "wall_s": 20.156,
+          "train_cross_entropy": 0.735492,
+          "val_cross_entropy": 0.688673,
+          "val_choice_agreement": 0.664
+        },
+        {
+          "epoch": 3,
+          "wall_s": 20.783,
+          "train_cross_entropy": 0.681205,
+          "val_cross_entropy": 0.67132,
+          "val_choice_agreement": 0.6654
+        },
+        {
+          "epoch": 4,
+          "wall_s": 19.204,
+          "train_cross_entropy": 0.650579,
+          "val_cross_entropy": 0.639572,
+          "val_choice_agreement": 0.6776
+        },
+        {
+          "epoch": 5,
+          "wall_s": 21.147,
+          "train_cross_entropy": 0.62878,
+          "val_cross_entropy": 0.630718,
+          "val_choice_agreement": 0.6861
+        },
+        {
+          "epoch": 6,
+          "wall_s": 21.551,
+          "train_cross_entropy": 0.611983,
+          "val_cross_entropy": 0.61343,
+          "val_choice_agreement": 0.6902
+        },
+        {
+          "epoch": 7,
+          "wall_s": 21.587,
+          "train_cross_entropy": 0.600851,
+          "val_cross_entropy": 0.611826,
+          "val_choice_agreement": 0.692
+        },
+        {
+          "epoch": 8,
+          "wall_s": 20.759,
+          "train_cross_entropy": 0.588948,
+          "val_cross_entropy": 0.599861,
+          "val_choice_agreement": 0.6985
+        },
+        {
+          "epoch": 9,
+          "wall_s": 21.556,
+          "train_cross_entropy": 0.578301,
+          "val_cross_entropy": 0.604989,
+          "val_choice_agreement": 0.6991
+        },
+        {
+          "epoch": 10,
+          "wall_s": 18.101,
+          "train_cross_entropy": 0.57484,
+          "val_cross_entropy": 0.595132,
+          "val_choice_agreement": 0.6997
+        },
+        {
+          "epoch": 11,
+          "wall_s": 19.291,
+          "train_cross_entropy": 0.563369,
+          "val_cross_entropy": 0.593664,
+          "val_choice_agreement": 0.7042
+        },
+        {
+          "epoch": 12,
+          "wall_s": 20.057,
+          "train_cross_entropy": 0.55799,
+          "val_cross_entropy": 0.586075,
+          "val_choice_agreement": 0.7093
+        },
+        {
+          "epoch": 13,
+          "wall_s": 20.449,
+          "train_cross_entropy": 0.547251,
+          "val_cross_entropy": 0.601219,
+          "val_choice_agreement": 0.6963
+        },
+        {
+          "epoch": 14,
+          "wall_s": 20.869,
+          "train_cross_entropy": 0.535107,
+          "val_cross_entropy": 0.593778,
+          "val_choice_agreement": 0.707
+        },
+        {
+          "epoch": 15,
+          "wall_s": 21.321,
+          "train_cross_entropy": 0.529451,
+          "val_cross_entropy": 0.589578,
+          "val_choice_agreement": 0.706
+        },
+        {
+          "epoch": 16,
+          "wall_s": 21.153,
+          "train_cross_entropy": 0.524278,
+          "val_cross_entropy": 0.595927,
+          "val_choice_agreement": 0.706
+        },
+        {
+          "epoch": 17,
+          "wall_s": 21.17,
+          "train_cross_entropy": 0.52265,
+          "val_cross_entropy": 0.58601,
+          "val_choice_agreement": 0.7068
+        },
+        {
+          "epoch": 18,
+          "wall_s": 21.69,
+          "train_cross_entropy": 0.509157,
+          "val_cross_entropy": 0.579247,
+          "val_choice_agreement": 0.7091
+        },
+        {
+          "epoch": 19,
+          "wall_s": 19.344,
+          "train_cross_entropy": 0.504022,
+          "val_cross_entropy": 0.597331,
+          "val_choice_agreement": 0.7107
+        },
+        {
+          "epoch": 20,
+          "wall_s": 18.831,
+          "train_cross_entropy": 0.497174,
+          "val_cross_entropy": 0.58161,
+          "val_choice_agreement": 0.7087
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 18,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/B-line-1.pt",
+      "sha256": "567332bebf5f58dc37ec81366ae1754e3c1359c0dacacdb127cc5e073006e9d5",
+      "val": {
+        "cross_entropy": 0.630509,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3557,
+            "agreement": 0.7005
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 80,
+            "agreement": 0.4848
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 48,
+            "agreement": 0.5053
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 391,
+            "agreement": 0.7083
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 610,
+            "agreement": 0.7394
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1370,
+            "agreement": 0.636
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.654617,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3646,
+            "agreement": 0.6791
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 82,
+            "agreement": 0.41
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 38,
+            "agreement": 0.4
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 399,
+            "agreement": 0.7151
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 663,
+            "agreement": 0.6986
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1376,
+            "agreement": 0.6102
+          }
+        }
+      },
+      "seed": 194471,
+      "kind": "B",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 12.919,
+          "train_cross_entropy": 0.970922,
+          "val_cross_entropy": 0.86052,
+          "val_choice_agreement": 0.5998
+        },
+        {
+          "epoch": 2,
+          "wall_s": 12.998,
+          "train_cross_entropy": 0.839322,
+          "val_cross_entropy": 0.789733,
+          "val_choice_agreement": 0.6201
+        },
+        {
+          "epoch": 3,
+          "wall_s": 14.652,
+          "train_cross_entropy": 0.777846,
+          "val_cross_entropy": 0.746292,
+          "val_choice_agreement": 0.644
+        },
+        {
+          "epoch": 4,
+          "wall_s": 14.481,
+          "train_cross_entropy": 0.742146,
+          "val_cross_entropy": 0.722499,
+          "val_choice_agreement": 0.6609
+        },
+        {
+          "epoch": 5,
+          "wall_s": 16.061,
+          "train_cross_entropy": 0.718181,
+          "val_cross_entropy": 0.697964,
+          "val_choice_agreement": 0.6619
+        },
+        {
+          "epoch": 6,
+          "wall_s": 15.068,
+          "train_cross_entropy": 0.695806,
+          "val_cross_entropy": 0.687239,
+          "val_choice_agreement": 0.6816
+        },
+        {
+          "epoch": 7,
+          "wall_s": 14.618,
+          "train_cross_entropy": 0.683499,
+          "val_cross_entropy": 0.670148,
+          "val_choice_agreement": 0.68
+        },
+        {
+          "epoch": 8,
+          "wall_s": 14.871,
+          "train_cross_entropy": 0.669982,
+          "val_cross_entropy": 0.678588,
+          "val_choice_agreement": 0.6739
+        },
+        {
+          "epoch": 9,
+          "wall_s": 14.994,
+          "train_cross_entropy": 0.666034,
+          "val_cross_entropy": 0.659122,
+          "val_choice_agreement": 0.6853
+        },
+        {
+          "epoch": 10,
+          "wall_s": 15.611,
+          "train_cross_entropy": 0.657552,
+          "val_cross_entropy": 0.653581,
+          "val_choice_agreement": 0.6898
+        },
+        {
+          "epoch": 11,
+          "wall_s": 14.205,
+          "train_cross_entropy": 0.651026,
+          "val_cross_entropy": 0.643992,
+          "val_choice_agreement": 0.6922
+        },
+        {
+          "epoch": 12,
+          "wall_s": 15.202,
+          "train_cross_entropy": 0.647162,
+          "val_cross_entropy": 0.647195,
+          "val_choice_agreement": 0.6879
+        },
+        {
+          "epoch": 13,
+          "wall_s": 14.857,
+          "train_cross_entropy": 0.637038,
+          "val_cross_entropy": 0.647112,
+          "val_choice_agreement": 0.6881
+        },
+        {
+          "epoch": 14,
+          "wall_s": 15.652,
+          "train_cross_entropy": 0.63361,
+          "val_cross_entropy": 0.64136,
+          "val_choice_agreement": 0.692
+        },
+        {
+          "epoch": 15,
+          "wall_s": 15.113,
+          "train_cross_entropy": 0.628663,
+          "val_cross_entropy": 0.640943,
+          "val_choice_agreement": 0.6851
+        },
+        {
+          "epoch": 16,
+          "wall_s": 15.552,
+          "train_cross_entropy": 0.626544,
+          "val_cross_entropy": 0.649624,
+          "val_choice_agreement": 0.6833
+        },
+        {
+          "epoch": 17,
+          "wall_s": 15.034,
+          "train_cross_entropy": 0.624731,
+          "val_cross_entropy": 0.64001,
+          "val_choice_agreement": 0.6948
+        },
+        {
+          "epoch": 18,
+          "wall_s": 13.109,
+          "train_cross_entropy": 0.614887,
+          "val_cross_entropy": 0.630509,
+          "val_choice_agreement": 0.7005
+        },
+        {
+          "epoch": 19,
+          "wall_s": 13.658,
+          "train_cross_entropy": 0.612231,
+          "val_cross_entropy": 0.631336,
+          "val_choice_agreement": 0.6957
+        },
+        {
+          "epoch": 20,
+          "wall_s": 12.493,
+          "train_cross_entropy": 0.608581,
+          "val_cross_entropy": 0.627432,
+          "val_choice_agreement": 0.6957
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 20,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/B-line-2.pt",
+      "sha256": "f812ac6ed206af09e785774e516f396cea01f300a17dd26d166b8478576c5fba",
+      "val": {
+        "cross_entropy": 0.628992,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3549,
+            "agreement": 0.6989
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 89,
+            "agreement": 0.5394
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 33,
+            "agreement": 0.3474
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 376,
+            "agreement": 0.6812
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 593,
+            "agreement": 0.7188
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1388,
+            "agreement": 0.6444
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.656606,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3652,
+            "agreement": 0.6802
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 94,
+            "agreement": 0.47
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 28,
+            "agreement": 0.2947
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 401,
+            "agreement": 0.7186
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 643,
+            "agreement": 0.6776
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1381,
+            "agreement": 0.6124
+          }
+        }
+      },
+      "seed": 194472,
+      "kind": "B",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 12.825,
+          "train_cross_entropy": 0.972015,
+          "val_cross_entropy": 0.850348,
+          "val_choice_agreement": 0.5878
+        },
+        {
+          "epoch": 2,
+          "wall_s": 12.937,
+          "train_cross_entropy": 0.821174,
+          "val_cross_entropy": 0.772924,
+          "val_choice_agreement": 0.6174
+        },
+        {
+          "epoch": 3,
+          "wall_s": 13.6,
+          "train_cross_entropy": 0.780975,
+          "val_cross_entropy": 0.745905,
+          "val_choice_agreement": 0.6357
+        },
+        {
+          "epoch": 4,
+          "wall_s": 12.824,
+          "train_cross_entropy": 0.74751,
+          "val_cross_entropy": 0.721377,
+          "val_choice_agreement": 0.6497
+        },
+        {
+          "epoch": 5,
+          "wall_s": 12.703,
+          "train_cross_entropy": 0.717093,
+          "val_cross_entropy": 0.697558,
+          "val_choice_agreement": 0.6709
+        },
+        {
+          "epoch": 6,
+          "wall_s": 13.975,
+          "train_cross_entropy": 0.701571,
+          "val_cross_entropy": 0.68345,
+          "val_choice_agreement": 0.6768
+        },
+        {
+          "epoch": 7,
+          "wall_s": 15.457,
+          "train_cross_entropy": 0.68071,
+          "val_cross_entropy": 0.668327,
+          "val_choice_agreement": 0.6802
+        },
+        {
+          "epoch": 8,
+          "wall_s": 13.386,
+          "train_cross_entropy": 0.671771,
+          "val_cross_entropy": 0.662526,
+          "val_choice_agreement": 0.6867
+        },
+        {
+          "epoch": 9,
+          "wall_s": 14.78,
+          "train_cross_entropy": 0.664603,
+          "val_cross_entropy": 0.659703,
+          "val_choice_agreement": 0.6831
+        },
+        {
+          "epoch": 10,
+          "wall_s": 13.99,
+          "train_cross_entropy": 0.656406,
+          "val_cross_entropy": 0.653802,
+          "val_choice_agreement": 0.6879
+        },
+        {
+          "epoch": 11,
+          "wall_s": 14.185,
+          "train_cross_entropy": 0.649643,
+          "val_cross_entropy": 0.650348,
+          "val_choice_agreement": 0.692
+        },
+        {
+          "epoch": 12,
+          "wall_s": 13.649,
+          "train_cross_entropy": 0.643488,
+          "val_cross_entropy": 0.651999,
+          "val_choice_agreement": 0.692
+        },
+        {
+          "epoch": 13,
+          "wall_s": 14.465,
+          "train_cross_entropy": 0.637985,
+          "val_cross_entropy": 0.637556,
+          "val_choice_agreement": 0.6971
+        },
+        {
+          "epoch": 14,
+          "wall_s": 13.91,
+          "train_cross_entropy": 0.633043,
+          "val_cross_entropy": 0.641626,
+          "val_choice_agreement": 0.6912
+        },
+        {
+          "epoch": 15,
+          "wall_s": 15.168,
+          "train_cross_entropy": 0.628024,
+          "val_cross_entropy": 0.633231,
+          "val_choice_agreement": 0.6987
+        },
+        {
+          "epoch": 16,
+          "wall_s": 14.276,
+          "train_cross_entropy": 0.621464,
+          "val_cross_entropy": 0.647563,
+          "val_choice_agreement": 0.6881
+        },
+        {
+          "epoch": 17,
+          "wall_s": 15.197,
+          "train_cross_entropy": 0.623318,
+          "val_cross_entropy": 0.637017,
+          "val_choice_agreement": 0.6936
+        },
+        {
+          "epoch": 18,
+          "wall_s": 15.274,
+          "train_cross_entropy": 0.615573,
+          "val_cross_entropy": 0.636827,
+          "val_choice_agreement": 0.6906
+        },
+        {
+          "epoch": 19,
+          "wall_s": 15.118,
+          "train_cross_entropy": 0.611037,
+          "val_cross_entropy": 0.635075,
+          "val_choice_agreement": 0.6961
+        },
+        {
+          "epoch": 20,
+          "wall_s": 14.589,
+          "train_cross_entropy": 0.604351,
+          "val_cross_entropy": 0.628992,
+          "val_choice_agreement": 0.6989
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 20,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/B-line-3.pt",
+      "sha256": "c29764e5a23de7855f44e6868f911259f3014b99f8eb18246d7b77d743bfa2ed",
+      "val": {
+        "cross_entropy": 0.634436,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3537,
+            "agreement": 0.6965
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 80,
+            "agreement": 0.4848
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 48,
+            "agreement": 0.5053
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 387,
+            "agreement": 0.7011
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 80,
+            "agreement": 1.0
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 661,
+            "agreement": 0.8012
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1293,
+            "agreement": 0.6003
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.656288,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3649,
+            "agreement": 0.6796
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 85,
+            "agreement": 0.425
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 50,
+            "agreement": 0.5263
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 406,
+            "agreement": 0.7276
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 729,
+            "agreement": 0.7682
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1314,
+            "agreement": 0.5827
+          }
+        }
+      },
+      "seed": 194473,
+      "kind": "B",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 15.009,
+          "train_cross_entropy": 0.963657,
+          "val_cross_entropy": 0.851527,
+          "val_choice_agreement": 0.5953
+        },
+        {
+          "epoch": 2,
+          "wall_s": 14.992,
+          "train_cross_entropy": 0.820185,
+          "val_cross_entropy": 0.778638,
+          "val_choice_agreement": 0.627
+        },
+        {
+          "epoch": 3,
+          "wall_s": 14.658,
+          "train_cross_entropy": 0.771538,
+          "val_cross_entropy": 0.740334,
+          "val_choice_agreement": 0.6546
+        },
+        {
+          "epoch": 4,
+          "wall_s": 13.88,
+          "train_cross_entropy": 0.73409,
+          "val_cross_entropy": 0.719804,
+          "val_choice_agreement": 0.6601
+        },
+        {
+          "epoch": 5,
+          "wall_s": 13.739,
+          "train_cross_entropy": 0.714273,
+          "val_cross_entropy": 0.704528,
+          "val_choice_agreement": 0.6589
+        },
+        {
+          "epoch": 6,
+          "wall_s": 14.406,
+          "train_cross_entropy": 0.704409,
+          "val_cross_entropy": 0.68611,
+          "val_choice_agreement": 0.6794
+        },
+        {
+          "epoch": 7,
+          "wall_s": 14.161,
+          "train_cross_entropy": 0.690636,
+          "val_cross_entropy": 0.675549,
+          "val_choice_agreement": 0.6776
+        },
+        {
+          "epoch": 8,
+          "wall_s": 13.714,
+          "train_cross_entropy": 0.679469,
+          "val_cross_entropy": 0.671493,
+          "val_choice_agreement": 0.6719
+        },
+        {
+          "epoch": 9,
+          "wall_s": 15.681,
+          "train_cross_entropy": 0.674226,
+          "val_cross_entropy": 0.664564,
+          "val_choice_agreement": 0.6849
+        },
+        {
+          "epoch": 10,
+          "wall_s": 13.542,
+          "train_cross_entropy": 0.665871,
+          "val_cross_entropy": 0.655108,
+          "val_choice_agreement": 0.6873
+        },
+        {
+          "epoch": 11,
+          "wall_s": 14.697,
+          "train_cross_entropy": 0.659781,
+          "val_cross_entropy": 0.655327,
+          "val_choice_agreement": 0.6861
+        },
+        {
+          "epoch": 12,
+          "wall_s": 13.829,
+          "train_cross_entropy": 0.651954,
+          "val_cross_entropy": 0.641937,
+          "val_choice_agreement": 0.6918
+        },
+        {
+          "epoch": 13,
+          "wall_s": 15.034,
+          "train_cross_entropy": 0.650254,
+          "val_cross_entropy": 0.651229,
+          "val_choice_agreement": 0.6859
+        },
+        {
+          "epoch": 14,
+          "wall_s": 15.346,
+          "train_cross_entropy": 0.64325,
+          "val_cross_entropy": 0.646575,
+          "val_choice_agreement": 0.6906
+        },
+        {
+          "epoch": 15,
+          "wall_s": 15.18,
+          "train_cross_entropy": 0.638386,
+          "val_cross_entropy": 0.638378,
+          "val_choice_agreement": 0.6934
+        },
+        {
+          "epoch": 16,
+          "wall_s": 15.315,
+          "train_cross_entropy": 0.632801,
+          "val_cross_entropy": 0.644133,
+          "val_choice_agreement": 0.6916
+        },
+        {
+          "epoch": 17,
+          "wall_s": 14.913,
+          "train_cross_entropy": 0.628193,
+          "val_cross_entropy": 0.640635,
+          "val_choice_agreement": 0.6843
+        },
+        {
+          "epoch": 18,
+          "wall_s": 14.322,
+          "train_cross_entropy": 0.618962,
+          "val_cross_entropy": 0.636506,
+          "val_choice_agreement": 0.6918
+        },
+        {
+          "epoch": 19,
+          "wall_s": 14.501,
+          "train_cross_entropy": 0.615339,
+          "val_cross_entropy": 0.638504,
+          "val_choice_agreement": 0.6908
+        },
+        {
+          "epoch": 20,
+          "wall_s": 13.425,
+          "train_cross_entropy": 0.609499,
+          "val_cross_entropy": 0.634436,
+          "val_choice_agreement": 0.6965
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 13,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/A-line-1.pt",
+      "sha256": "4aa27f005fc427602f87857dd79c461bd8e21caab0f4c1cb9d037c6672461bcb",
+      "val": {
+        "cross_entropy": 0.824321,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3110,
+            "agreement": 0.6124
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 54,
+            "agreement": 0.3273
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 20,
+            "agreement": 0.2105
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 340,
+            "agreement": 0.6159
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 588,
+            "agreement": 0.7127
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1085,
+            "agreement": 0.5037
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.847792,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3249,
+            "agreement": 0.6051
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 67,
+            "agreement": 0.335
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 35,
+            "agreement": 0.3684
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 355,
+            "agreement": 0.6362
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 709,
+            "agreement": 0.7471
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1085,
+            "agreement": 0.4812
+          }
+        }
+      },
+      "seed": 194471,
+      "kind": "A",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 1.57,
+          "train_cross_entropy": 0.94723,
+          "val_cross_entropy": 0.869257,
+          "val_choice_agreement": 0.5587
+        },
+        {
+          "epoch": 2,
+          "wall_s": 1.52,
+          "train_cross_entropy": 0.845629,
+          "val_cross_entropy": 0.840046,
+          "val_choice_agreement": 0.5687
+        },
+        {
+          "epoch": 3,
+          "wall_s": 1.466,
+          "train_cross_entropy": 0.802055,
+          "val_cross_entropy": 0.810426,
+          "val_choice_agreement": 0.5813
+        },
+        {
+          "epoch": 4,
+          "wall_s": 1.394,
+          "train_cross_entropy": 0.763003,
+          "val_cross_entropy": 0.795602,
+          "val_choice_agreement": 0.5876
+        },
+        {
+          "epoch": 5,
+          "wall_s": 1.404,
+          "train_cross_entropy": 0.732294,
+          "val_cross_entropy": 0.792149,
+          "val_choice_agreement": 0.591
+        },
+        {
+          "epoch": 6,
+          "wall_s": 1.399,
+          "train_cross_entropy": 0.70576,
+          "val_cross_entropy": 0.788744,
+          "val_choice_agreement": 0.5872
+        },
+        {
+          "epoch": 7,
+          "wall_s": 1.358,
+          "train_cross_entropy": 0.681662,
+          "val_cross_entropy": 0.794333,
+          "val_choice_agreement": 0.5943
+        },
+        {
+          "epoch": 8,
+          "wall_s": 1.381,
+          "train_cross_entropy": 0.654372,
+          "val_cross_entropy": 0.788603,
+          "val_choice_agreement": 0.5967
+        },
+        {
+          "epoch": 9,
+          "wall_s": 1.347,
+          "train_cross_entropy": 0.627456,
+          "val_cross_entropy": 0.788172,
+          "val_choice_agreement": 0.603
+        },
+        {
+          "epoch": 10,
+          "wall_s": 1.423,
+          "train_cross_entropy": 0.59834,
+          "val_cross_entropy": 0.795034,
+          "val_choice_agreement": 0.6046
+        },
+        {
+          "epoch": 11,
+          "wall_s": 1.441,
+          "train_cross_entropy": 0.569654,
+          "val_cross_entropy": 0.801903,
+          "val_choice_agreement": 0.6058
+        },
+        {
+          "epoch": 12,
+          "wall_s": 1.399,
+          "train_cross_entropy": 0.53491,
+          "val_cross_entropy": 0.816697,
+          "val_choice_agreement": 0.6008
+        },
+        {
+          "epoch": 13,
+          "wall_s": 1.334,
+          "train_cross_entropy": 0.508092,
+          "val_cross_entropy": 0.824321,
+          "val_choice_agreement": 0.6124
+        },
+        {
+          "epoch": 14,
+          "wall_s": 1.459,
+          "train_cross_entropy": 0.4752,
+          "val_cross_entropy": 0.841789,
+          "val_choice_agreement": 0.6097
+        },
+        {
+          "epoch": 15,
+          "wall_s": 1.289,
+          "train_cross_entropy": 0.446647,
+          "val_cross_entropy": 0.863897,
+          "val_choice_agreement": 0.6075
+        },
+        {
+          "epoch": 16,
+          "wall_s": 1.348,
+          "train_cross_entropy": 0.416553,
+          "val_cross_entropy": 0.892831,
+          "val_choice_agreement": 0.6111
+        },
+        {
+          "epoch": 17,
+          "wall_s": 1.424,
+          "train_cross_entropy": 0.390226,
+          "val_cross_entropy": 0.905404,
+          "val_choice_agreement": 0.6071
+        },
+        {
+          "epoch": 18,
+          "wall_s": 1.358,
+          "train_cross_entropy": 0.364786,
+          "val_cross_entropy": 0.936283,
+          "val_choice_agreement": 0.6002
+        },
+        {
+          "epoch": 19,
+          "wall_s": 1.418,
+          "train_cross_entropy": 0.33793,
+          "val_cross_entropy": 0.965781,
+          "val_choice_agreement": 0.605
+        },
+        {
+          "epoch": 20,
+          "wall_s": 1.376,
+          "train_cross_entropy": 0.315283,
+          "val_cross_entropy": 0.990995,
+          "val_choice_agreement": 0.5963
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 15,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/A-line-2.pt",
+      "sha256": "bda9ea97ee59a05a950e7ad97b2d18548acaa26fda9f81f9834c94ba459bdb27",
+      "val": {
+        "cross_entropy": 0.860202,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3087,
+            "agreement": 0.6079
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 58,
+            "agreement": 0.3515
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 23,
+            "agreement": 0.2421
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 325,
+            "agreement": 0.5888
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 78,
+            "agreement": 0.975
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 601,
+            "agreement": 0.7285
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1078,
+            "agreement": 0.5005
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.892521,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3228,
+            "agreement": 0.6012
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 64,
+            "agreement": 0.32
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 30,
+            "agreement": 0.3158
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 349,
+            "agreement": 0.6254
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 713,
+            "agreement": 0.7513
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1072,
+            "agreement": 0.4754
+          }
+        }
+      },
+      "seed": 194472,
+      "kind": "A",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 1.521,
+          "train_cross_entropy": 0.949528,
+          "val_cross_entropy": 0.866222,
+          "val_choice_agreement": 0.5618
+        },
+        {
+          "epoch": 2,
+          "wall_s": 1.463,
+          "train_cross_entropy": 0.842045,
+          "val_cross_entropy": 0.833585,
+          "val_choice_agreement": 0.5713
+        },
+        {
+          "epoch": 3,
+          "wall_s": 1.484,
+          "train_cross_entropy": 0.801527,
+          "val_cross_entropy": 0.813256,
+          "val_choice_agreement": 0.5701
+        },
+        {
+          "epoch": 4,
+          "wall_s": 1.464,
+          "train_cross_entropy": 0.763194,
+          "val_cross_entropy": 0.794654,
+          "val_choice_agreement": 0.5843
+        },
+        {
+          "epoch": 5,
+          "wall_s": 1.508,
+          "train_cross_entropy": 0.728655,
+          "val_cross_entropy": 0.785264,
+          "val_choice_agreement": 0.5892
+        },
+        {
+          "epoch": 6,
+          "wall_s": 1.447,
+          "train_cross_entropy": 0.700371,
+          "val_cross_entropy": 0.783117,
+          "val_choice_agreement": 0.5924
+        },
+        {
+          "epoch": 7,
+          "wall_s": 1.355,
+          "train_cross_entropy": 0.671572,
+          "val_cross_entropy": 0.785233,
+          "val_choice_agreement": 0.6
+        },
+        {
+          "epoch": 8,
+          "wall_s": 1.436,
+          "train_cross_entropy": 0.646197,
+          "val_cross_entropy": 0.779525,
+          "val_choice_agreement": 0.6008
+        },
+        {
+          "epoch": 9,
+          "wall_s": 1.442,
+          "train_cross_entropy": 0.613029,
+          "val_cross_entropy": 0.783471,
+          "val_choice_agreement": 0.6018
+        },
+        {
+          "epoch": 10,
+          "wall_s": 1.619,
+          "train_cross_entropy": 0.584264,
+          "val_cross_entropy": 0.793405,
+          "val_choice_agreement": 0.5979
+        },
+        {
+          "epoch": 11,
+          "wall_s": 1.459,
+          "train_cross_entropy": 0.55305,
+          "val_cross_entropy": 0.798408,
+          "val_choice_agreement": 0.6044
+        },
+        {
+          "epoch": 12,
+          "wall_s": 1.318,
+          "train_cross_entropy": 0.525936,
+          "val_cross_entropy": 0.819235,
+          "val_choice_agreement": 0.5991
+        },
+        {
+          "epoch": 13,
+          "wall_s": 1.418,
+          "train_cross_entropy": 0.49564,
+          "val_cross_entropy": 0.82154,
+          "val_choice_agreement": 0.6032
+        },
+        {
+          "epoch": 14,
+          "wall_s": 1.279,
+          "train_cross_entropy": 0.464531,
+          "val_cross_entropy": 0.839635,
+          "val_choice_agreement": 0.6058
+        },
+        {
+          "epoch": 15,
+          "wall_s": 1.263,
+          "train_cross_entropy": 0.434029,
+          "val_cross_entropy": 0.860202,
+          "val_choice_agreement": 0.6079
+        },
+        {
+          "epoch": 16,
+          "wall_s": 1.262,
+          "train_cross_entropy": 0.40786,
+          "val_cross_entropy": 0.880434,
+          "val_choice_agreement": 0.6022
+        },
+        {
+          "epoch": 17,
+          "wall_s": 1.262,
+          "train_cross_entropy": 0.378921,
+          "val_cross_entropy": 0.906912,
+          "val_choice_agreement": 0.6046
+        },
+        {
+          "epoch": 18,
+          "wall_s": 1.267,
+          "train_cross_entropy": 0.353375,
+          "val_cross_entropy": 0.933677,
+          "val_choice_agreement": 0.5981
+        },
+        {
+          "epoch": 19,
+          "wall_s": 1.255,
+          "train_cross_entropy": 0.330867,
+          "val_cross_entropy": 0.96038,
+          "val_choice_agreement": 0.6038
+        },
+        {
+          "epoch": 20,
+          "wall_s": 1.256,
+          "train_cross_entropy": 0.306971,
+          "val_cross_entropy": 0.97439,
+          "val_choice_agreement": 0.6042
+        }
+      ]
+    },
+    {
+      "aborted": false,
+      "epoch": 19,
+      "path": "training/gym-maskable/runs/phase2-round2/bc/A-line-3.pt",
+      "sha256": "149ba9198aa2cb530f69a775fa0dc0f6c7696f823678a6495170f91d8a220779",
+      "val": {
+        "cross_entropy": 0.932679,
+        "rates": {
+          "choice": {
+            "decisions": 5078,
+            "matches": 3081,
+            "agreement": 0.6067
+          },
+          "raid": {
+            "decisions": 165,
+            "matches": 51,
+            "agreement": 0.3091
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 19,
+            "agreement": 0.2
+          },
+          "block": {
+            "decisions": 552,
+            "matches": 323,
+            "agreement": 0.5851
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 79,
+            "agreement": 0.9875
+          },
+          "end": {
+            "decisions": 825,
+            "matches": 551,
+            "agreement": 0.6679
+          },
+          "continue": {
+            "decisions": 2154,
+            "matches": 1109,
+            "agreement": 0.5149
+          }
+        }
+      },
+      "test": {
+        "cross_entropy": 0.967922,
+        "rates": {
+          "choice": {
+            "decisions": 5369,
+            "matches": 3196,
+            "agreement": 0.5953
+          },
+          "raid": {
+            "decisions": 200,
+            "matches": 59,
+            "agreement": 0.295
+          },
+          "event": {
+            "decisions": 95,
+            "matches": 28,
+            "agreement": 0.2947
+          },
+          "block": {
+            "decisions": 558,
+            "matches": 349,
+            "agreement": 0.6254
+          },
+          "mulligan": {
+            "decisions": 80,
+            "matches": 78,
+            "agreement": 0.975
+          },
+          "end": {
+            "decisions": 949,
+            "matches": 661,
+            "agreement": 0.6965
+          },
+          "continue": {
+            "decisions": 2255,
+            "matches": 1094,
+            "agreement": 0.4851
+          }
+        }
+      },
+      "seed": 194473,
+      "kind": "A",
+      "history": [
+        {
+          "epoch": 1,
+          "wall_s": 1.298,
+          "train_cross_entropy": 0.947431,
+          "val_cross_entropy": 0.865495,
+          "val_choice_agreement": 0.5662
+        },
+        {
+          "epoch": 2,
+          "wall_s": 1.281,
+          "train_cross_entropy": 0.842494,
+          "val_cross_entropy": 0.83668,
+          "val_choice_agreement": 0.5681
+        },
+        {
+          "epoch": 3,
+          "wall_s": 1.303,
+          "train_cross_entropy": 0.804591,
+          "val_cross_entropy": 0.81662,
+          "val_choice_agreement": 0.578
+        },
+        {
+          "epoch": 4,
+          "wall_s": 1.271,
+          "train_cross_entropy": 0.766766,
+          "val_cross_entropy": 0.794396,
+          "val_choice_agreement": 0.5835
+        },
+        {
+          "epoch": 5,
+          "wall_s": 1.291,
+          "train_cross_entropy": 0.735692,
+          "val_cross_entropy": 0.787639,
+          "val_choice_agreement": 0.589
+        },
+        {
+          "epoch": 6,
+          "wall_s": 1.351,
+          "train_cross_entropy": 0.708276,
+          "val_cross_entropy": 0.786725,
+          "val_choice_agreement": 0.5931
+        },
+        {
+          "epoch": 7,
+          "wall_s": 1.415,
+          "train_cross_entropy": 0.684528,
+          "val_cross_entropy": 0.784802,
+          "val_choice_agreement": 0.5904
+        },
+        {
+          "epoch": 8,
+          "wall_s": 1.35,
+          "train_cross_entropy": 0.659486,
+          "val_cross_entropy": 0.782823,
+          "val_choice_agreement": 0.5991
+        },
+        {
+          "epoch": 9,
+          "wall_s": 1.384,
+          "train_cross_entropy": 0.62963,
+          "val_cross_entropy": 0.782762,
+          "val_choice_agreement": 0.5998
+        },
+        {
+          "epoch": 10,
+          "wall_s": 1.546,
+          "train_cross_entropy": 0.601078,
+          "val_cross_entropy": 0.790788,
+          "val_choice_agreement": 0.5973
+        },
+        {
+          "epoch": 11,
+          "wall_s": 1.462,
+          "train_cross_entropy": 0.572884,
+          "val_cross_entropy": 0.798672,
+          "val_choice_agreement": 0.6036
+        },
+        {
+          "epoch": 12,
+          "wall_s": 1.489,
+          "train_cross_entropy": 0.541648,
+          "val_cross_entropy": 0.804873,
+          "val_choice_agreement": 0.6002
+        },
+        {
+          "epoch": 13,
+          "wall_s": 1.538,
+          "train_cross_entropy": 0.510453,
+          "val_cross_entropy": 0.818415,
+          "val_choice_agreement": 0.6065
+        },
+        {
+          "epoch": 14,
+          "wall_s": 1.427,
+          "train_cross_entropy": 0.479251,
+          "val_cross_entropy": 0.83262,
+          "val_choice_agreement": 0.6042
+        },
+        {
+          "epoch": 15,
+          "wall_s": 1.344,
+          "train_cross_entropy": 0.448871,
+          "val_cross_entropy": 0.852505,
+          "val_choice_agreement": 0.6056
+        },
+        {
+          "epoch": 16,
+          "wall_s": 1.338,
+          "train_cross_entropy": 0.419504,
+          "val_cross_entropy": 0.864388,
+          "val_choice_agreement": 0.604
+        },
+        {
+          "epoch": 17,
+          "wall_s": 1.46,
+          "train_cross_entropy": 0.393148,
+          "val_cross_entropy": 0.885224,
+          "val_choice_agreement": 0.601
+        },
+        {
+          "epoch": 18,
+          "wall_s": 1.396,
+          "train_cross_entropy": 0.364062,
+          "val_cross_entropy": 0.904805,
+          "val_choice_agreement": 0.6016
+        },
+        {
+          "epoch": 19,
+          "wall_s": 1.329,
+          "train_cross_entropy": 0.339301,
+          "val_cross_entropy": 0.932679,
+          "val_choice_agreement": 0.6067
+        },
+        {
+          "epoch": 20,
+          "wall_s": 1.328,
+          "train_cross_entropy": 0.317084,
+          "val_cross_entropy": 0.95626,
+          "val_choice_agreement": 0.6012
+        }
+      ]
+    }
+  ],
+  "dataset": "phase2-round2-paired-same-trajectory",
+  "trajectory": {
+    "compared_seeds": 240,
+    "action_mismatches": [],
+    "flat_mismatches": [],
+    "same_teacher_actions": true,
+    "same_flat_observations": true,
+    "dataset": "phase2-round2-paired-same-trajectory",
+    "mixed_with_round6_npz": false
+  }
+}
