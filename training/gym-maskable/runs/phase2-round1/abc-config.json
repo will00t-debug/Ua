@@ -1,0 +1,92 @@
+{
+  "round": "phase2-round1",
+  "executed": false,
+  "purpose": "Locked settings for a later A/B/C comparison. This file does not record a result.",
+  "models": {
+    "A": {
+      "name": "existing MLP and fixed action head",
+      "class": "MaskableActorCriticPolicy",
+      "net_arch": [64, 64],
+      "activation": "Tanh",
+      "observation": "flat 4982",
+      "parameters": 894184
+    },
+    "B": {
+      "name": "per-entity MLP and the shared candidate head",
+      "class": "EntityCandidatePolicy",
+      "backbone": "mlp",
+      "width": 64,
+      "observation": "entity candidate vector",
+      "parameters": 60034
+    },
+    "C": {
+      "name": "entity transformer and the same shared candidate head",
+      "class": "EntityCandidatePolicy",
+      "backbone": "transformer",
+      "layers": 2,
+      "d_model": 64,
+      "heads": 4,
+      "dropout": 0,
+      "dim_feedforward": 128,
+      "dim_feedforward_note": "128 is a fixed starting choice. It was not tuned and it is not part of the requested 2x64x4 spec.",
+      "parameters": 122818
+    }
+  },
+  "shared_head": "B and C use SharedCandidateHead. A keeps one independent logit per stable action index.",
+  "capacity": {
+    "ratio_A_over_C": 7.28,
+    "rule": "Print the parameter counts beside every agreement or win rate. A difference is not an architecture result until a later run keeps the parameter counts within a factor of two. That matched run is separate and is not part of this comparison."
+  },
+  "data": {
+    "reuse_round6_npz_for_B_and_C": false,
+    "reason": "See cost.json audit.missing. Do not fill those fields from hidden state.",
+    "A_can_read_existing_npz": true,
+    "fair_comparison": "Regenerate the same 240 games into the entity vector, then train A on the flat rows from that replay and B and C on the entity rows. Do not mix the old npz with a new replay.",
+    "seeds": {
+      "train": [500000, 500159],
+      "val": [500160, 500199],
+      "test": [500200, 500239]
+    },
+    "first": "seed % 2",
+    "split_unit": "whole game. A decision cannot cross a split.",
+    "teacher": "official-v2",
+    "v2_hash": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+    "excluded_from_new_eval_seeds": "training/gym-maskable/runs/round6/seed-plan.json excluded_match_seeds, plus round 7 eval 540000-540063"
+  },
+  "training_budget": {
+    "method": "masked cross-entropy, the round-6 protocol",
+    "algo_seeds": [194471, 194472, 194473],
+    "max_epochs": 20,
+    "batch_size": 256,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0,
+    "selection": "highest validation choice-agreement; ties use lower validation cross-entropy; the test split is not used to choose a checkpoint",
+    "value_head": "left untrained for this agreement comparison. The smoke value head is not a win rate.",
+    "stop": "Time one epoch of C on the regenerated train split before the 20-epoch run. If that epoch takes more than 180 seconds, stop and write a new budget. Do not raise the cap because the loss looks high."
+  },
+  "collection_budget": {
+    "method": "Repeat the round-6 four-game probe in entity mode, project 240 games, and lock the projection before the remaining games.",
+    "not_this_measurement": "The 40 rule-opponent decisions in cost.json are not a v2 self-play collection probe. The flat round-6 probe of 14.573 seconds is not an entity-mode cost."
+  },
+  "agreement_criterion": {
+    "evaluated": false,
+    "margin": 0.02,
+    "rule": "A model beats A on teacher agreement only when its validation choice-agreement is at least 0.02 above A's and the test split moves in the same direction. Report the median of the three algo seeds. This is not a strength result."
+  },
+  "strength_criterion": {
+    "evaluated": false,
+    "run_only_after_agreement": true,
+    "seeds": [560000, 560015],
+    "cells": "four seat and first-player cells",
+    "opponent": "official-v2",
+    "beats_v2": "The seed-level 95% t interval of the win rate lies entirely above 0.5.",
+    "beats_A": "The seed-level paired difference versus A excludes 0.",
+    "multiple_comparison": "Holm across A, B, and C versus v2, family alpha 0.05.",
+    "separate_from_agreement": true
+  },
+  "search_criterion": {
+    "evaluated": false,
+    "connected": false,
+    "rule": "No search benefit is claimed. A later search round needs its own value target. Logits, softmax, teacher search scores, and the round-6 value head are not that target."
+  }
+}
