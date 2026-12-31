@@ -1,0 +1,15 @@
+{
+  "accepted": true,
+  "seed_start": 580000,
+  "n_seeds": 16,
+  "seeds": [
+    580000,
+    580015
+  ],
+  "probe_seeds": [
+    579800
+  ],
+  "budget_s": 4200,
+  "projected_s": 3534.6,
+  "locked_before_games": true
+}

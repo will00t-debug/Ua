@@ -1,0 +1,185 @@
+{
+  "measurements": [
+    {
+      "kind": "C",
+      "hyper": {
+        "learning_rate": 0.0001,
+        "gamma": 0.995,
+        "gae_lambda": 0.95,
+        "clip_range": 0.2,
+        "n_epochs": 4,
+        "ent_coef": 0.01,
+        "vf_coef": 0.5,
+        "max_grad_norm": 0.5,
+        "target_kl": 0.02,
+        "n_envs": 2,
+        "n_steps": 128,
+        "batch_size": 64
+      },
+      "bases": [
+        582000,
+        582250
+      ],
+      "fault": null,
+      "elapsed_s": 14.112,
+      "rollout_s": 12.911,
+      "update_s": 1.201,
+      "rss_mb": 1736.1,
+      "endings": {
+        "normal": 3
+      },
+      "updates": [
+        {
+          "timesteps": 256,
+          "train/approx_kl": 0.040843,
+          "train/entropy_loss": -0.428258,
+          "train/value_loss": 0.105797,
+          "train/policy_gradient_loss": -0.015429,
+          "train/clip_fraction": 0.061298,
+          "train/explained_variance": 0.530631
+        }
+      ],
+      "actor_matches_bc": true,
+      "save_load_matches": true,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "projected_line_s": 1806.3,
+      "projected_six_s": 10838.0,
+      "rss_ok": true
+    },
+    {
+      "kind": "C",
+      "hyper": {
+        "learning_rate": 0.0001,
+        "gamma": 0.995,
+        "gae_lambda": 0.95,
+        "clip_range": 0.2,
+        "n_epochs": 4,
+        "ent_coef": 0.01,
+        "vf_coef": 0.5,
+        "max_grad_norm": 0.5,
+        "target_kl": 0.02,
+        "n_envs": 4,
+        "n_steps": 64,
+        "batch_size": 64
+      },
+      "bases": [
+        582500,
+        582750,
+        583000,
+        583250
+      ],
+      "fault": null,
+      "elapsed_s": 13.355,
+      "rollout_s": 11.89,
+      "update_s": 1.465,
+      "rss_mb": 2834.8,
+      "endings": {
+        "normal": 1
+      },
+      "updates": [
+        {
+          "timesteps": 256,
+          "train/approx_kl": 0.016568,
+          "train/entropy_loss": -0.491257,
+          "train/value_loss": 0.118442,
+          "train/policy_gradient_loss": -0.025295,
+          "train/clip_fraction": 0.080078,
+          "train/explained_variance": 0.523574
+        }
+      ],
+      "actor_matches_bc": true,
+      "save_load_matches": true,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "projected_line_s": 1709.4,
+      "projected_six_s": 10256.6,
+      "rss_ok": true
+    },
+    {
+      "kind": "C",
+      "hyper": {
+        "learning_rate": 0.0001,
+        "gamma": 0.995,
+        "gae_lambda": 0.95,
+        "clip_range": 0.2,
+        "n_epochs": 4,
+        "ent_coef": 0.01,
+        "vf_coef": 0.5,
+        "max_grad_norm": 0.5,
+        "target_kl": 0.02,
+        "n_envs": 4,
+        "n_steps": 128,
+        "batch_size": 128
+      },
+      "bases": [
+        583500,
+        583750,
+        584000,
+        584250
+      ],
+      "fault": null,
+      "elapsed_s": 26.578,
+      "rollout_s": 22.67,
+      "update_s": 3.908,
+      "rss_mb": 3044.4,
+      "endings": {
+        "normal": 5
+      },
+      "updates": [
+        {
+          "timesteps": 512,
+          "train/approx_kl": 0.018288,
+          "train/entropy_loss": -0.536652,
+          "train/value_loss": 0.180284,
+          "train/policy_gradient_loss": -0.018547,
+          "train/clip_fraction": 0.062012,
+          "train/explained_variance": -0.66912
+        }
+      ],
+      "actor_matches_bc": true,
+      "save_load_matches": true,
+      "value": {
+        "names": [
+          "value_head.0.weight",
+          "value_head.0.bias",
+          "value_head.2.weight",
+          "value_head.2.bias"
+        ],
+        "requires_grad": true,
+        "in_optimizer": true,
+        "frozen": [],
+        "missing_from_optimizer": []
+      },
+      "projected_line_s": 1701.0,
+      "projected_six_s": 10206.0,
+      "rss_ok": true
+    }
+  ],
+  "mixed": null,
+  "selected": {
+    "n_envs": 4,
+    "n_steps": 128
+  },
+  "accepted": true
+}

@@ -21,6 +21,11 @@ class DecisionTally:
         self.choice_pass_decisions = 0
         self.choice_pass_chosen = 0
         self.missing_opportunity = 0
+        self.block_opportunities = 0
+        self.block_assign = 0
+        self.block_pass = 0
+        self.block_other = 0
+        self.block_unrecorded = 0
 
     def add(self, info: dict) -> None:
         # last_type is the last engine action in the gym step, often the opponent.
@@ -45,6 +50,18 @@ class DecisionTally:
             self.choice_pass_decisions += 1
             if kind == "next":
                 self.choice_pass_chosen += 1
+        block = opportunity.get("block") or {}
+        if block.get("opportunity"):
+            self.block_opportunities += 1
+            choice = info.get("learner_block") or ""
+            if choice == "assign":
+                self.block_assign += 1
+            elif choice == "pass":
+                self.block_pass += 1
+            elif choice == "":
+                self.block_unrecorded += 1
+            else:
+                self.block_other += 1
 
     def snapshot(self) -> dict:
         decisions = self.decisions or 1
@@ -68,4 +85,11 @@ class DecisionTally:
             "choice_pass_rate": round(self.choice_pass_chosen / choice, 4) if self.choice_pass_decisions else None,
             "lines": dict(self.lines),
             "by_type": rates,
+            "block": {
+                "legal_blocker_opportunities": self.block_opportunities,
+                "assigned": self.block_assign,
+                "passed": self.block_pass,
+                "other": self.block_other,
+                "unrecorded": self.block_unrecorded,
+            },
         }

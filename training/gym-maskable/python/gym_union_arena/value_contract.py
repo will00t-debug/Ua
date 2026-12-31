@@ -8,8 +8,8 @@ from __future__ import annotations
 
 VALUE_CONTRACT = {
     "perspective": "learner seat. Every learner observation is encoded with that seat as self, and the pending actor is that seat.",
-    "reward": "terminal +1 when that seat wins, -1 when it loses, 0 when the episode is truncated",
-    "target": "GAE on that return, using the run's gamma and lambda",
+    "reward": "terminal +1 when the learner seat wins a normal game, -1 when that seat loses. A step cap or repeated position has reward 0 and bootstraps the value. Engine, timeout, illegal, and communication faults are excluded and are not stored as reward 0.",
+    "target": "GAE on that learner-seat return, using the run's gamma and lambda. The value of the next observation is the same seat's encoding.",
     "not_a_probability": True,
     "logits_are_not_values": True,
     "teacher_search_scores_are_not_values": True,
