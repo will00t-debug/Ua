@@ -1,0 +1,6290 @@
+{
+  "started": "2026-12-02 11:23 \u53f0\u5317\u6642\u9593",
+  "finished": "2026-12-02 11:58 \u53f0\u5317\u6642\u9593",
+  "wall_minutes": 35.11,
+  "peak_tree_rss_mb": 1885.9,
+  "mask_checks": 47252,
+  "holm": [
+    {
+      "kind": "A",
+      "n": 16,
+      "mean": 0.2917,
+      "low": 0.2122,
+      "high": 0.3711,
+      "p": 5.2e-05,
+      "holm": 0.000155,
+      "above_half": false,
+      "below_half": true,
+      "complete_sample": true,
+      "beats_v2": false
+    },
+    {
+      "kind": "B",
+      "n": 16,
+      "mean": 0.4688,
+      "low": 0.3863,
+      "high": 0.5512,
+      "p": 0.431957,
+      "holm": 0.863914,
+      "above_half": false,
+      "below_half": false,
+      "complete_sample": true,
+      "beats_v2": false
+    },
+    {
+      "kind": "C",
+      "n": 16,
+      "mean": 0.474,
+      "low": 0.3643,
+      "high": 0.5836,
+      "p": 0.620018,
+      "holm": 0.863914,
+      "above_half": false,
+      "below_half": false,
+      "complete_sample": true,
+      "beats_v2": false
+    }
+  ],
+  "pooled": {
+    "A": {
+      "games": 192,
+      "finished": 192,
+      "wins": 56,
+      "game_win_rate": 0.2917,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.2917,
+        "low": 0.2122,
+        "high": 0.3711,
+        "p": 5.2e-05,
+        "above_half": false,
+        "below_half": true
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 96,
+        "finished": 96,
+        "wins": 28,
+        "rate": 0.2917
+      },
+      "second": {
+        "games": 96,
+        "finished": 96,
+        "wins": 28,
+        "rate": 0.2917
+      },
+      "seat0": {
+        "games": 96,
+        "finished": 96,
+        "wins": 29,
+        "rate": 0.3021
+      },
+      "seat1": {
+        "games": 96,
+        "finished": 96,
+        "wins": 27,
+        "rate": 0.2812
+      },
+      "ends": {
+        "normal": 192
+      },
+      "buckets": {
+        "complete": 192
+      },
+      "decisions": {
+        "learner_decisions": 14000,
+        "forced_phase_rate": 0.188,
+        "choice_pass_rate": 0.3135,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 332,
+            "chosen": 34,
+            "take_when_legal": 0.1024
+          },
+          "attack": {
+            "opportunities": 1495,
+            "chosen": 1320,
+            "take_when_legal": 0.8829
+          },
+          "chooseApRecovery": {
+            "opportunities": 299,
+            "chosen": 299,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 768,
+            "chosen": 768,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 1557,
+            "chosen": 1557,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 280,
+            "chosen": 280,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 214,
+            "chosen": 214,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeEffect": {
+            "opportunities": 1,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 27,
+            "chosen": 27,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 152,
+            "chosen": 152,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 98,
+            "chosen": 98,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 3,
+            "chosen": 3,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 2,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 2,
+            "chosen": 2,
+            "take_when_legal": 1.0
+          },
+          "chooseRestLock": {
+            "opportunities": 219,
+            "chosen": 219,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 68,
+            "chosen": 68,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 86,
+            "chosen": 86,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 34,
+            "chosen": 34,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 104,
+            "chosen": 100,
+            "take_when_legal": 0.9615
+          },
+          "chooseTopCard/top": {
+            "opportunities": 104,
+            "chosen": 4,
+            "take_when_legal": 0.0385
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 32,
+            "chosen": 32,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 96,
+            "chosen": 96,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 134,
+            "chosen": 134,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 49,
+            "chosen": 47,
+            "take_when_legal": 0.9592
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 98,
+            "chosen": 98,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 13,
+            "chosen": 13,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 438,
+            "chosen": 259,
+            "take_when_legal": 0.5913
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 62,
+            "chosen": 62,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 873,
+            "chosen": 186,
+            "take_when_legal": 0.2131
+          },
+          "chooseTrigger/special": {
+            "opportunities": 74,
+            "chosen": 74,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 961,
+            "chosen": 271,
+            "take_when_legal": 0.282
+          },
+          "extraDraw": {
+            "opportunities": 1163,
+            "chosen": 437,
+            "take_when_legal": 0.3758
+          },
+          "move": {
+            "opportunities": 1259,
+            "chosen": 396,
+            "take_when_legal": 0.3145
+          },
+          "next": {
+            "opportunities": 8896,
+            "chosen": 4596,
+            "take_when_legal": 0.5166
+          },
+          "openingMulligan/keep": {
+            "opportunities": 192,
+            "chosen": 62,
+            "take_when_legal": 0.3229
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 192,
+            "chosen": 130,
+            "take_when_legal": 0.6771
+          },
+          "play": {
+            "opportunities": 2215,
+            "chosen": 1551,
+            "take_when_legal": 0.7002
+          },
+          "raid": {
+            "opportunities": 410,
+            "chosen": 291,
+            "take_when_legal": 0.7098
+          }
+        }
+      },
+      "coverage": {
+        "games": 192,
+        "decisions": 14000,
+        "raid_in_hand_decision_rate": 0.8958,
+        "event_in_hand_decision_rate": 0.7618,
+        "mean_green_on_main": 2.983,
+        "mean_ap_on_main": 1.362,
+        "plays": 1551,
+        "play_energy_share": 0.8498,
+        "play_front_share": 0.1502,
+        "both_lines_legal": 1506,
+        "energy_when_both_lines": 0.8453,
+        "activate": 34,
+        "raid": {
+          "seen": 29332,
+          "legal": 630,
+          "legal_share": 0.0215,
+          "not_window": 22749,
+          "not_window_share": 0.7756,
+          "no_base": 2251,
+          "no_base_share": 0.0767,
+          "energy": 3463,
+          "energy_share": 0.1181,
+          "ap": 239,
+          "ap_share": 0.0081,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-1-070": {
+              "seen": 14672,
+              "legal": 45,
+              "legal_share": 0.0031,
+              "not_window": 11582,
+              "not_window_share": 0.7894,
+              "no_base": 754,
+              "no_base_share": 0.0514,
+              "energy": 2259,
+              "energy_share": 0.154,
+              "ap": 32,
+              "ap_share": 0.0022,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-067": {
+              "seen": 8590,
+              "legal": 249,
+              "legal_share": 0.029,
+              "not_window": 6594,
+              "not_window_share": 0.7676,
+              "no_base": 1236,
+              "no_base_share": 0.1439,
+              "energy": 415,
+              "energy_share": 0.0483,
+              "ap": 96,
+              "ap_share": 0.0112,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 6070,
+              "legal": 336,
+              "legal_share": 0.0554,
+              "not_window": 4573,
+              "not_window_share": 0.7534,
+              "no_base": 261,
+              "no_base_share": 0.043,
+              "energy": 789,
+              "energy_share": 0.13,
+              "ap": 111,
+              "ap_share": 0.0183,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 20005,
+          "legal": 1550,
+          "legal_share": 0.0775,
+          "not_window": 15217,
+          "not_window_share": 0.7607,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 2566,
+          "energy_share": 0.1283,
+          "ap": 672,
+          "ap_share": 0.0336,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-073": {
+              "seen": 10172,
+              "legal": 620,
+              "legal_share": 0.061,
+              "not_window": 7772,
+              "not_window_share": 0.7641,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 1503,
+              "energy_share": 0.1478,
+              "ap": 277,
+              "ap_share": 0.0272,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-4-080": {
+              "seen": 9833,
+              "legal": 930,
+              "legal_share": 0.0946,
+              "not_window": 7445,
+              "not_window_share": 0.7571,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 1063,
+              "energy_share": 0.1081,
+              "ap": 395,
+              "ap_share": 0.0402,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 180,
+              "rate": 0.9375
+            },
+            "BLC-1-085": {
+              "games": 182,
+              "rate": 0.9479
+            },
+            "BLC-2-067": {
+              "games": 185,
+              "rate": 0.9635
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 182,
+              "rate": 0.9479
+            },
+            "BLC-4-080": {
+              "games": 182,
+              "rate": 0.9479
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 192,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.453,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 192,
+            "mean_energy": 1.281,
+            "mean_front": 0.052,
+            "mean_green": 1.281,
+            "mean_ap": 1.896,
+            "energy_ids": {
+              "BLC-4-066": 103,
+              "BLC-1-083": 99,
+              "BLC-4-070": 28,
+              "BLC-2-069": 16
+            }
+          },
+          "3": {
+            "games": 192,
+            "mean_energy": 2.099,
+            "mean_front": 0.839,
+            "mean_green": 2.224,
+            "mean_ap": 2.667,
+            "energy_ids": {
+              "BLC-4-066": 129,
+              "BLC-1-083": 131,
+              "BLC-4-070": 45,
+              "BLC-2-069": 39,
+              "BLC-3-009": 14,
+              "BLC-1-072": 35,
+              "BLC-4-060": 8,
+              "BLC-3-008": 2
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 14000,
+          "p50": 0.395,
+          "p95": 0.895
+        },
+        "end_to_end_ms": {
+          "n": 14000,
+          "p50": 5.872,
+          "p95": 269.58
+        },
+        "by_line": {
+          "1": {
+            "inference_ms": {
+              "n": 4565,
+              "p50": 0.398,
+              "p95": 0.954
+            },
+            "end_to_end_ms": {
+              "n": 4565,
+              "p50": 5.894,
+              "p95": 275.225
+            },
+            "entity_encode_ms": {
+              "n": 4565,
+              "p50": 0.0,
+              "p95": 0.0
+            },
+            "engine_ms": {
+              "n": 4565,
+              "p50": 4.239,
+              "p95": 274.011
+            }
+          },
+          "2": {
+            "inference_ms": {
+              "n": 4602,
+              "p50": 0.413,
+              "p95": 1.028
+            },
+            "end_to_end_ms": {
+              "n": 4602,
+              "p50": 6.18,
+              "p95": 295.235
+            },
+            "entity_encode_ms": {
+              "n": 4602,
+              "p50": 0.0,
+              "p95": 0.0
+            },
+            "engine_ms": {
+              "n": 4602,
+              "p50": 4.451,
+              "p95": 293.32
+            }
+          },
+          "3": {
+            "inference_ms": {
+              "n": 4833,
+              "p50": 0.378,
+              "p95": 0.685
+            },
+            "end_to_end_ms": {
+              "n": 4833,
+              "p50": 5.54,
+              "p95": 242.21
+            },
+            "entity_encode_ms": {
+              "n": 4833,
+              "p50": 0.0,
+              "p95": 0.0
+            },
+            "engine_ms": {
+              "n": 4833,
+              "p50": 3.869,
+              "p95": 241.179
+            }
+          }
+        }
+      }
+    },
+    "B": {
+      "games": 192,
+      "finished": 192,
+      "wins": 90,
+      "game_win_rate": 0.4688,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.4688,
+        "low": 0.3863,
+        "high": 0.5512,
+        "p": 0.431957,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 96,
+        "finished": 96,
+        "wins": 45,
+        "rate": 0.4688
+      },
+      "second": {
+        "games": 96,
+        "finished": 96,
+        "wins": 45,
+        "rate": 0.4688
+      },
+      "seat0": {
+        "games": 96,
+        "finished": 96,
+        "wins": 48,
+        "rate": 0.5
+      },
+      "seat1": {
+        "games": 96,
+        "finished": 96,
+        "wins": 42,
+        "rate": 0.4375
+      },
+      "ends": {
+        "normal": 192
+      },
+      "buckets": {
+        "complete": 192
+      },
+      "decisions": {
+        "learner_decisions": 13918,
+        "forced_phase_rate": 0.1847,
+        "choice_pass_rate": 0.3154,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 339,
+            "chosen": 66,
+            "take_when_legal": 0.1947
+          },
+          "attack": {
+            "opportunities": 1495,
+            "chosen": 1353,
+            "take_when_legal": 0.905
+          },
+          "chooseApRecovery": {
+            "opportunities": 113,
+            "chosen": 113,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 925,
+            "chosen": 925,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 1383,
+            "chosen": 1383,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 223,
+            "chosen": 223,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 228,
+            "chosen": 228,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 34,
+            "chosen": 34,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 186,
+            "chosen": 186,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 148,
+            "chosen": 148,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 6,
+            "chosen": 6,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 7,
+            "chosen": 2,
+            "take_when_legal": 0.2857
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 7,
+            "chosen": 5,
+            "take_when_legal": 0.7143
+          },
+          "chooseRestLock": {
+            "opportunities": 261,
+            "chosen": 261,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 132,
+            "chosen": 132,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 123,
+            "chosen": 123,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 66,
+            "chosen": 66,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 116,
+            "chosen": 116,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/top": {
+            "opportunities": 116,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 84,
+            "chosen": 84,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 252,
+            "chosen": 252,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 117,
+            "chosen": 117,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 61,
+            "chosen": 61,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 94,
+            "chosen": 94,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 12,
+            "chosen": 12,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 355,
+            "chosen": 235,
+            "take_when_legal": 0.662
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 70,
+            "chosen": 64,
+            "take_when_legal": 0.9143
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 745,
+            "chosen": 95,
+            "take_when_legal": 0.1275
+          },
+          "chooseTrigger/special": {
+            "opportunities": 67,
+            "chosen": 67,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 949,
+            "chosen": 217,
+            "take_when_legal": 0.2287
+          },
+          "extraDraw": {
+            "opportunities": 1148,
+            "chosen": 430,
+            "take_when_legal": 0.3746
+          },
+          "move": {
+            "opportunities": 1148,
+            "chosen": 257,
+            "take_when_legal": 0.2239
+          },
+          "next": {
+            "opportunities": 8694,
+            "chosen": 4502,
+            "take_when_legal": 0.5178
+          },
+          "openingMulligan/keep": {
+            "opportunities": 192,
+            "chosen": 60,
+            "take_when_legal": 0.3125
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 192,
+            "chosen": 132,
+            "take_when_legal": 0.6875
+          },
+          "play": {
+            "opportunities": 2199,
+            "chosen": 1508,
+            "take_when_legal": 0.6858
+          },
+          "raid": {
+            "opportunities": 599,
+            "chosen": 361,
+            "take_when_legal": 0.6027
+          }
+        }
+      },
+      "coverage": {
+        "games": 192,
+        "decisions": 13918,
+        "raid_in_hand_decision_rate": 0.9356,
+        "event_in_hand_decision_rate": 0.76,
+        "mean_green_on_main": 3.166,
+        "mean_ap_on_main": 1.269,
+        "plays": 1508,
+        "play_energy_share": 0.8415,
+        "play_front_share": 0.1585,
+        "both_lines_legal": 1482,
+        "energy_when_both_lines": 0.8387,
+        "activate": 66,
+        "raid": {
+          "seen": 34861,
+          "legal": 1110,
+          "legal_share": 0.0318,
+          "not_window": 27170,
+          "not_window_share": 0.7794,
+          "no_base": 2798,
+          "no_base_share": 0.0803,
+          "energy": 3278,
+          "energy_share": 0.094,
+          "ap": 505,
+          "ap_share": 0.0145,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 11845,
+              "legal": 368,
+              "legal_share": 0.0311,
+              "not_window": 9330,
+              "not_window_share": 0.7877,
+              "no_base": 1585,
+              "no_base_share": 0.1338,
+              "energy": 370,
+              "energy_share": 0.0312,
+              "ap": 192,
+              "ap_share": 0.0162,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 7687,
+              "legal": 554,
+              "legal_share": 0.0721,
+              "not_window": 5871,
+              "not_window_share": 0.7638,
+              "no_base": 254,
+              "no_base_share": 0.033,
+              "energy": 829,
+              "energy_share": 0.1078,
+              "ap": 179,
+              "ap_share": 0.0233,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 15329,
+              "legal": 188,
+              "legal_share": 0.0123,
+              "not_window": 11969,
+              "not_window_share": 0.7808,
+              "no_base": 959,
+              "no_base_share": 0.0626,
+              "energy": 2079,
+              "energy_share": 0.1356,
+              "ap": 134,
+              "ap_share": 0.0087,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 19046,
+          "legal": 1652,
+          "legal_share": 0.0867,
+          "not_window": 14458,
+          "not_window_share": 0.7591,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 2180,
+          "energy_share": 0.1145,
+          "ap": 756,
+          "ap_share": 0.0397,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 12054,
+              "legal": 1182,
+              "legal_share": 0.0981,
+              "not_window": 9258,
+              "not_window_share": 0.768,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 1038,
+              "energy_share": 0.0861,
+              "ap": 576,
+              "ap_share": 0.0478,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 6992,
+              "legal": 470,
+              "legal_share": 0.0672,
+              "not_window": 5200,
+              "not_window_share": 0.7437,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 1142,
+              "energy_share": 0.1633,
+              "ap": 180,
+              "ap_share": 0.0257,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 184,
+              "rate": 0.9583
+            },
+            "BLC-1-085": {
+              "games": 189,
+              "rate": 0.9844
+            },
+            "BLC-2-067": {
+              "games": 184,
+              "rate": 0.9583
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 180,
+              "rate": 0.9375
+            },
+            "BLC-4-080": {
+              "games": 181,
+              "rate": 0.9427
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 192,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.443,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 192,
+            "mean_energy": 1.151,
+            "mean_front": 0.203,
+            "mean_green": 1.151,
+            "mean_ap": 1.896,
+            "energy_ids": {
+              "BLC-1-083": 131,
+              "BLC-4-066": 81,
+              "BLC-2-069": 8,
+              "BLC-4-070": 1
+            }
+          },
+          "3": {
+            "games": 192,
+            "mean_energy": 2.01,
+            "mean_front": 0.771,
+            "mean_green": 2.109,
+            "mean_ap": 2.828,
+            "energy_ids": {
+              "BLC-1-083": 144,
+              "BLC-1-072": 46,
+              "BLC-4-066": 113,
+              "BLC-4-060": 12,
+              "BLC-2-069": 45,
+              "BLC-4-070": 19,
+              "BLC-3-009": 6,
+              "BLC-3-008": 1
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 13918,
+          "p50": 1.221,
+          "p95": 2.017
+        },
+        "end_to_end_ms": {
+          "n": 13918,
+          "p50": 14.842,
+          "p95": 266.326
+        },
+        "by_line": {
+          "1": {
+            "inference_ms": {
+              "n": 4735,
+              "p50": 1.245,
+              "p95": 2.036
+            },
+            "end_to_end_ms": {
+              "n": 4735,
+              "p50": 15.082,
+              "p95": 263.579
+            },
+            "entity_encode_ms": {
+              "n": 4735,
+              "p50": 1.134,
+              "p95": 2.67
+            },
+            "engine_ms": {
+              "n": 4735,
+              "p50": 6.158,
+              "p95": 256.91
+            }
+          },
+          "2": {
+            "inference_ms": {
+              "n": 4484,
+              "p50": 1.234,
+              "p95": 2.072
+            },
+            "end_to_end_ms": {
+              "n": 4484,
+              "p50": 14.852,
+              "p95": 261.97
+            },
+            "entity_encode_ms": {
+              "n": 4484,
+              "p50": 1.111,
+              "p95": 2.496
+            },
+            "engine_ms": {
+              "n": 4484,
+              "p50": 6.14,
+              "p95": 253.976
+            }
+          },
+          "3": {
+            "inference_ms": {
+              "n": 4699,
+              "p50": 1.188,
+              "p95": 1.936
+            },
+            "end_to_end_ms": {
+              "n": 4699,
+              "p50": 14.578,
+              "p95": 269.328
+            },
+            "entity_encode_ms": {
+              "n": 4699,
+              "p50": 1.08,
+              "p95": 2.661
+            },
+            "engine_ms": {
+              "n": 4699,
+              "p50": 5.618,
+              "p95": 263.225
+            }
+          }
+        }
+      }
+    },
+    "C": {
+      "games": 192,
+      "finished": 192,
+      "wins": 91,
+      "game_win_rate": 0.474,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.474,
+        "low": 0.3643,
+        "high": 0.5836,
+        "p": 0.620018,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 96,
+        "finished": 96,
+        "wins": 42,
+        "rate": 0.4375
+      },
+      "second": {
+        "games": 96,
+        "finished": 96,
+        "wins": 49,
+        "rate": 0.5104
+      },
+      "seat0": {
+        "games": 96,
+        "finished": 96,
+        "wins": 51,
+        "rate": 0.5312
+      },
+      "seat1": {
+        "games": 96,
+        "finished": 96,
+        "wins": 40,
+        "rate": 0.4167
+      },
+      "ends": {
+        "normal": 192
+      },
+      "buckets": {
+        "complete": 192
+      },
+      "decisions": {
+        "learner_decisions": 14243,
+        "forced_phase_rate": 0.1849,
+        "choice_pass_rate": 0.2982,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 395,
+            "chosen": 48,
+            "take_when_legal": 0.1215
+          },
+          "attack": {
+            "opportunities": 1627,
+            "chosen": 1465,
+            "take_when_legal": 0.9004
+          },
+          "chooseApRecovery": {
+            "opportunities": 101,
+            "chosen": 101,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 974,
+            "chosen": 974,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 1408,
+            "chosen": 1408,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 233,
+            "chosen": 233,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 221,
+            "chosen": 221,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeEffect": {
+            "opportunities": 3,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 24,
+            "chosen": 24,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 195,
+            "chosen": 195,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 133,
+            "chosen": 133,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 5,
+            "chosen": 5,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 11,
+            "chosen": 5,
+            "take_when_legal": 0.4545
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 11,
+            "chosen": 6,
+            "take_when_legal": 0.5455
+          },
+          "chooseRestLock": {
+            "opportunities": 271,
+            "chosen": 271,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 96,
+            "chosen": 96,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 108,
+            "chosen": 108,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 48,
+            "chosen": 48,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 104,
+            "chosen": 103,
+            "take_when_legal": 0.9904
+          },
+          "chooseTopCard/top": {
+            "opportunities": 104,
+            "chosen": 1,
+            "take_when_legal": 0.0096
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 99,
+            "chosen": 99,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 297,
+            "chosen": 297,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 126,
+            "chosen": 126,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 60,
+            "chosen": 58,
+            "take_when_legal": 0.9667
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 87,
+            "chosen": 87,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 9,
+            "chosen": 9,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 361,
+            "chosen": 190,
+            "take_when_legal": 0.5263
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 72,
+            "chosen": 70,
+            "take_when_legal": 0.9722
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 745,
+            "chosen": 139,
+            "take_when_legal": 0.1866
+          },
+          "chooseTrigger/special": {
+            "opportunities": 66,
+            "chosen": 66,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 1062,
+            "chosen": 199,
+            "take_when_legal": 0.1874
+          },
+          "extraDraw": {
+            "opportunities": 1154,
+            "chosen": 487,
+            "take_when_legal": 0.422
+          },
+          "move": {
+            "opportunities": 1138,
+            "chosen": 264,
+            "take_when_legal": 0.232
+          },
+          "next": {
+            "opportunities": 8978,
+            "chosen": 4525,
+            "take_when_legal": 0.504
+          },
+          "openingMulligan/keep": {
+            "opportunities": 192,
+            "chosen": 60,
+            "take_when_legal": 0.3125
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 192,
+            "chosen": 132,
+            "take_when_legal": 0.6875
+          },
+          "play": {
+            "opportunities": 2280,
+            "chosen": 1590,
+            "take_when_legal": 0.6974
+          },
+          "raid": {
+            "opportunities": 630,
+            "chosen": 400,
+            "take_when_legal": 0.6349
+          }
+        }
+      },
+      "coverage": {
+        "games": 192,
+        "decisions": 14243,
+        "raid_in_hand_decision_rate": 0.9261,
+        "event_in_hand_decision_rate": 0.8003,
+        "mean_green_on_main": 3.269,
+        "mean_ap_on_main": 1.218,
+        "plays": 1590,
+        "play_energy_share": 0.8516,
+        "play_front_share": 0.1484,
+        "both_lines_legal": 1568,
+        "energy_when_both_lines": 0.8495,
+        "activate": 48,
+        "raid": {
+          "seen": 34524,
+          "legal": 1187,
+          "legal_share": 0.0344,
+          "not_window": 26725,
+          "not_window_share": 0.7741,
+          "no_base": 2932,
+          "no_base_share": 0.0849,
+          "energy": 3219,
+          "energy_share": 0.0932,
+          "ap": 461,
+          "ap_share": 0.0134,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 11707,
+              "legal": 334,
+              "legal_share": 0.0285,
+              "not_window": 9114,
+              "not_window_share": 0.7785,
+              "no_base": 1690,
+              "no_base_share": 0.1444,
+              "energy": 407,
+              "energy_share": 0.0348,
+              "ap": 162,
+              "ap_share": 0.0138,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 7883,
+              "legal": 616,
+              "legal_share": 0.0781,
+              "not_window": 6009,
+              "not_window_share": 0.7623,
+              "no_base": 287,
+              "no_base_share": 0.0364,
+              "energy": 789,
+              "energy_share": 0.1001,
+              "ap": 182,
+              "ap_share": 0.0231,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 14934,
+              "legal": 237,
+              "legal_share": 0.0159,
+              "not_window": 11602,
+              "not_window_share": 0.7769,
+              "no_base": 955,
+              "no_base_share": 0.0639,
+              "energy": 2023,
+              "energy_share": 0.1355,
+              "ap": 117,
+              "ap_share": 0.0078,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 20886,
+          "legal": 1910,
+          "legal_share": 0.0914,
+          "not_window": 15863,
+          "not_window_share": 0.7595,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 2105,
+          "energy_share": 0.1008,
+          "ap": 1008,
+          "ap_share": 0.0483,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 13259,
+              "legal": 1306,
+              "legal_share": 0.0985,
+              "not_window": 10182,
+              "not_window_share": 0.7679,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 1039,
+              "energy_share": 0.0784,
+              "ap": 732,
+              "ap_share": 0.0552,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 7627,
+              "legal": 604,
+              "legal_share": 0.0792,
+              "not_window": 5681,
+              "not_window_share": 0.7449,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 1066,
+              "energy_share": 0.1398,
+              "ap": 276,
+              "ap_share": 0.0362,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 184,
+              "rate": 0.9583
+            },
+            "BLC-1-085": {
+              "games": 188,
+              "rate": 0.9792
+            },
+            "BLC-2-067": {
+              "games": 185,
+              "rate": 0.9635
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 183,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 177,
+              "rate": 0.9219
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 192,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.464,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 192,
+            "mean_energy": 1.182,
+            "mean_front": 0.151,
+            "mean_green": 1.182,
+            "mean_ap": 1.859,
+            "energy_ids": {
+              "BLC-1-083": 121,
+              "BLC-4-066": 89,
+              "BLC-4-070": 13,
+              "BLC-2-069": 4
+            }
+          },
+          "3": {
+            "games": 192,
+            "mean_energy": 2.047,
+            "mean_front": 0.76,
+            "mean_green": 2.172,
+            "mean_ap": 2.802,
+            "energy_ids": {
+              "BLC-1-083": 135,
+              "BLC-4-070": 17,
+              "BLC-4-066": 114,
+              "BLC-1-072": 55,
+              "BLC-2-069": 48,
+              "BLC-3-009": 7,
+              "BLC-4-060": 16,
+              "BLC-3-008": 1
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 14243,
+          "p50": 1.701,
+          "p95": 2.65
+        },
+        "end_to_end_ms": {
+          "n": 14243,
+          "p50": 15.303,
+          "p95": 250.567
+        },
+        "by_line": {
+          "1": {
+            "inference_ms": {
+              "n": 4704,
+              "p50": 1.744,
+              "p95": 2.706
+            },
+            "end_to_end_ms": {
+              "n": 4704,
+              "p50": 15.758,
+              "p95": 238.038
+            },
+            "entity_encode_ms": {
+              "n": 4704,
+              "p50": 1.122,
+              "p95": 2.839
+            },
+            "engine_ms": {
+              "n": 4704,
+              "p50": 6.205,
+              "p95": 232.597
+            }
+          },
+          "2": {
+            "inference_ms": {
+              "n": 4803,
+              "p50": 1.654,
+              "p95": 2.446
+            },
+            "end_to_end_ms": {
+              "n": 4803,
+              "p50": 14.986,
+              "p95": 243.869
+            },
+            "entity_encode_ms": {
+              "n": 4803,
+              "p50": 1.083,
+              "p95": 2.655
+            },
+            "engine_ms": {
+              "n": 4803,
+              "p50": 5.986,
+              "p95": 238.582
+            }
+          },
+          "3": {
+            "inference_ms": {
+              "n": 4736,
+              "p50": 1.721,
+              "p95": 2.744
+            },
+            "end_to_end_ms": {
+              "n": 4736,
+              "p50": 15.271,
+              "p95": 261.831
+            },
+            "entity_encode_ms": {
+              "n": 4736,
+              "p50": 1.119,
+              "p95": 2.48
+            },
+            "engine_ms": {
+              "n": 4736,
+              "p50": 6.039,
+              "p95": 255.501
+            }
+          }
+        }
+      }
+    }
+  },
+  "lines": {
+    "A-line-1": {
+      "games": 64,
+      "finished": 64,
+      "wins": 18,
+      "game_win_rate": 0.2812,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.2812,
+        "low": 0.1855,
+        "high": 0.377,
+        "p": 0.000204,
+        "above_half": false,
+        "below_half": true
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 10,
+        "rate": 0.3125
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 8,
+        "rate": 0.25
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 9,
+        "rate": 0.2812
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 9,
+        "rate": 0.2812
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4565,
+        "forced_phase_rate": 0.1936,
+        "choice_pass_rate": 0.3179,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 95,
+            "chosen": 12,
+            "take_when_legal": 0.1263
+          },
+          "attack": {
+            "opportunities": 465,
+            "chosen": 412,
+            "take_when_legal": 0.886
+          },
+          "chooseApRecovery": {
+            "opportunities": 97,
+            "chosen": 97,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 257,
+            "chosen": 257,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 516,
+            "chosen": 516,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 89,
+            "chosen": 89,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 79,
+            "chosen": 79,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 11,
+            "chosen": 11,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 46,
+            "chosen": 46,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 24,
+            "chosen": 24,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 1,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 1,
+            "chosen": 1,
+            "take_when_legal": 1.0
+          },
+          "chooseRestLock": {
+            "opportunities": 73,
+            "chosen": 73,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 24,
+            "chosen": 24,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 28,
+            "chosen": 28,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 12,
+            "chosen": 12,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 30,
+            "chosen": 29,
+            "take_when_legal": 0.9667
+          },
+          "chooseTopCard/top": {
+            "opportunities": 30,
+            "chosen": 1,
+            "take_when_legal": 0.0333
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 6,
+            "chosen": 6,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 18,
+            "chosen": 18,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 48,
+            "chosen": 48,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 18,
+            "chosen": 18,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 33,
+            "chosen": 33,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 4,
+            "chosen": 4,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 151,
+            "chosen": 99,
+            "take_when_legal": 0.6556
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 24,
+            "chosen": 24,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 299,
+            "chosen": 49,
+            "take_when_legal": 0.1639
+          },
+          "chooseTrigger/special": {
+            "opportunities": 24,
+            "chosen": 24,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 319,
+            "chosen": 85,
+            "take_when_legal": 0.2665
+          },
+          "extraDraw": {
+            "opportunities": 385,
+            "chosen": 153,
+            "take_when_legal": 0.3974
+          },
+          "move": {
+            "opportunities": 404,
+            "chosen": 123,
+            "take_when_legal": 0.3045
+          },
+          "next": {
+            "opportunities": 2891,
+            "chosen": 1522,
+            "take_when_legal": 0.5265
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 20,
+            "take_when_legal": 0.3125
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 44,
+            "take_when_legal": 0.6875
+          },
+          "play": {
+            "opportunities": 712,
+            "chosen": 493,
+            "take_when_legal": 0.6924
+          },
+          "raid": {
+            "opportunities": 128,
+            "chosen": 91,
+            "take_when_legal": 0.7109
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4565,
+        "raid_in_hand_decision_rate": 0.9047,
+        "event_in_hand_decision_rate": 0.8046,
+        "mean_green_on_main": 2.926,
+        "mean_ap_on_main": 1.358,
+        "plays": 493,
+        "play_energy_share": 0.854,
+        "play_front_share": 0.146,
+        "both_lines_legal": 482,
+        "energy_when_both_lines": 0.8506,
+        "activate": 12,
+        "raid": {
+          "seen": 9807,
+          "legal": 183,
+          "legal_share": 0.0187,
+          "not_window": 7636,
+          "not_window_share": 0.7786,
+          "no_base": 750,
+          "no_base_share": 0.0765,
+          "energy": 1157,
+          "energy_share": 0.118,
+          "ap": 81,
+          "ap_share": 0.0083,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-1-070": {
+              "seen": 5037,
+              "legal": 11,
+              "legal_share": 0.0022,
+              "not_window": 4004,
+              "not_window_share": 0.7949,
+              "no_base": 241,
+              "no_base_share": 0.0478,
+              "energy": 771,
+              "energy_share": 0.1531,
+              "ap": 10,
+              "ap_share": 0.002,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-067": {
+              "seen": 2777,
+              "legal": 66,
+              "legal_share": 0.0238,
+              "not_window": 2124,
+              "not_window_share": 0.7649,
+              "no_base": 428,
+              "no_base_share": 0.1541,
+              "energy": 130,
+              "energy_share": 0.0468,
+              "ap": 29,
+              "ap_share": 0.0104,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 1993,
+              "legal": 106,
+              "legal_share": 0.0532,
+              "not_window": 1508,
+              "not_window_share": 0.7566,
+              "no_base": 81,
+              "no_base_share": 0.0406,
+              "energy": 256,
+              "energy_share": 0.1284,
+              "ap": 42,
+              "ap_share": 0.0211,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 7053,
+          "legal": 516,
+          "legal_share": 0.0732,
+          "not_window": 5401,
+          "not_window_share": 0.7658,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 900,
+          "energy_share": 0.1276,
+          "ap": 236,
+          "ap_share": 0.0335,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-073": {
+              "seen": 3621,
+              "legal": 199,
+              "legal_share": 0.055,
+              "not_window": 2789,
+              "not_window_share": 0.7702,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 530,
+              "energy_share": 0.1464,
+              "ap": 103,
+              "ap_share": 0.0284,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-4-080": {
+              "seen": 3432,
+              "legal": 317,
+              "legal_share": 0.0924,
+              "not_window": 2612,
+              "not_window_share": 0.7611,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 370,
+              "energy_share": 0.1078,
+              "ap": 133,
+              "ap_share": 0.0388,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 62,
+              "rate": 0.9688
+            },
+            "BLC-1-085": {
+              "games": 60,
+              "rate": 0.9375
+            },
+            "BLC-2-067": {
+              "games": 62,
+              "rate": 0.9688
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 60,
+              "rate": 0.9375
+            },
+            "BLC-4-080": {
+              "games": 61,
+              "rate": 0.9531
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.469,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.297,
+            "mean_front": 0.031,
+            "mean_green": 1.297,
+            "mean_ap": 1.922,
+            "energy_ids": {
+              "BLC-4-066": 34,
+              "BLC-1-083": 33,
+              "BLC-4-070": 11,
+              "BLC-2-069": 5
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 2.219,
+            "mean_front": 0.688,
+            "mean_green": 2.391,
+            "mean_ap": 2.625,
+            "energy_ids": {
+              "BLC-4-066": 44,
+              "BLC-1-083": 46,
+              "BLC-4-070": 17,
+              "BLC-2-069": 14,
+              "BLC-3-009": 6,
+              "BLC-1-072": 10,
+              "BLC-4-060": 4,
+              "BLC-3-008": 1
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4565,
+          "p50": 0.398,
+          "p95": 0.954
+        },
+        "end_to_end_ms": {
+          "n": 4565,
+          "p50": 5.894,
+          "p95": 275.225
+        },
+        "entity_encode_ms": {
+          "n": 4565,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "engine_ms": {
+          "n": 4565,
+          "p50": 4.239,
+          "p95": 274.011
+        }
+      }
+    },
+    "A-line-2": {
+      "games": 64,
+      "finished": 64,
+      "wins": 17,
+      "game_win_rate": 0.2656,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.2656,
+        "low": 0.1519,
+        "high": 0.3794,
+        "p": 0.000526,
+        "above_half": false,
+        "below_half": true
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 10,
+        "rate": 0.3125
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 7,
+        "rate": 0.2188
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 9,
+        "rate": 0.2812
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 8,
+        "rate": 0.25
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4602,
+        "forced_phase_rate": 0.1834,
+        "choice_pass_rate": 0.3311,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 98,
+            "chosen": 13,
+            "take_when_legal": 0.1327
+          },
+          "attack": {
+            "opportunities": 491,
+            "chosen": 433,
+            "take_when_legal": 0.8819
+          },
+          "chooseApRecovery": {
+            "opportunities": 96,
+            "chosen": 96,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 237,
+            "chosen": 237,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 537,
+            "chosen": 537,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 97,
+            "chosen": 97,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 56,
+            "chosen": 56,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeEffect": {
+            "opportunities": 1,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 10,
+            "chosen": 10,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 48,
+            "chosen": 48,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 28,
+            "chosen": 28,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 2,
+            "chosen": 2,
+            "take_when_legal": 1.0
+          },
+          "chooseRestLock": {
+            "opportunities": 75,
+            "chosen": 75,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 26,
+            "chosen": 26,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 26,
+            "chosen": 26,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 13,
+            "chosen": 13,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 39,
+            "chosen": 37,
+            "take_when_legal": 0.9487
+          },
+          "chooseTopCard/top": {
+            "opportunities": 39,
+            "chosen": 2,
+            "take_when_legal": 0.0513
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 12,
+            "chosen": 12,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 36,
+            "chosen": 36,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 41,
+            "chosen": 41,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 16,
+            "chosen": 15,
+            "take_when_legal": 0.9375
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 33,
+            "chosen": 33,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 4,
+            "chosen": 4,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 141,
+            "chosen": 83,
+            "take_when_legal": 0.5887
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 21,
+            "chosen": 21,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 281,
+            "chosen": 59,
+            "take_when_legal": 0.21
+          },
+          "chooseTrigger/special": {
+            "opportunities": 25,
+            "chosen": 25,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 320,
+            "chosen": 85,
+            "take_when_legal": 0.2656
+          },
+          "extraDraw": {
+            "opportunities": 387,
+            "chosen": 116,
+            "take_when_legal": 0.2997
+          },
+          "move": {
+            "opportunities": 416,
+            "chosen": 121,
+            "take_when_legal": 0.2909
+          },
+          "next": {
+            "opportunities": 2919,
+            "chosen": 1531,
+            "take_when_legal": 0.5245
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 23,
+            "take_when_legal": 0.3594
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 41,
+            "take_when_legal": 0.6406
+          },
+          "play": {
+            "opportunities": 734,
+            "chosen": 523,
+            "take_when_legal": 0.7125
+          },
+          "raid": {
+            "opportunities": 121,
+            "chosen": 97,
+            "take_when_legal": 0.8017
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4602,
+        "raid_in_hand_decision_rate": 0.9,
+        "event_in_hand_decision_rate": 0.7803,
+        "mean_green_on_main": 2.918,
+        "mean_ap_on_main": 1.409,
+        "plays": 523,
+        "play_energy_share": 0.8031,
+        "play_front_share": 0.1969,
+        "both_lines_legal": 507,
+        "energy_when_both_lines": 0.7968,
+        "activate": 13,
+        "raid": {
+          "seen": 9442,
+          "legal": 200,
+          "legal_share": 0.0212,
+          "not_window": 7322,
+          "not_window_share": 0.7755,
+          "no_base": 681,
+          "no_base_share": 0.0721,
+          "energy": 1167,
+          "energy_share": 0.1236,
+          "ap": 72,
+          "ap_share": 0.0076,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-1-070": {
+              "seen": 4578,
+              "legal": 11,
+              "legal_share": 0.0024,
+              "not_window": 3605,
+              "not_window_share": 0.7875,
+              "no_base": 223,
+              "no_base_share": 0.0487,
+              "energy": 727,
+              "energy_share": 0.1588,
+              "ap": 12,
+              "ap_share": 0.0026,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-067": {
+              "seen": 2883,
+              "legal": 78,
+              "legal_share": 0.0271,
+              "not_window": 2227,
+              "not_window_share": 0.7725,
+              "no_base": 388,
+              "no_base_share": 0.1346,
+              "energy": 162,
+              "energy_share": 0.0562,
+              "ap": 28,
+              "ap_share": 0.0097,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 1981,
+              "legal": 111,
+              "legal_share": 0.056,
+              "not_window": 1490,
+              "not_window_share": 0.7521,
+              "no_base": 70,
+              "no_base_share": 0.0353,
+              "energy": 278,
+              "energy_share": 0.1403,
+              "ap": 32,
+              "ap_share": 0.0162,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 6631,
+          "legal": 509,
+          "legal_share": 0.0768,
+          "not_window": 5012,
+          "not_window_share": 0.7558,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 899,
+          "energy_share": 0.1356,
+          "ap": 211,
+          "ap_share": 0.0318,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-073": {
+              "seen": 3410,
+              "legal": 195,
+              "legal_share": 0.0572,
+              "not_window": 2591,
+              "not_window_share": 0.7598,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 544,
+              "energy_share": 0.1595,
+              "ap": 80,
+              "ap_share": 0.0235,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-4-080": {
+              "seen": 3221,
+              "legal": 314,
+              "legal_share": 0.0975,
+              "not_window": 2421,
+              "not_window_share": 0.7516,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 355,
+              "energy_share": 0.1102,
+              "ap": 131,
+              "ap_share": 0.0407,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 57,
+              "rate": 0.8906
+            },
+            "BLC-1-085": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-2-067": {
+              "games": 61,
+              "rate": 0.9531
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 60,
+              "rate": 0.9375
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.453,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.312,
+            "mean_front": 0.031,
+            "mean_green": 1.312,
+            "mean_ap": 1.938,
+            "energy_ids": {
+              "BLC-4-066": 36,
+              "BLC-1-083": 32,
+              "BLC-4-070": 10,
+              "BLC-2-069": 6
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 2.125,
+            "mean_front": 0.828,
+            "mean_green": 2.219,
+            "mean_ap": 2.75,
+            "energy_ids": {
+              "BLC-4-066": 47,
+              "BLC-1-083": 41,
+              "BLC-4-070": 16,
+              "BLC-2-069": 14,
+              "BLC-1-072": 12,
+              "BLC-3-009": 4,
+              "BLC-4-060": 2
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4602,
+          "p50": 0.413,
+          "p95": 1.028
+        },
+        "end_to_end_ms": {
+          "n": 4602,
+          "p50": 6.18,
+          "p95": 295.235
+        },
+        "entity_encode_ms": {
+          "n": 4602,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "engine_ms": {
+          "n": 4602,
+          "p50": 4.451,
+          "p95": 293.32
+        }
+      }
+    },
+    "A-line-3": {
+      "games": 64,
+      "finished": 64,
+      "wins": 21,
+      "game_win_rate": 0.3281,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.3281,
+        "low": 0.2118,
+        "high": 0.4445,
+        "p": 0.006616,
+        "above_half": false,
+        "below_half": true
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 8,
+        "rate": 0.25
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 13,
+        "rate": 0.4062
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 11,
+        "rate": 0.3438
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 10,
+        "rate": 0.3125
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4833,
+        "forced_phase_rate": 0.187,
+        "choice_pass_rate": 0.2929,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 139,
+            "chosen": 9,
+            "take_when_legal": 0.0647
+          },
+          "attack": {
+            "opportunities": 539,
+            "chosen": 475,
+            "take_when_legal": 0.8813
+          },
+          "chooseApRecovery": {
+            "opportunities": 106,
+            "chosen": 106,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 274,
+            "chosen": 274,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 504,
+            "chosen": 504,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 94,
+            "chosen": 94,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 79,
+            "chosen": 79,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 6,
+            "chosen": 6,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 58,
+            "chosen": 58,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 46,
+            "chosen": 46,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 1,
+            "chosen": 1,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 1,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 1,
+            "chosen": 1,
+            "take_when_legal": 1.0
+          },
+          "chooseRestLock": {
+            "opportunities": 71,
+            "chosen": 71,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 18,
+            "chosen": 18,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 32,
+            "chosen": 32,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 9,
+            "chosen": 9,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 35,
+            "chosen": 34,
+            "take_when_legal": 0.9714
+          },
+          "chooseTopCard/top": {
+            "opportunities": 35,
+            "chosen": 1,
+            "take_when_legal": 0.0286
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 14,
+            "chosen": 14,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 42,
+            "chosen": 42,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 45,
+            "chosen": 45,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 15,
+            "chosen": 14,
+            "take_when_legal": 0.9333
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 32,
+            "chosen": 32,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 5,
+            "chosen": 5,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 146,
+            "chosen": 77,
+            "take_when_legal": 0.5274
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 17,
+            "chosen": 17,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 293,
+            "chosen": 78,
+            "take_when_legal": 0.2662
+          },
+          "chooseTrigger/special": {
+            "opportunities": 25,
+            "chosen": 25,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 322,
+            "chosen": 101,
+            "take_when_legal": 0.3137
+          },
+          "extraDraw": {
+            "opportunities": 391,
+            "chosen": 168,
+            "take_when_legal": 0.4297
+          },
+          "move": {
+            "opportunities": 439,
+            "chosen": 152,
+            "take_when_legal": 0.3462
+          },
+          "next": {
+            "opportunities": 3086,
+            "chosen": 1543,
+            "take_when_legal": 0.5
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 19,
+            "take_when_legal": 0.2969
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 45,
+            "take_when_legal": 0.7031
+          },
+          "play": {
+            "opportunities": 769,
+            "chosen": 535,
+            "take_when_legal": 0.6957
+          },
+          "raid": {
+            "opportunities": 161,
+            "chosen": 103,
+            "take_when_legal": 0.6398
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4833,
+        "raid_in_hand_decision_rate": 0.8833,
+        "event_in_hand_decision_rate": 0.7037,
+        "mean_green_on_main": 3.101,
+        "mean_ap_on_main": 1.32,
+        "plays": 535,
+        "play_energy_share": 0.8916,
+        "play_front_share": 0.1084,
+        "both_lines_legal": 517,
+        "energy_when_both_lines": 0.8878,
+        "activate": 9,
+        "raid": {
+          "seen": 10083,
+          "legal": 247,
+          "legal_share": 0.0245,
+          "not_window": 7791,
+          "not_window_share": 0.7727,
+          "no_base": 820,
+          "no_base_share": 0.0813,
+          "energy": 1139,
+          "energy_share": 0.113,
+          "ap": 86,
+          "ap_share": 0.0085,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 2930,
+              "legal": 105,
+              "legal_share": 0.0358,
+              "not_window": 2243,
+              "not_window_share": 0.7655,
+              "no_base": 420,
+              "no_base_share": 0.1433,
+              "energy": 123,
+              "energy_share": 0.042,
+              "ap": 39,
+              "ap_share": 0.0133,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2096,
+              "legal": 119,
+              "legal_share": 0.0568,
+              "not_window": 1575,
+              "not_window_share": 0.7514,
+              "no_base": 110,
+              "no_base_share": 0.0525,
+              "energy": 255,
+              "energy_share": 0.1217,
+              "ap": 37,
+              "ap_share": 0.0177,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 5057,
+              "legal": 23,
+              "legal_share": 0.0045,
+              "not_window": 3973,
+              "not_window_share": 0.7856,
+              "no_base": 290,
+              "no_base_share": 0.0573,
+              "energy": 761,
+              "energy_share": 0.1505,
+              "ap": 10,
+              "ap_share": 0.002,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 6321,
+          "legal": 525,
+          "legal_share": 0.0831,
+          "not_window": 4804,
+          "not_window_share": 0.76,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 767,
+          "energy_share": 0.1213,
+          "ap": 225,
+          "ap_share": 0.0356,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 3180,
+              "legal": 299,
+              "legal_share": 0.094,
+              "not_window": 2412,
+              "not_window_share": 0.7585,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 338,
+              "energy_share": 0.1063,
+              "ap": 131,
+              "ap_share": 0.0412,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 3141,
+              "legal": 226,
+              "legal_share": 0.072,
+              "not_window": 2392,
+              "not_window_share": 0.7615,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 429,
+              "energy_share": 0.1366,
+              "ap": 94,
+              "ap_share": 0.0299,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-1-085": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-2-067": {
+              "games": 62,
+              "rate": 0.9688
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 61,
+              "rate": 0.9531
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.438,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.234,
+            "mean_front": 0.094,
+            "mean_green": 1.234,
+            "mean_ap": 1.828,
+            "energy_ids": {
+              "BLC-4-066": 33,
+              "BLC-1-083": 34,
+              "BLC-4-070": 7,
+              "BLC-2-069": 5
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 1.953,
+            "mean_front": 1.0,
+            "mean_green": 2.062,
+            "mean_ap": 2.625,
+            "energy_ids": {
+              "BLC-1-083": 44,
+              "BLC-4-066": 38,
+              "BLC-1-072": 13,
+              "BLC-4-070": 12,
+              "BLC-2-069": 11,
+              "BLC-4-060": 2,
+              "BLC-3-009": 4,
+              "BLC-3-008": 1
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4833,
+          "p50": 0.378,
+          "p95": 0.685
+        },
+        "end_to_end_ms": {
+          "n": 4833,
+          "p50": 5.54,
+          "p95": 242.21
+        },
+        "entity_encode_ms": {
+          "n": 4833,
+          "p50": 0.0,
+          "p95": 0.0
+        },
+        "engine_ms": {
+          "n": 4833,
+          "p50": 3.869,
+          "p95": 241.179
+        }
+      }
+    },
+    "B-line-1": {
+      "games": 64,
+      "finished": 64,
+      "wins": 33,
+      "game_win_rate": 0.5156,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.5156,
+        "low": 0.4128,
+        "high": 0.6185,
+        "p": 0.750504,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 17,
+        "rate": 0.5312
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 16,
+        "rate": 0.5
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 16,
+        "rate": 0.5
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 17,
+        "rate": 0.5312
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4735,
+        "forced_phase_rate": 0.1867,
+        "choice_pass_rate": 0.2998,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 104,
+            "chosen": 24,
+            "take_when_legal": 0.2308
+          },
+          "attack": {
+            "opportunities": 525,
+            "chosen": 486,
+            "take_when_legal": 0.9257
+          },
+          "chooseApRecovery": {
+            "opportunities": 31,
+            "chosen": 31,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 332,
+            "chosen": 332,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 461,
+            "chosen": 461,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 72,
+            "chosen": 72,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 75,
+            "chosen": 75,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 10,
+            "chosen": 10,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 63,
+            "chosen": 63,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 55,
+            "chosen": 55,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 2,
+            "chosen": 2,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 3,
+            "chosen": 1,
+            "take_when_legal": 0.3333
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 3,
+            "chosen": 2,
+            "take_when_legal": 0.6667
+          },
+          "chooseRestLock": {
+            "opportunities": 88,
+            "chosen": 88,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 48,
+            "chosen": 48,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 41,
+            "chosen": 41,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 24,
+            "chosen": 24,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 45,
+            "chosen": 45,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/top": {
+            "opportunities": 45,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 30,
+            "chosen": 30,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 90,
+            "chosen": 90,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 41,
+            "chosen": 41,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 20,
+            "chosen": 20,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 30,
+            "chosen": 30,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 5,
+            "chosen": 5,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 121,
+            "chosen": 69,
+            "take_when_legal": 0.5702
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 31,
+            "chosen": 27,
+            "take_when_legal": 0.871
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 252,
+            "chosen": 38,
+            "take_when_legal": 0.1508
+          },
+          "chooseTrigger/special": {
+            "opportunities": 22,
+            "chosen": 22,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 323,
+            "chosen": 67,
+            "take_when_legal": 0.2074
+          },
+          "extraDraw": {
+            "opportunities": 384,
+            "chosen": 153,
+            "take_when_legal": 0.3984
+          },
+          "move": {
+            "opportunities": 383,
+            "chosen": 81,
+            "take_when_legal": 0.2115
+          },
+          "next": {
+            "opportunities": 2949,
+            "chosen": 1503,
+            "take_when_legal": 0.5097
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 20,
+            "take_when_legal": 0.3125
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 44,
+            "take_when_legal": 0.6875
+          },
+          "play": {
+            "opportunities": 738,
+            "chosen": 517,
+            "take_when_legal": 0.7005
+          },
+          "raid": {
+            "opportunities": 203,
+            "chosen": 118,
+            "take_when_legal": 0.5813
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4735,
+        "raid_in_hand_decision_rate": 0.9364,
+        "event_in_hand_decision_rate": 0.7848,
+        "mean_green_on_main": 3.139,
+        "mean_ap_on_main": 1.241,
+        "plays": 517,
+        "play_energy_share": 0.8414,
+        "play_front_share": 0.1586,
+        "both_lines_legal": 510,
+        "energy_when_both_lines": 0.8392,
+        "activate": 24,
+        "raid": {
+          "seen": 12218,
+          "legal": 398,
+          "legal_share": 0.0326,
+          "not_window": 9544,
+          "not_window_share": 0.7811,
+          "no_base": 975,
+          "no_base_share": 0.0798,
+          "energy": 1139,
+          "energy_share": 0.0932,
+          "ap": 162,
+          "ap_share": 0.0133,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 4043,
+              "legal": 131,
+              "legal_share": 0.0324,
+              "not_window": 3179,
+              "not_window_share": 0.7863,
+              "no_base": 555,
+              "no_base_share": 0.1373,
+              "energy": 118,
+              "energy_share": 0.0292,
+              "ap": 60,
+              "ap_share": 0.0148,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2753,
+              "legal": 195,
+              "legal_share": 0.0708,
+              "not_window": 2114,
+              "not_window_share": 0.7679,
+              "no_base": 89,
+              "no_base_share": 0.0323,
+              "energy": 293,
+              "energy_share": 0.1064,
+              "ap": 62,
+              "ap_share": 0.0225,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 5422,
+              "legal": 72,
+              "legal_share": 0.0133,
+              "not_window": 4251,
+              "not_window_share": 0.784,
+              "no_base": 331,
+              "no_base_share": 0.061,
+              "energy": 728,
+              "energy_share": 0.1343,
+              "ap": 40,
+              "ap_share": 0.0074,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 6800,
+          "legal": 579,
+          "legal_share": 0.0851,
+          "not_window": 5212,
+          "not_window_share": 0.7665,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 736,
+          "energy_share": 0.1082,
+          "ap": 273,
+          "ap_share": 0.0401,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 4367,
+              "legal": 415,
+              "legal_share": 0.095,
+              "not_window": 3376,
+              "not_window_share": 0.7731,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 363,
+              "energy_share": 0.0831,
+              "ap": 213,
+              "ap_share": 0.0488,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 2433,
+              "legal": 164,
+              "legal_share": 0.0674,
+              "not_window": 1836,
+              "not_window_share": 0.7546,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 373,
+              "energy_share": 0.1533,
+              "ap": 60,
+              "ap_share": 0.0247,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 62,
+              "rate": 0.9688
+            },
+            "BLC-1-085": {
+              "games": 64,
+              "rate": 1.0
+            },
+            "BLC-2-067": {
+              "games": 63,
+              "rate": 0.9844
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 60,
+              "rate": 0.9375
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.391,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.172,
+            "mean_front": 0.188,
+            "mean_green": 1.172,
+            "mean_ap": 1.922,
+            "energy_ids": {
+              "BLC-1-083": 46,
+              "BLC-4-066": 27,
+              "BLC-2-069": 2
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 2.094,
+            "mean_front": 0.734,
+            "mean_green": 2.188,
+            "mean_ap": 2.781,
+            "energy_ids": {
+              "BLC-1-083": 48,
+              "BLC-1-072": 19,
+              "BLC-4-066": 37,
+              "BLC-4-060": 3,
+              "BLC-2-069": 19,
+              "BLC-4-070": 5,
+              "BLC-3-009": 2,
+              "BLC-3-008": 1
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4735,
+          "p50": 1.245,
+          "p95": 2.036
+        },
+        "end_to_end_ms": {
+          "n": 4735,
+          "p50": 15.082,
+          "p95": 263.579
+        },
+        "entity_encode_ms": {
+          "n": 4735,
+          "p50": 1.134,
+          "p95": 2.67
+        },
+        "engine_ms": {
+          "n": 4735,
+          "p50": 6.158,
+          "p95": 256.91
+        }
+      }
+    },
+    "B-line-2": {
+      "games": 64,
+      "finished": 64,
+      "wins": 29,
+      "game_win_rate": 0.4531,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.4531,
+        "low": 0.342,
+        "high": 0.5642,
+        "p": 0.382805,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 16,
+        "rate": 0.5
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 13,
+        "rate": 0.4062
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 17,
+        "rate": 0.5312
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 12,
+        "rate": 0.375
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4484,
+        "forced_phase_rate": 0.1862,
+        "choice_pass_rate": 0.3168,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 118,
+            "chosen": 19,
+            "take_when_legal": 0.161
+          },
+          "attack": {
+            "opportunities": 481,
+            "chosen": 430,
+            "take_when_legal": 0.894
+          },
+          "chooseApRecovery": {
+            "opportunities": 20,
+            "chosen": 20,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 299,
+            "chosen": 299,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 467,
+            "chosen": 467,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 79,
+            "chosen": 79,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 76,
+            "chosen": 76,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 14,
+            "chosen": 14,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 59,
+            "chosen": 59,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 46,
+            "chosen": 46,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 3,
+            "chosen": 3,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 2,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 2,
+            "chosen": 2,
+            "take_when_legal": 1.0
+          },
+          "chooseRestLock": {
+            "opportunities": 85,
+            "chosen": 85,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 38,
+            "chosen": 38,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 33,
+            "chosen": 33,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 19,
+            "chosen": 19,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 44,
+            "chosen": 44,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/top": {
+            "opportunities": 44,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 21,
+            "chosen": 21,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 63,
+            "chosen": 63,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 40,
+            "chosen": 40,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 19,
+            "chosen": 19,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 33,
+            "chosen": 33,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 3,
+            "chosen": 3,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 116,
+            "chosen": 75,
+            "take_when_legal": 0.6466
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 21,
+            "chosen": 19,
+            "take_when_legal": 0.9048
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 247,
+            "chosen": 35,
+            "take_when_legal": 0.1417
+          },
+          "chooseTrigger/special": {
+            "opportunities": 23,
+            "chosen": 23,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 313,
+            "chosen": 53,
+            "take_when_legal": 0.1693
+          },
+          "extraDraw": {
+            "opportunities": 372,
+            "chosen": 145,
+            "take_when_legal": 0.3898
+          },
+          "move": {
+            "opportunities": 391,
+            "chosen": 110,
+            "take_when_legal": 0.2813
+          },
+          "next": {
+            "opportunities": 2805,
+            "chosen": 1459,
+            "take_when_legal": 0.5201
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 22,
+            "take_when_legal": 0.3438
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 42,
+            "take_when_legal": 0.6562
+          },
+          "play": {
+            "opportunities": 678,
+            "chosen": 482,
+            "take_when_legal": 0.7109
+          },
+          "raid": {
+            "opportunities": 175,
+            "chosen": 107,
+            "take_when_legal": 0.6114
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4484,
+        "raid_in_hand_decision_rate": 0.9469,
+        "event_in_hand_decision_rate": 0.8388,
+        "mean_green_on_main": 3.055,
+        "mean_ap_on_main": 1.236,
+        "plays": 482,
+        "play_energy_share": 0.8776,
+        "play_front_share": 0.1224,
+        "both_lines_legal": 472,
+        "energy_when_both_lines": 0.875,
+        "activate": 19,
+        "raid": {
+          "seen": 11899,
+          "legal": 346,
+          "legal_share": 0.0291,
+          "not_window": 9391,
+          "not_window_share": 0.7892,
+          "no_base": 901,
+          "no_base_share": 0.0757,
+          "energy": 1082,
+          "energy_share": 0.0909,
+          "ap": 179,
+          "ap_share": 0.015,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-1-070": {
+              "seen": 5126,
+              "legal": 55,
+              "legal_share": 0.0107,
+              "not_window": 4050,
+              "not_window_share": 0.7901,
+              "no_base": 305,
+              "no_base_share": 0.0595,
+              "energy": 672,
+              "energy_share": 0.1311,
+              "ap": 44,
+              "ap_share": 0.0086,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-067": {
+              "seen": 4199,
+              "legal": 117,
+              "legal_share": 0.0279,
+              "not_window": 3361,
+              "not_window_share": 0.8004,
+              "no_base": 517,
+              "no_base_share": 0.1231,
+              "energy": 131,
+              "energy_share": 0.0312,
+              "ap": 73,
+              "ap_share": 0.0174,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2574,
+              "legal": 174,
+              "legal_share": 0.0676,
+              "not_window": 1980,
+              "not_window_share": 0.7692,
+              "no_base": 79,
+              "no_base_share": 0.0307,
+              "energy": 279,
+              "energy_share": 0.1084,
+              "ap": 62,
+              "ap_share": 0.0241,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 7035,
+          "legal": 575,
+          "legal_share": 0.0817,
+          "not_window": 5404,
+          "not_window_share": 0.7682,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 753,
+          "energy_share": 0.107,
+          "ap": 303,
+          "ap_share": 0.0431,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-073": {
+              "seen": 2516,
+              "legal": 162,
+              "legal_share": 0.0644,
+              "not_window": 1889,
+              "not_window_share": 0.7508,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 383,
+              "energy_share": 0.1522,
+              "ap": 82,
+              "ap_share": 0.0326,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-4-080": {
+              "seen": 4519,
+              "legal": 413,
+              "legal_share": 0.0914,
+              "not_window": 3515,
+              "not_window_share": 0.7778,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 370,
+              "energy_share": 0.0819,
+              "ap": 221,
+              "ap_share": 0.0489,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-1-085": {
+              "games": 63,
+              "rate": 0.9844
+            },
+            "BLC-2-067": {
+              "games": 60,
+              "rate": 0.9375
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 59,
+              "rate": 0.9219
+            },
+            "BLC-4-080": {
+              "games": 61,
+              "rate": 0.9531
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.469,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.156,
+            "mean_front": 0.203,
+            "mean_green": 1.156,
+            "mean_ap": 1.891,
+            "energy_ids": {
+              "BLC-4-066": 26,
+              "BLC-1-083": 44,
+              "BLC-2-069": 3,
+              "BLC-4-070": 1
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 1.891,
+            "mean_front": 0.875,
+            "mean_green": 2.0,
+            "mean_ap": 2.875,
+            "energy_ids": {
+              "BLC-4-066": 36,
+              "BLC-1-083": 48,
+              "BLC-4-060": 5,
+              "BLC-2-069": 11,
+              "BLC-3-009": 2,
+              "BLC-4-070": 8,
+              "BLC-1-072": 11
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4484,
+          "p50": 1.234,
+          "p95": 2.072
+        },
+        "end_to_end_ms": {
+          "n": 4484,
+          "p50": 14.852,
+          "p95": 261.97
+        },
+        "entity_encode_ms": {
+          "n": 4484,
+          "p50": 1.111,
+          "p95": 2.496
+        },
+        "engine_ms": {
+          "n": 4484,
+          "p50": 6.14,
+          "p95": 253.976
+        }
+      }
+    },
+    "B-line-3": {
+      "games": 64,
+      "finished": 64,
+      "wins": 28,
+      "game_win_rate": 0.4375,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.4375,
+        "low": 0.3234,
+        "high": 0.5516,
+        "p": 0.261135,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 12,
+        "rate": 0.375
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 16,
+        "rate": 0.5
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 15,
+        "rate": 0.4688
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 13,
+        "rate": 0.4062
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4699,
+        "forced_phase_rate": 0.1813,
+        "choice_pass_rate": 0.3295,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 117,
+            "chosen": 23,
+            "take_when_legal": 0.1966
+          },
+          "attack": {
+            "opportunities": 489,
+            "chosen": 437,
+            "take_when_legal": 0.8937
+          },
+          "chooseApRecovery": {
+            "opportunities": 62,
+            "chosen": 62,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 294,
+            "chosen": 294,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 455,
+            "chosen": 455,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 72,
+            "chosen": 72,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 77,
+            "chosen": 77,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 10,
+            "chosen": 10,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 64,
+            "chosen": 64,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 47,
+            "chosen": 47,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 1,
+            "chosen": 1,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 2,
+            "chosen": 1,
+            "take_when_legal": 0.5
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 2,
+            "chosen": 1,
+            "take_when_legal": 0.5
+          },
+          "chooseRestLock": {
+            "opportunities": 88,
+            "chosen": 88,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 46,
+            "chosen": 46,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 49,
+            "chosen": 49,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 23,
+            "chosen": 23,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 27,
+            "chosen": 27,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/top": {
+            "opportunities": 27,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 33,
+            "chosen": 33,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 99,
+            "chosen": 99,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 36,
+            "chosen": 36,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 22,
+            "chosen": 22,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 31,
+            "chosen": 31,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 4,
+            "chosen": 4,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 118,
+            "chosen": 91,
+            "take_when_legal": 0.7712
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 18,
+            "chosen": 18,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 246,
+            "chosen": 22,
+            "take_when_legal": 0.0894
+          },
+          "chooseTrigger/special": {
+            "opportunities": 22,
+            "chosen": 22,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 313,
+            "chosen": 97,
+            "take_when_legal": 0.3099
+          },
+          "extraDraw": {
+            "opportunities": 392,
+            "chosen": 132,
+            "take_when_legal": 0.3367
+          },
+          "move": {
+            "opportunities": 374,
+            "chosen": 66,
+            "take_when_legal": 0.1765
+          },
+          "next": {
+            "opportunities": 2940,
+            "chosen": 1540,
+            "take_when_legal": 0.5238
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 18,
+            "take_when_legal": 0.2812
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 46,
+            "take_when_legal": 0.7188
+          },
+          "play": {
+            "opportunities": 783,
+            "chosen": 509,
+            "take_when_legal": 0.6501
+          },
+          "raid": {
+            "opportunities": 221,
+            "chosen": 136,
+            "take_when_legal": 0.6154
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4699,
+        "raid_in_hand_decision_rate": 0.9238,
+        "event_in_hand_decision_rate": 0.6597,
+        "mean_green_on_main": 3.29,
+        "mean_ap_on_main": 1.327,
+        "plays": 509,
+        "play_energy_share": 0.8075,
+        "play_front_share": 0.1925,
+        "both_lines_legal": 500,
+        "energy_when_both_lines": 0.804,
+        "activate": 23,
+        "raid": {
+          "seen": 10744,
+          "legal": 366,
+          "legal_share": 0.0341,
+          "not_window": 8235,
+          "not_window_share": 0.7665,
+          "no_base": 922,
+          "no_base_share": 0.0858,
+          "energy": 1057,
+          "energy_share": 0.0984,
+          "ap": 164,
+          "ap_share": 0.0153,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 3603,
+              "legal": 120,
+              "legal_share": 0.0333,
+              "not_window": 2790,
+              "not_window_share": 0.7744,
+              "no_base": 513,
+              "no_base_share": 0.1424,
+              "energy": 121,
+              "energy_share": 0.0336,
+              "ap": 59,
+              "ap_share": 0.0164,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2360,
+              "legal": 185,
+              "legal_share": 0.0784,
+              "not_window": 1777,
+              "not_window_share": 0.753,
+              "no_base": 86,
+              "no_base_share": 0.0364,
+              "energy": 257,
+              "energy_share": 0.1089,
+              "ap": 55,
+              "ap_share": 0.0233,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 4781,
+              "legal": 61,
+              "legal_share": 0.0128,
+              "not_window": 3668,
+              "not_window_share": 0.7672,
+              "no_base": 323,
+              "no_base_share": 0.0676,
+              "energy": 679,
+              "energy_share": 0.142,
+              "ap": 50,
+              "ap_share": 0.0105,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 5211,
+          "legal": 498,
+          "legal_share": 0.0956,
+          "not_window": 3842,
+          "not_window_share": 0.7373,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 691,
+          "energy_share": 0.1326,
+          "ap": 180,
+          "ap_share": 0.0345,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 3168,
+              "legal": 354,
+              "legal_share": 0.1117,
+              "not_window": 2367,
+              "not_window_share": 0.7472,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 305,
+              "energy_share": 0.0963,
+              "ap": 142,
+              "ap_share": 0.0448,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 2043,
+              "legal": 144,
+              "legal_share": 0.0705,
+              "not_window": 1475,
+              "not_window_share": 0.722,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 386,
+              "energy_share": 0.1889,
+              "ap": 38,
+              "ap_share": 0.0186,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-1-085": {
+              "games": 62,
+              "rate": 0.9688
+            },
+            "BLC-2-067": {
+              "games": 61,
+              "rate": 0.9531
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 60,
+              "rate": 0.9375
+            },
+            "BLC-4-080": {
+              "games": 60,
+              "rate": 0.9375
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.469,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.125,
+            "mean_front": 0.219,
+            "mean_green": 1.125,
+            "mean_ap": 1.875,
+            "energy_ids": {
+              "BLC-1-083": 41,
+              "BLC-4-066": 28,
+              "BLC-2-069": 3
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 2.047,
+            "mean_front": 0.703,
+            "mean_green": 2.141,
+            "mean_ap": 2.828,
+            "energy_ids": {
+              "BLC-1-083": 48,
+              "BLC-4-066": 40,
+              "BLC-4-070": 6,
+              "BLC-2-069": 15,
+              "BLC-3-009": 2,
+              "BLC-1-072": 16,
+              "BLC-4-060": 4
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4699,
+          "p50": 1.188,
+          "p95": 1.936
+        },
+        "end_to_end_ms": {
+          "n": 4699,
+          "p50": 14.578,
+          "p95": 269.328
+        },
+        "entity_encode_ms": {
+          "n": 4699,
+          "p50": 1.08,
+          "p95": 2.661
+        },
+        "engine_ms": {
+          "n": 4699,
+          "p50": 5.618,
+          "p95": 263.225
+        }
+      }
+    },
+    "C-line-1": {
+      "games": 64,
+      "finished": 64,
+      "wins": 30,
+      "game_win_rate": 0.4688,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.4688,
+        "low": 0.3238,
+        "high": 0.6137,
+        "p": 0.652367,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 15,
+        "rate": 0.4688
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 15,
+        "rate": 0.4688
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 19,
+        "rate": 0.5938
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 11,
+        "rate": 0.3438
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4704,
+        "forced_phase_rate": 0.1832,
+        "choice_pass_rate": 0.2921,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 158,
+            "chosen": 13,
+            "take_when_legal": 0.0823
+          },
+          "attack": {
+            "opportunities": 562,
+            "chosen": 506,
+            "take_when_legal": 0.9004
+          },
+          "chooseApRecovery": {
+            "opportunities": 21,
+            "chosen": 21,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 331,
+            "chosen": 331,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 457,
+            "chosen": 457,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 76,
+            "chosen": 76,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 55,
+            "chosen": 55,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeEffect": {
+            "opportunities": 1,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 9,
+            "chosen": 9,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 70,
+            "chosen": 70,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 48,
+            "chosen": 48,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 2,
+            "chosen": 2,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 4,
+            "chosen": 2,
+            "take_when_legal": 0.5
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 4,
+            "chosen": 2,
+            "take_when_legal": 0.5
+          },
+          "chooseRestLock": {
+            "opportunities": 90,
+            "chosen": 90,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 26,
+            "chosen": 26,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 31,
+            "chosen": 31,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 13,
+            "chosen": 13,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 41,
+            "chosen": 40,
+            "take_when_legal": 0.9756
+          },
+          "chooseTopCard/top": {
+            "opportunities": 41,
+            "chosen": 1,
+            "take_when_legal": 0.0244
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 36,
+            "chosen": 36,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 108,
+            "chosen": 108,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 42,
+            "chosen": 42,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 20,
+            "chosen": 20,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 30,
+            "chosen": 30,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 4,
+            "chosen": 4,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 122,
+            "chosen": 72,
+            "take_when_legal": 0.5902
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 21,
+            "chosen": 20,
+            "take_when_legal": 0.9524
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 251,
+            "chosen": 42,
+            "take_when_legal": 0.1673
+          },
+          "chooseTrigger/special": {
+            "opportunities": 21,
+            "chosen": 21,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 384,
+            "chosen": 48,
+            "take_when_legal": 0.125
+          },
+          "extraDraw": {
+            "opportunities": 377,
+            "chosen": 163,
+            "take_when_legal": 0.4324
+          },
+          "move": {
+            "opportunities": 358,
+            "chosen": 83,
+            "take_when_legal": 0.2318
+          },
+          "next": {
+            "opportunities": 2971,
+            "chosen": 1478,
+            "take_when_legal": 0.4975
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 19,
+            "take_when_legal": 0.2969
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 45,
+            "take_when_legal": 0.7031
+          },
+          "play": {
+            "opportunities": 758,
+            "chosen": 540,
+            "take_when_legal": 0.7124
+          },
+          "raid": {
+            "opportunities": 228,
+            "chosen": 140,
+            "take_when_legal": 0.614
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4704,
+        "raid_in_hand_decision_rate": 0.9267,
+        "event_in_hand_decision_rate": 0.838,
+        "mean_green_on_main": 3.438,
+        "mean_ap_on_main": 1.171,
+        "plays": 540,
+        "play_energy_share": 0.8667,
+        "play_front_share": 0.1333,
+        "both_lines_legal": 534,
+        "energy_when_both_lines": 0.8652,
+        "activate": 13,
+        "raid": {
+          "seen": 10997,
+          "legal": 430,
+          "legal_share": 0.0391,
+          "not_window": 8485,
+          "not_window_share": 0.7716,
+          "no_base": 931,
+          "no_base_share": 0.0847,
+          "energy": 976,
+          "energy_share": 0.0888,
+          "ap": 175,
+          "ap_share": 0.0159,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 3925,
+              "legal": 119,
+              "legal_share": 0.0303,
+              "not_window": 3066,
+              "not_window_share": 0.7811,
+              "no_base": 555,
+              "no_base_share": 0.1414,
+              "energy": 128,
+              "energy_share": 0.0326,
+              "ap": 57,
+              "ap_share": 0.0145,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2407,
+              "legal": 209,
+              "legal_share": 0.0868,
+              "not_window": 1813,
+              "not_window_share": 0.7532,
+              "no_base": 94,
+              "no_base_share": 0.0391,
+              "energy": 228,
+              "energy_share": 0.0947,
+              "ap": 63,
+              "ap_share": 0.0262,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 4665,
+              "legal": 102,
+              "legal_share": 0.0219,
+              "not_window": 3606,
+              "not_window_share": 0.773,
+              "no_base": 282,
+              "no_base_share": 0.0605,
+              "energy": 620,
+              "energy_share": 0.1329,
+              "ap": 55,
+              "ap_share": 0.0118,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 7595,
+          "legal": 721,
+          "legal_share": 0.0949,
+          "not_window": 5849,
+          "not_window_share": 0.7701,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 628,
+          "energy_share": 0.0827,
+          "ap": 397,
+          "ap_share": 0.0523,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 4828,
+              "legal": 497,
+              "legal_share": 0.1029,
+              "not_window": 3743,
+              "not_window_share": 0.7753,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 308,
+              "energy_share": 0.0638,
+              "ap": 280,
+              "ap_share": 0.058,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 2767,
+              "legal": 224,
+              "legal_share": 0.081,
+              "not_window": 2106,
+              "not_window_share": 0.7611,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 320,
+              "energy_share": 0.1156,
+              "ap": 117,
+              "ap_share": 0.0423,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 60,
+              "rate": 0.9375
+            },
+            "BLC-1-085": {
+              "games": 63,
+              "rate": 0.9844
+            },
+            "BLC-2-067": {
+              "games": 61,
+              "rate": 0.9531
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 59,
+              "rate": 0.9219
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.484,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.281,
+            "mean_front": 0.047,
+            "mean_green": 1.281,
+            "mean_ap": 1.906,
+            "energy_ids": {
+              "BLC-1-083": 38,
+              "BLC-4-066": 35,
+              "BLC-4-070": 8,
+              "BLC-2-069": 1
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 2.344,
+            "mean_front": 0.594,
+            "mean_green": 2.5,
+            "mean_ap": 2.891,
+            "energy_ids": {
+              "BLC-1-083": 44,
+              "BLC-4-070": 12,
+              "BLC-4-066": 41,
+              "BLC-1-072": 23,
+              "BLC-2-069": 20,
+              "BLC-3-009": 3,
+              "BLC-4-060": 7
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4704,
+          "p50": 1.744,
+          "p95": 2.706
+        },
+        "end_to_end_ms": {
+          "n": 4704,
+          "p50": 15.758,
+          "p95": 238.038
+        },
+        "entity_encode_ms": {
+          "n": 4704,
+          "p50": 1.122,
+          "p95": 2.839
+        },
+        "engine_ms": {
+          "n": 4704,
+          "p50": 6.205,
+          "p95": 232.597
+        }
+      }
+    },
+    "C-line-2": {
+      "games": 64,
+      "finished": 64,
+      "wins": 31,
+      "game_win_rate": 0.4844,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.4844,
+        "low": 0.3938,
+        "high": 0.575,
+        "p": 0.718301,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 14,
+        "rate": 0.4375
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 17,
+        "rate": 0.5312
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 17,
+        "rate": 0.5312
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 14,
+        "rate": 0.4375
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4803,
+        "forced_phase_rate": 0.1874,
+        "choice_pass_rate": 0.2839,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 101,
+            "chosen": 18,
+            "take_when_legal": 0.1782
+          },
+          "attack": {
+            "opportunities": 543,
+            "chosen": 499,
+            "take_when_legal": 0.919
+          },
+          "chooseApRecovery": {
+            "opportunities": 46,
+            "chosen": 46,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 336,
+            "chosen": 336,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 487,
+            "chosen": 487,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 79,
+            "chosen": 79,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 88,
+            "chosen": 88,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 7,
+            "chosen": 7,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 64,
+            "chosen": 64,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 41,
+            "chosen": 41,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 4,
+            "chosen": 2,
+            "take_when_legal": 0.5
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 4,
+            "chosen": 2,
+            "take_when_legal": 0.5
+          },
+          "chooseRestLock": {
+            "opportunities": 88,
+            "chosen": 88,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 36,
+            "chosen": 36,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 35,
+            "chosen": 35,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 18,
+            "chosen": 18,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 30,
+            "chosen": 30,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/top": {
+            "opportunities": 30,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 29,
+            "chosen": 29,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 87,
+            "chosen": 87,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 39,
+            "chosen": 39,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 20,
+            "chosen": 19,
+            "take_when_legal": 0.95
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 28,
+            "chosen": 28,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 3,
+            "chosen": 3,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 122,
+            "chosen": 70,
+            "take_when_legal": 0.5738
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 25,
+            "chosen": 24,
+            "take_when_legal": 0.96
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 247,
+            "chosen": 42,
+            "take_when_legal": 0.17
+          },
+          "chooseTrigger/special": {
+            "opportunities": 22,
+            "chosen": 22,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 345,
+            "chosen": 75,
+            "take_when_legal": 0.2174
+          },
+          "extraDraw": {
+            "opportunities": 383,
+            "chosen": 171,
+            "take_when_legal": 0.4465
+          },
+          "move": {
+            "opportunities": 396,
+            "chosen": 104,
+            "take_when_legal": 0.2626
+          },
+          "next": {
+            "opportunities": 3017,
+            "chosen": 1501,
+            "take_when_legal": 0.4975
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 21,
+            "take_when_legal": 0.3281
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 43,
+            "take_when_legal": 0.6719
+          },
+          "play": {
+            "opportunities": 756,
+            "chosen": 525,
+            "take_when_legal": 0.6944
+          },
+          "raid": {
+            "opportunities": 176,
+            "chosen": 124,
+            "take_when_legal": 0.7045
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4803,
+        "raid_in_hand_decision_rate": 0.9303,
+        "event_in_hand_decision_rate": 0.8089,
+        "mean_green_on_main": 3.118,
+        "mean_ap_on_main": 1.226,
+        "plays": 525,
+        "play_energy_share": 0.8419,
+        "play_front_share": 0.1581,
+        "both_lines_legal": 518,
+        "energy_when_both_lines": 0.8398,
+        "activate": 18,
+        "raid": {
+          "seen": 12219,
+          "legal": 338,
+          "legal_share": 0.0277,
+          "not_window": 9532,
+          "not_window_share": 0.7801,
+          "no_base": 998,
+          "no_base_share": 0.0817,
+          "energy": 1197,
+          "energy_share": 0.098,
+          "ap": 154,
+          "ap_share": 0.0126,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-067": {
+              "seen": 3978,
+              "legal": 107,
+              "legal_share": 0.0269,
+              "not_window": 3117,
+              "not_window_share": 0.7836,
+              "no_base": 526,
+              "no_base_share": 0.1322,
+              "energy": 166,
+              "energy_share": 0.0417,
+              "ap": 62,
+              "ap_share": 0.0156,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2861,
+              "legal": 174,
+              "legal_share": 0.0608,
+              "not_window": 2206,
+              "not_window_share": 0.7711,
+              "no_base": 112,
+              "no_base_share": 0.0391,
+              "energy": 312,
+              "energy_share": 0.1091,
+              "ap": 57,
+              "ap_share": 0.0199,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-070": {
+              "seen": 5380,
+              "legal": 57,
+              "legal_share": 0.0106,
+              "not_window": 4209,
+              "not_window_share": 0.7823,
+              "no_base": 360,
+              "no_base_share": 0.0669,
+              "energy": 719,
+              "energy_share": 0.1336,
+              "ap": 35,
+              "ap_share": 0.0065,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 6972,
+          "legal": 614,
+          "legal_share": 0.0881,
+          "not_window": 5288,
+          "not_window_share": 0.7585,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 761,
+          "energy_share": 0.1092,
+          "ap": 309,
+          "ap_share": 0.0443,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-4-080": {
+              "seen": 4368,
+              "legal": 422,
+              "legal_share": 0.0966,
+              "not_window": 3352,
+              "not_window_share": 0.7674,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 369,
+              "energy_share": 0.0845,
+              "ap": 225,
+              "ap_share": 0.0515,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-073": {
+              "seen": 2604,
+              "legal": 192,
+              "legal_share": 0.0737,
+              "not_window": 1936,
+              "not_window_share": 0.7435,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 392,
+              "energy_share": 0.1505,
+              "ap": 84,
+              "ap_share": 0.0323,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 62,
+              "rate": 0.9688
+            },
+            "BLC-1-085": {
+              "games": 62,
+              "rate": 0.9688
+            },
+            "BLC-2-067": {
+              "games": 62,
+              "rate": 0.9688
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 59,
+              "rate": 0.9219
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.438,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.156,
+            "mean_front": 0.188,
+            "mean_green": 1.156,
+            "mean_ap": 1.766,
+            "energy_ids": {
+              "BLC-1-083": 41,
+              "BLC-4-066": 27,
+              "BLC-2-069": 2,
+              "BLC-4-070": 4
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 1.875,
+            "mean_front": 0.938,
+            "mean_green": 2.0,
+            "mean_ap": 2.734,
+            "energy_ids": {
+              "BLC-1-083": 45,
+              "BLC-4-066": 35,
+              "BLC-1-072": 17,
+              "BLC-2-069": 11,
+              "BLC-4-070": 4,
+              "BLC-4-060": 5,
+              "BLC-3-008": 1,
+              "BLC-3-009": 2
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4803,
+          "p50": 1.654,
+          "p95": 2.446
+        },
+        "end_to_end_ms": {
+          "n": 4803,
+          "p50": 14.986,
+          "p95": 243.869
+        },
+        "entity_encode_ms": {
+          "n": 4803,
+          "p50": 1.083,
+          "p95": 2.655
+        },
+        "engine_ms": {
+          "n": 4803,
+          "p50": 5.986,
+          "p95": 238.582
+        }
+      }
+    },
+    "C-line-3": {
+      "games": 64,
+      "finished": 64,
+      "wins": 30,
+      "game_win_rate": 0.4688,
+      "seed_win_rate": {
+        "n": 16,
+        "mean": 0.4688,
+        "low": 0.3083,
+        "high": 0.6292,
+        "p": 0.683854,
+        "above_half": false,
+        "below_half": false
+      },
+      "skipped_seeds": [],
+      "first": {
+        "games": 32,
+        "finished": 32,
+        "wins": 13,
+        "rate": 0.4062
+      },
+      "second": {
+        "games": 32,
+        "finished": 32,
+        "wins": 17,
+        "rate": 0.5312
+      },
+      "seat0": {
+        "games": 32,
+        "finished": 32,
+        "wins": 15,
+        "rate": 0.4688
+      },
+      "seat1": {
+        "games": 32,
+        "finished": 32,
+        "wins": 15,
+        "rate": 0.4688
+      },
+      "ends": {
+        "normal": 64
+      },
+      "buckets": {
+        "complete": 64
+      },
+      "decisions": {
+        "learner_decisions": 4736,
+        "forced_phase_rate": 0.1839,
+        "choice_pass_rate": 0.3185,
+        "by_type": {
+          "activate/restTwoMove": {
+            "opportunities": 136,
+            "chosen": 17,
+            "take_when_legal": 0.125
+          },
+          "attack": {
+            "opportunities": 522,
+            "chosen": 460,
+            "take_when_legal": 0.8812
+          },
+          "chooseApRecovery": {
+            "opportunities": 34,
+            "chosen": 34,
+            "take_when_legal": 1.0
+          },
+          "chooseAttackLife": {
+            "opportunities": 307,
+            "chosen": 307,
+            "take_when_legal": 1.0
+          },
+          "chooseBlock": {
+            "opportunities": 464,
+            "chosen": 464,
+            "take_when_legal": 1.0
+          },
+          "chooseDiscardGate": {
+            "opportunities": 78,
+            "chosen": 78,
+            "take_when_legal": 1.0
+          },
+          "chooseHandLimit": {
+            "opportunities": 78,
+            "chosen": 78,
+            "take_when_legal": 1.0
+          },
+          "chooseLifeEffect": {
+            "opportunities": 2,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseLifeOrder": {
+            "opportunities": 8,
+            "chosen": 8,
+            "take_when_legal": 1.0
+          },
+          "chooseLineMove": {
+            "opportunities": 61,
+            "chosen": 61,
+            "take_when_legal": 1.0
+          },
+          "chooseLineSlot": {
+            "opportunities": 44,
+            "chosen": 44,
+            "take_when_legal": 1.0
+          },
+          "chooseOutsideRecovery": {
+            "opportunities": 3,
+            "chosen": 3,
+            "take_when_legal": 1.0
+          },
+          "chooseRaidLeave/decline": {
+            "opportunities": 3,
+            "chosen": 1,
+            "take_when_legal": 0.3333
+          },
+          "chooseRaidLeave/pay": {
+            "opportunities": 3,
+            "chosen": 2,
+            "take_when_legal": 0.6667
+          },
+          "chooseRestLock": {
+            "opportunities": 93,
+            "chosen": 93,
+            "take_when_legal": 1.0
+          },
+          "chooseRestTwo": {
+            "opportunities": 34,
+            "chosen": 34,
+            "take_when_legal": 1.0
+          },
+          "chooseRetireBp": {
+            "opportunities": 42,
+            "chosen": 42,
+            "take_when_legal": 1.0
+          },
+          "chooseSelfFront": {
+            "opportunities": 17,
+            "chosen": 17,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/bottom": {
+            "opportunities": 33,
+            "chosen": 33,
+            "take_when_legal": 1.0
+          },
+          "chooseTopCard/top": {
+            "opportunities": 33,
+            "chosen": 0,
+            "take_when_legal": 0.0
+          },
+          "chooseTopFilteredMany": {
+            "opportunities": 34,
+            "chosen": 34,
+            "take_when_legal": 1.0
+          },
+          "chooseTopOrder": {
+            "opportunities": 102,
+            "chosen": 102,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/active": {
+            "opportunities": 45,
+            "chosen": 45,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/color": {
+            "opportunities": 20,
+            "chosen": 19,
+            "take_when_legal": 0.95
+          },
+          "chooseTrigger/draw": {
+            "opportunities": 29,
+            "chosen": 29,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/final": {
+            "opportunities": 2,
+            "chosen": 2,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/get": {
+            "opportunities": 117,
+            "chosen": 48,
+            "take_when_legal": 0.4103
+          },
+          "chooseTrigger/raid": {
+            "opportunities": 26,
+            "chosen": 26,
+            "take_when_legal": 1.0
+          },
+          "chooseTrigger/skip": {
+            "opportunities": 247,
+            "chosen": 55,
+            "take_when_legal": 0.2227
+          },
+          "chooseTrigger/special": {
+            "opportunities": 23,
+            "chosen": 23,
+            "take_when_legal": 1.0
+          },
+          "event": {
+            "opportunities": 333,
+            "chosen": 76,
+            "take_when_legal": 0.2282
+          },
+          "extraDraw": {
+            "opportunities": 394,
+            "chosen": 153,
+            "take_when_legal": 0.3883
+          },
+          "move": {
+            "opportunities": 384,
+            "chosen": 77,
+            "take_when_legal": 0.2005
+          },
+          "next": {
+            "opportunities": 2990,
+            "chosen": 1546,
+            "take_when_legal": 0.5171
+          },
+          "openingMulligan/keep": {
+            "opportunities": 64,
+            "chosen": 20,
+            "take_when_legal": 0.3125
+          },
+          "openingMulligan/redraw": {
+            "opportunities": 64,
+            "chosen": 44,
+            "take_when_legal": 0.6875
+          },
+          "play": {
+            "opportunities": 766,
+            "chosen": 525,
+            "take_when_legal": 0.6854
+          },
+          "raid": {
+            "opportunities": 226,
+            "chosen": 136,
+            "take_when_legal": 0.6018
+          }
+        }
+      },
+      "coverage": {
+        "games": 64,
+        "decisions": 4736,
+        "raid_in_hand_decision_rate": 0.9212,
+        "event_in_hand_decision_rate": 0.754,
+        "mean_green_on_main": 3.252,
+        "mean_ap_on_main": 1.256,
+        "plays": 525,
+        "play_energy_share": 0.8457,
+        "play_front_share": 0.1543,
+        "both_lines_legal": 516,
+        "energy_when_both_lines": 0.843,
+        "activate": 17,
+        "raid": {
+          "seen": 11308,
+          "legal": 419,
+          "legal_share": 0.0371,
+          "not_window": 8708,
+          "not_window_share": 0.7701,
+          "no_base": 1003,
+          "no_base_share": 0.0887,
+          "energy": 1046,
+          "energy_share": 0.0925,
+          "ap": 132,
+          "ap_share": 0.0117,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-1-070": {
+              "seen": 4889,
+              "legal": 78,
+              "legal_share": 0.016,
+              "not_window": 3787,
+              "not_window_share": 0.7746,
+              "no_base": 313,
+              "no_base_share": 0.064,
+              "energy": 684,
+              "energy_share": 0.1399,
+              "ap": 27,
+              "ap_share": 0.0055,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-2-067": {
+              "seen": 3804,
+              "legal": 108,
+              "legal_share": 0.0284,
+              "not_window": 2931,
+              "not_window_share": 0.7705,
+              "no_base": 609,
+              "no_base_share": 0.1601,
+              "energy": 113,
+              "energy_share": 0.0297,
+              "ap": 43,
+              "ap_share": 0.0113,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-1-085": {
+              "seen": 2615,
+              "legal": 233,
+              "legal_share": 0.0891,
+              "not_window": 1990,
+              "not_window_share": 0.761,
+              "no_base": 81,
+              "no_base_share": 0.031,
+              "energy": 249,
+              "energy_share": 0.0952,
+              "ap": 62,
+              "ap_share": 0.0237,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "event": {
+          "seen": 6319,
+          "legal": 575,
+          "legal_share": 0.091,
+          "not_window": 4726,
+          "not_window_share": 0.7479,
+          "no_base": 0,
+          "no_base_share": 0.0,
+          "energy": 716,
+          "energy_share": 0.1133,
+          "ap": 302,
+          "ap_share": 0.0478,
+          "other": 0,
+          "other_share": 0.0,
+          "unmet": 0,
+          "unmet_share": 0.0,
+          "by_id": {
+            "BLC-2-073": {
+              "seen": 2256,
+              "legal": 188,
+              "legal_share": 0.0833,
+              "not_window": 1639,
+              "not_window_share": 0.7265,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 354,
+              "energy_share": 0.1569,
+              "ap": 75,
+              "ap_share": 0.0332,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            },
+            "BLC-4-080": {
+              "seen": 4063,
+              "legal": 387,
+              "legal_share": 0.0952,
+              "not_window": 3087,
+              "not_window_share": 0.7598,
+              "no_base": 0,
+              "no_base_share": 0.0,
+              "energy": 362,
+              "energy_share": 0.0891,
+              "ap": 227,
+              "ap_share": 0.0559,
+              "other": 0,
+              "other_share": 0.0,
+              "unmet": 0,
+              "unmet_share": 0.0
+            }
+          }
+        },
+        "games_ever_holding": {
+          "raid": {
+            "BLC-1-070": {
+              "games": 62,
+              "rate": 0.9688
+            },
+            "BLC-1-085": {
+              "games": 63,
+              "rate": 0.9844
+            },
+            "BLC-2-067": {
+              "games": 62,
+              "rate": 0.9688
+            }
+          },
+          "event": {
+            "BLC-2-073": {
+              "games": 61,
+              "rate": 0.9531
+            },
+            "BLC-4-080": {
+              "games": 59,
+              "rate": 0.9219
+            }
+          }
+        },
+        "early_main": {
+          "1": {
+            "games": 64,
+            "mean_energy": 0.0,
+            "mean_front": 0.0,
+            "mean_green": 0.0,
+            "mean_ap": 1.469,
+            "energy_ids": {}
+          },
+          "2": {
+            "games": 64,
+            "mean_energy": 1.109,
+            "mean_front": 0.219,
+            "mean_green": 1.109,
+            "mean_ap": 1.906,
+            "energy_ids": {
+              "BLC-1-083": 42,
+              "BLC-4-066": 27,
+              "BLC-2-069": 1,
+              "BLC-4-070": 1
+            }
+          },
+          "3": {
+            "games": 64,
+            "mean_energy": 1.922,
+            "mean_front": 0.75,
+            "mean_green": 2.016,
+            "mean_ap": 2.781,
+            "energy_ids": {
+              "BLC-1-083": 46,
+              "BLC-4-066": 38,
+              "BLC-2-069": 17,
+              "BLC-3-009": 2,
+              "BLC-1-072": 15,
+              "BLC-4-060": 4,
+              "BLC-4-070": 1
+            }
+          }
+        }
+      },
+      "latency": {
+        "inference_ms": {
+          "n": 4736,
+          "p50": 1.721,
+          "p95": 2.744
+        },
+        "end_to_end_ms": {
+          "n": 4736,
+          "p50": 15.271,
+          "p95": 261.831
+        },
+        "entity_encode_ms": {
+          "n": 4736,
+          "p50": 1.119,
+          "p95": 2.48
+        },
+        "engine_ms": {
+          "n": 4736,
+          "p50": 6.039,
+          "p95": 255.501
+        }
+      }
+    }
+  },
+  "mirror": {
+    "games": 64,
+    "finished": 64,
+    "wins": 32,
+    "game_win_rate": 0.5,
+    "seed_win_rate": {
+      "n": 16,
+      "mean": 0.5,
+      "low": 0.5,
+      "high": 0.5,
+      "p": 1.0,
+      "above_half": false,
+      "below_half": false
+    },
+    "skipped_seeds": [],
+    "first": {
+      "games": 32,
+      "finished": 32,
+      "wins": 14,
+      "rate": 0.4375
+    },
+    "second": {
+      "games": 32,
+      "finished": 32,
+      "wins": 18,
+      "rate": 0.5625
+    },
+    "seat0": {
+      "games": 32,
+      "finished": 32,
+      "wins": 18,
+      "rate": 0.5625
+    },
+    "seat1": {
+      "games": 32,
+      "finished": 32,
+      "wins": 14,
+      "rate": 0.4375
+    },
+    "ends": {
+      "normal": 64
+    },
+    "buckets": {
+      "complete": 64
+    },
+    "decisions": {
+      "learner_decisions": 5091,
+      "forced_phase_rate": 0.1736,
+      "choice_pass_rate": 0.2953,
+      "by_type": {
+        "activate/restTwoMove": {
+          "opportunities": 133,
+          "chosen": 16,
+          "take_when_legal": 0.1203
+        },
+        "attack": {
+          "opportunities": 622,
+          "chosen": 540,
+          "take_when_legal": 0.8682
+        },
+        "chooseApRecovery": {
+          "opportunities": 58,
+          "chosen": 58,
+          "take_when_legal": 1.0
+        },
+        "chooseAttackLife": {
+          "opportunities": 332,
+          "chosen": 332,
+          "take_when_legal": 1.0
+        },
+        "chooseBlock": {
+          "opportunities": 540,
+          "chosen": 540,
+          "take_when_legal": 1.0
+        },
+        "chooseDiscardGate": {
+          "opportunities": 88,
+          "chosen": 88,
+          "take_when_legal": 1.0
+        },
+        "chooseHandLimit": {
+          "opportunities": 63,
+          "chosen": 63,
+          "take_when_legal": 1.0
+        },
+        "chooseLifeEffect": {
+          "opportunities": 1,
+          "chosen": 0,
+          "take_when_legal": 0.0
+        },
+        "chooseLifeOrder": {
+          "opportunities": 8,
+          "chosen": 8,
+          "take_when_legal": 1.0
+        },
+        "chooseLineMove": {
+          "opportunities": 68,
+          "chosen": 68,
+          "take_when_legal": 1.0
+        },
+        "chooseLineSlot": {
+          "opportunities": 45,
+          "chosen": 45,
+          "take_when_legal": 1.0
+        },
+        "chooseOutsideRecovery": {
+          "opportunities": 4,
+          "chosen": 4,
+          "take_when_legal": 1.0
+        },
+        "chooseRaidLeave/decline": {
+          "opportunities": 6,
+          "chosen": 1,
+          "take_when_legal": 0.1667
+        },
+        "chooseRaidLeave/pay": {
+          "opportunities": 6,
+          "chosen": 5,
+          "take_when_legal": 0.8333
+        },
+        "chooseRestLock": {
+          "opportunities": 89,
+          "chosen": 89,
+          "take_when_legal": 1.0
+        },
+        "chooseRestTwo": {
+          "opportunities": 32,
+          "chosen": 32,
+          "take_when_legal": 1.0
+        },
+        "chooseRetireBp": {
+          "opportunities": 47,
+          "chosen": 47,
+          "take_when_legal": 1.0
+        },
+        "chooseSelfFront": {
+          "opportunities": 16,
+          "chosen": 16,
+          "take_when_legal": 1.0
+        },
+        "chooseTopCard/bottom": {
+          "opportunities": 49,
+          "chosen": 38,
+          "take_when_legal": 0.7755
+        },
+        "chooseTopCard/top": {
+          "opportunities": 49,
+          "chosen": 11,
+          "take_when_legal": 0.2245
+        },
+        "chooseTopFilteredMany": {
+          "opportunities": 25,
+          "chosen": 25,
+          "take_when_legal": 1.0
+        },
+        "chooseTopOrder": {
+          "opportunities": 75,
+          "chosen": 75,
+          "take_when_legal": 1.0
+        },
+        "chooseTrigger/active": {
+          "opportunities": 37,
+          "chosen": 37,
+          "take_when_legal": 1.0
+        },
+        "chooseTrigger/color": {
+          "opportunities": 22,
+          "chosen": 21,
+          "take_when_legal": 0.9545
+        },
+        "chooseTrigger/draw": {
+          "opportunities": 29,
+          "chosen": 29,
+          "take_when_legal": 1.0
+        },
+        "chooseTrigger/final": {
+          "opportunities": 4,
+          "chosen": 4,
+          "take_when_legal": 1.0
+        },
+        "chooseTrigger/get": {
+          "opportunities": 129,
+          "chosen": 64,
+          "take_when_legal": 0.4961
+        },
+        "chooseTrigger/raid": {
+          "opportunities": 20,
+          "chosen": 17,
+          "take_when_legal": 0.85
+        },
+        "chooseTrigger/skip": {
+          "opportunities": 255,
+          "chosen": 62,
+          "take_when_legal": 0.2431
+        },
+        "chooseTrigger/special": {
+          "opportunities": 21,
+          "chosen": 21,
+          "take_when_legal": 1.0
+        },
+        "event": {
+          "opportunities": 360,
+          "chosen": 78,
+          "take_when_legal": 0.2167
+        },
+        "extraDraw": {
+          "opportunities": 402,
+          "chosen": 156,
+          "take_when_legal": 0.3881
+        },
+        "move": {
+          "opportunities": 449,
+          "chosen": 151,
+          "take_when_legal": 0.3363
+        },
+        "next": {
+          "opportunities": 3227,
+          "chosen": 1576,
+          "take_when_legal": 0.4884
+        },
+        "openingMulligan/keep": {
+          "opportunities": 64,
+          "chosen": 20,
+          "take_when_legal": 0.3125
+        },
+        "openingMulligan/redraw": {
+          "opportunities": 64,
+          "chosen": 44,
+          "take_when_legal": 0.6875
+        },
+        "play": {
+          "opportunities": 817,
+          "chosen": 587,
+          "take_when_legal": 0.7185
+        },
+        "raid": {
+          "opportunities": 233,
+          "chosen": 123,
+          "take_when_legal": 0.5279
+        }
+      }
+    },
+    "coverage": {
+      "games": 64,
+      "decisions": 5091,
+      "raid_in_hand_decision_rate": 0.9354,
+      "event_in_hand_decision_rate": 0.7955,
+      "mean_green_on_main": 3.146,
+      "mean_ap_on_main": 1.28,
+      "plays": 587,
+      "play_energy_share": 0.8501,
+      "play_front_share": 0.1499,
+      "both_lines_legal": 572,
+      "energy_when_both_lines": 0.8462,
+      "activate": 16,
+      "raid": {
+        "seen": 12182,
+        "legal": 382,
+        "legal_share": 0.0314,
+        "not_window": 9409,
+        "not_window_share": 0.7724,
+        "no_base": 1033,
+        "no_base_share": 0.0848,
+        "energy": 1225,
+        "energy_share": 0.1006,
+        "ap": 133,
+        "ap_share": 0.0109,
+        "other": 0,
+        "other_share": 0.0,
+        "unmet": 0,
+        "unmet_share": 0.0,
+        "by_id": {
+          "BLC-2-067": {
+            "seen": 4346,
+            "legal": 122,
+            "legal_share": 0.0281,
+            "not_window": 3368,
+            "not_window_share": 0.775,
+            "no_base": 615,
+            "no_base_share": 0.1415,
+            "energy": 191,
+            "energy_share": 0.0439,
+            "ap": 50,
+            "ap_share": 0.0115,
+            "other": 0,
+            "other_share": 0.0,
+            "unmet": 0,
+            "unmet_share": 0.0
+          },
+          "BLC-1-085": {
+            "seen": 2662,
+            "legal": 200,
+            "legal_share": 0.0751,
+            "not_window": 2018,
+            "not_window_share": 0.7581,
+            "no_base": 91,
+            "no_base_share": 0.0342,
+            "energy": 301,
+            "energy_share": 0.1131,
+            "ap": 52,
+            "ap_share": 0.0195,
+            "other": 0,
+            "other_share": 0.0,
+            "unmet": 0,
+            "unmet_share": 0.0
+          },
+          "BLC-1-070": {
+            "seen": 5174,
+            "legal": 60,
+            "legal_share": 0.0116,
+            "not_window": 4023,
+            "not_window_share": 0.7775,
+            "no_base": 327,
+            "no_base_share": 0.0632,
+            "energy": 733,
+            "energy_share": 0.1417,
+            "ap": 31,
+            "ap_share": 0.006,
+            "other": 0,
+            "other_share": 0.0,
+            "unmet": 0,
+            "unmet_share": 0.0
+          }
+        }
+      },
+      "event": {
+        "seen": 7312,
+        "legal": 613,
+        "legal_share": 0.0838,
+        "not_window": 5548,
+        "not_window_share": 0.7588,
+        "no_base": 0,
+        "no_base_share": 0.0,
+        "energy": 844,
+        "energy_share": 0.1154,
+        "ap": 307,
+        "ap_share": 0.042,
+        "other": 0,
+        "other_share": 0.0,
+        "unmet": 0,
+        "unmet_share": 0.0,
+        "by_id": {
+          "BLC-4-080": {
+            "seen": 4266,
+            "legal": 391,
+            "legal_share": 0.0917,
+            "not_window": 3249,
+            "not_window_share": 0.7616,
+            "no_base": 0,
+            "no_base_share": 0.0,
+            "energy": 410,
+            "energy_share": 0.0961,
+            "ap": 216,
+            "ap_share": 0.0506,
+            "other": 0,
+            "other_share": 0.0,
+            "unmet": 0,
+            "unmet_share": 0.0
+          },
+          "BLC-2-073": {
+            "seen": 3046,
+            "legal": 222,
+            "legal_share": 0.0729,
+            "not_window": 2299,
+            "not_window_share": 0.7548,
+            "no_base": 0,
+            "no_base_share": 0.0,
+            "energy": 434,
+            "energy_share": 0.1425,
+            "ap": 91,
+            "ap_share": 0.0299,
+            "other": 0,
+            "other_share": 0.0,
+            "unmet": 0,
+            "unmet_share": 0.0
+          }
+        }
+      },
+      "games_ever_holding": {
+        "raid": {
+          "BLC-1-070": {
+            "games": 60,
+            "rate": 0.9375
+          },
+          "BLC-1-085": {
+            "games": 64,
+            "rate": 1.0
+          },
+          "BLC-2-067": {
+            "games": 64,
+            "rate": 1.0
+          }
+        },
+        "event": {
+          "BLC-2-073": {
+            "games": 61,
+            "rate": 0.9531
+          },
+          "BLC-4-080": {
+            "games": 59,
+            "rate": 0.9219
+          }
+        }
+      },
+      "early_main": {
+        "1": {
+          "games": 64,
+          "mean_energy": 0.0,
+          "mean_front": 0.0,
+          "mean_green": 0.0,
+          "mean_ap": 1.391,
+          "energy_ids": {}
+        },
+        "2": {
+          "games": 64,
+          "mean_energy": 1.203,
+          "mean_front": 0.156,
+          "mean_green": 1.203,
+          "mean_ap": 1.906,
+          "energy_ids": {
+            "BLC-1-083": 36,
+            "BLC-4-066": 35,
+            "BLC-4-070": 4,
+            "BLC-2-069": 2
+          }
+        },
+        "3": {
+          "games": 64,
+          "mean_energy": 1.953,
+          "mean_front": 1.062,
+          "mean_green": 2.078,
+          "mean_ap": 2.719,
+          "energy_ids": {
+            "BLC-1-083": 42,
+            "BLC-4-066": 40,
+            "BLC-1-072": 17,
+            "BLC-4-060": 6,
+            "BLC-4-070": 4,
+            "BLC-2-069": 14,
+            "BLC-3-009": 2
+          }
+        }
+      }
+    },
+    "latency": {
+      "inference_ms": {
+        "n": 5091,
+        "p50": 36.165,
+        "p95": 93.742
+      },
+      "end_to_end_ms": {
+        "n": 5091,
+        "p50": 62.77,
+        "p95": 243.039
+      },
+      "entity_encode_ms": {
+        "n": 5091,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "engine_ms": {
+        "n": 5091,
+        "p50": 4.124,
+        "p95": 229.612
+      }
+    }
+  },
+  "paired": {
+    "B-A": {
+      "n": 16,
+      "mean": 0.1771,
+      "low": 0.0709,
+      "high": 0.2833,
+      "p": 0.002879,
+      "excludes_zero": true,
+      "seeds_higher": 12,
+      "seeds_lower": 2,
+      "seeds_tie": 2,
+      "missing_seeds": []
+    },
+    "C-A": {
+      "n": 16,
+      "mean": 0.1823,
+      "low": 0.0575,
+      "high": 0.3071,
+      "p": 0.007112,
+      "excludes_zero": true,
+      "seeds_higher": 12,
+      "seeds_lower": 2,
+      "seeds_tie": 2,
+      "missing_seeds": []
+    },
+    "C-B": {
+      "n": 16,
+      "mean": 0.0052,
+      "low": -0.0828,
+      "high": 0.0932,
+      "p": 0.901311,
+      "excludes_zero": false,
+      "seeds_higher": 6,
+      "seeds_lower": 5,
+      "seeds_tie": 5,
+      "missing_seeds": []
+    }
+  },
+  "buckets": {
+    "complete": 640
+  },
+  "games": 640,
+  "opening_conflicts": 0
+}

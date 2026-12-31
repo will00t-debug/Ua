@@ -1,0 +1,235 @@
+{
+  "n_seeds": 16,
+  "seed_start": 560000,
+  "official_seeds": [
+    560000,
+    560015
+  ],
+  "budget_minutes": 70.0,
+  "projected_minutes": 40.14,
+  "projection_exceeds_budget": false,
+  "feasible_seeds_inside_budget": 27,
+  "minutes_for_registered_16": 40.14,
+  "probe_seeds": [
+    559900,
+    559901,
+    559902,
+    559903
+  ],
+  "probe_reserved_check": {
+    "ranges": 46,
+    "points": 26,
+    "probe_seeds": [
+      559900,
+      559901,
+      559902,
+      559903
+    ]
+  },
+  "probe_wall_s": {
+    "A-line-1": 47.433,
+    "B-line-1": 57.019,
+    "C-line-1": 54.967,
+    "v2-mirror": 123.824
+  },
+  "probe_peak_tree_rss_mb": 1844.4,
+  "parallel_envs": 4,
+  "inference": "batch-1 deterministic actor; four engine processes step together",
+  "includes_rewards": false,
+  "includes_winners": false,
+  "locked_before_results": true,
+  "torch_threads": 1,
+  "hashes": {
+    "A-line-1": "4aa27f005fc427602f87857dd79c461bd8e21caab0f4c1cb9d037c6672461bcb",
+    "A-line-2": "bda9ea97ee59a05a950e7ad97b2d18548acaa26fda9f81f9834c94ba459bdb27",
+    "A-line-3": "149ba9198aa2cb530f69a775fa0dc0f6c7696f823678a6495170f91d8a220779",
+    "B-line-1": "567332bebf5f58dc37ec81366ae1754e3c1359c0dacacdb127cc5e073006e9d5",
+    "B-line-2": "f812ac6ed206af09e785774e516f396cea01f300a17dd26d166b8478576c5fba",
+    "B-line-3": "c29764e5a23de7855f44e6868f911259f3014b99f8eb18246d7b77d743bfa2ed",
+    "C-line-1": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+    "C-line-2": "c37d43472fcbe5755600513d0529a187aeb9a87a425f347df6a5a607db14bed5",
+    "C-line-3": "e7af9fe5449658a1956e7beebf8741030687ecbd40055dfe02c6b431380c84af"
+  },
+  "teacher": {
+    "version": "white-sword-specialist-v2-capped",
+    "format": "ua-white-sword-pv-v1",
+    "sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa",
+    "path": "training/white-sword-ai/weights/v2-capped.json"
+  },
+  "schema_version": 2,
+  "models": {
+    "A-line-1": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/A-line-1.pt",
+      "sha256": "4aa27f005fc427602f87857dd79c461bd8e21caab0f4c1cb9d037c6672461bcb",
+      "kind": "A",
+      "line": 1,
+      "algo_seed": 194471,
+      "selected_epoch": 13,
+      "parameters": {
+        "actor": 571047,
+        "value": 323137,
+        "total": 894184,
+        "bc_updated": 571047,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "A-line-2": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/A-line-2.pt",
+      "sha256": "bda9ea97ee59a05a950e7ad97b2d18548acaa26fda9f81f9834c94ba459bdb27",
+      "kind": "A",
+      "line": 2,
+      "algo_seed": 194472,
+      "selected_epoch": 15,
+      "parameters": {
+        "actor": 571047,
+        "value": 323137,
+        "total": 894184,
+        "bc_updated": 571047,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "A-line-3": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/A-line-3.pt",
+      "sha256": "149ba9198aa2cb530f69a775fa0dc0f6c7696f823678a6495170f91d8a220779",
+      "kind": "A",
+      "line": 3,
+      "algo_seed": 194473,
+      "selected_epoch": 19,
+      "parameters": {
+        "actor": 571047,
+        "value": 323137,
+        "total": 894184,
+        "bc_updated": 571047,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "B-line-1": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/B-line-1.pt",
+      "sha256": "567332bebf5f58dc37ec81366ae1754e3c1359c0dacacdb127cc5e073006e9d5",
+      "kind": "B",
+      "line": 1,
+      "algo_seed": 194471,
+      "selected_epoch": 18,
+      "parameters": {
+        "actor": 84801,
+        "value": 4225,
+        "total": 89026,
+        "bc_updated": 84801,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "B-line-2": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/B-line-2.pt",
+      "sha256": "f812ac6ed206af09e785774e516f396cea01f300a17dd26d166b8478576c5fba",
+      "kind": "B",
+      "line": 2,
+      "algo_seed": 194472,
+      "selected_epoch": 20,
+      "parameters": {
+        "actor": 84801,
+        "value": 4225,
+        "total": 89026,
+        "bc_updated": 84801,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "B-line-3": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/B-line-3.pt",
+      "sha256": "c29764e5a23de7855f44e6868f911259f3014b99f8eb18246d7b77d743bfa2ed",
+      "kind": "B",
+      "line": 3,
+      "algo_seed": 194473,
+      "selected_epoch": 20,
+      "parameters": {
+        "actor": 84801,
+        "value": 4225,
+        "total": 89026,
+        "bc_updated": 84801,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "C-line-1": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-1.pt",
+      "sha256": "5241677ce37bd5814e36dcaef5c973642559c884638b0737ebf6d5d8d977070e",
+      "kind": "C",
+      "line": 1,
+      "algo_seed": 194471,
+      "selected_epoch": 20,
+      "parameters": {
+        "actor": 151745,
+        "value": 4225,
+        "total": 155970,
+        "bc_updated": 151745,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "C-line-2": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-2.pt",
+      "sha256": "c37d43472fcbe5755600513d0529a187aeb9a87a425f347df6a5a607db14bed5",
+      "kind": "C",
+      "line": 2,
+      "algo_seed": 194472,
+      "selected_epoch": 20,
+      "parameters": {
+        "actor": 151745,
+        "value": 4225,
+        "total": 155970,
+        "bc_updated": 151745,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    },
+    "C-line-3": {
+      "path": "training/gym-maskable/runs/phase2-round2/bc/C-line-3.pt",
+      "sha256": "e7af9fe5449658a1956e7beebf8741030687ecbd40055dfe02c6b431380c84af",
+      "kind": "C",
+      "line": 3,
+      "algo_seed": 194473,
+      "selected_epoch": 19,
+      "parameters": {
+        "actor": 151745,
+        "value": 4225,
+        "total": 155970,
+        "bc_updated": 151745,
+        "strength_updated": 0
+      },
+      "schema_version": 2,
+      "teacher": "white-sword-specialist-v2-capped",
+      "teacher_sha256": "a06d2f9fc209769741e7cb266b26e052e9326d975b392e324ab8bdcaca8c4ffa"
+    }
+  },
+  "git_sha": "990a9ace2df8c3fd7ea1a8b1511a10fdf2aedbb5",
+  "locked_at": "2026-12-02 11:23 \u53f0\u5317\u6642\u9593",
+  "opening_check": {
+    "digest_prefix": "884ef610856013dc",
+    "checked": [
+      "A",
+      "B",
+      "C",
+      "mirror"
+    ]
+  }
+}
