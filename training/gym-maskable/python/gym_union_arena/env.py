@@ -76,6 +76,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         debug=False,
         seed_base=None,
         coverage=False,
+        trace=False,
         learner_policy=None,
     ):
         if opponent_model is not None and not isinstance(opponent, str):
@@ -99,6 +100,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         self.timeout_s = timeout_s
         self.debug = debug
         self.coverage = bool(coverage)
+        self.trace = bool(trace)
         if learner_policy is not None and learner_policy not in NAMED:
             raise ValueError("unknown learner policy")
         self.learner_policy = learner_policy
@@ -325,7 +327,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
         view = self._rpc({
             "cmd": "reset", "seed": match_seed, "first": first, "seat": seat,
             "policySeed": policy_seed, "maxSteps": self.max_steps, "debug": self.debug,
-            "coverage": self.coverage,
+            "coverage": self.coverage, "trace": self.trace,
             "advance": named, "policy": self.opponent if named else "rule",
         })
         view = self._require_clean(view)
@@ -354,6 +356,15 @@ class UnionArenaSingleDeckEnv(gym.Env):
         view = self._require_clean(view)
         self._remember(view)
         return self._obs.copy(), self._reward(), self._terminated(), self._truncated(), self._info()
+
+    def collect_mirror(self, seed: int, first: int, file: str = "", max_steps: int = 600, timeout: float = 180, store: bool = True) -> dict:
+        view = self._rpc({
+            "cmd": "collect", "seed": int(seed), "first": int(first),
+            "file": file, "maxSteps": int(max_steps), "store": store,
+        }, timeout=timeout)
+        if view.get("fault") or view.get("ok") is False:
+            self._abort(view.get("endReason") or "illegal", view.get("error") or "collect failed")
+        return view
 
     def advise(self, policy: str | None = None) -> int:
         chosen = policy or self.learner_policy
@@ -401,6 +412,7 @@ class UnionArenaSingleDeckEnv(gym.Env):
             "learner_line": view.get("learnerLine") or "",
             "learner_decision": view.get("learnerDecision") or "",
             "coverage": view.get("coverage"),
+            "trace": view.get("trace"),
             "legal_count": view.get("legalCount"),
             "decision": view.get("decision"),
             "last_choice": view.get("lastChoice"),

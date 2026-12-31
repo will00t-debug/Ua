@@ -531,6 +531,59 @@ function pushSlots(out,cards,cap,code){
  }
 }
 
+export function observationLayout(){
+ // These cursors mirror the prefix of encodeObservation. The feasibility
+ // test compares them with a live energy line; a drift fails that test.
+ const side=3+COLORS.length+5;
+ let cursor=1+PHASES.length+3;
+ const me=cursor;
+ cursor+=side*2;
+ cursor+=1+PENDING_KINDS.length+2;
+ cursor+=1+3+1+WHITE_SWORD_IDS.length+1+LIFE_SLOTS;
+ cursor+=AP_CAP*3*2;
+ const layer=2+WHITE_SWORD_IDS.length;
+ const stride=2+PRINTED_WIDTH+3+RESTRICTIONS.length+2+LAYER_CAP*layer*2;
+ return {phaseHot:1,apReady:me,energyTotal:me+2,green:me+3,board:cursor,stride,idOffset:2};
+}
+export function assertObservationMatches(pack,state,actor,history,first){
+ const encoded=encodeObservation(pack,state,actor,history,first);
+ const view=universalPublicView(pack,state,actor);
+ const layout=observationLayout();
+ const me=view.players[actor];
+ const phase=view.phase||state.phase;
+ const phaseIndex=PHASES.indexOf(phase);
+ if(phaseIndex<0||encoded[layout.phaseHot+phaseIndex]!==1)
+  throw new ContractError('observation-phase');
+ for(let i=0;i<PHASES.length;i++){
+  if(i!==phaseIndex&&encoded[layout.phaseHot+i]!==0)
+   throw new ContractError('observation-phase');
+ }
+ const apScale=AP_CAP;
+ if(Math.abs(encoded[layout.apReady]*apScale-Number(me.apReady||0))>1e-4)
+  throw new ContractError('observation-ap');
+ const liveGreen=Number(me.energyByColor?.green||0);
+ if(Math.abs(encoded[layout.green]*16-liveGreen)>1e-4)
+  throw new ContractError('observation-energy');
+ if(Math.abs(encoded[layout.energyTotal]*16-Number(me.energyTotal||0))>1e-4)
+  throw new ContractError('observation-energy');
+ for(const [line,zone] of [[0,me.front],[1,me.energy]]){
+  for(let slot=0;slot<4;slot++){
+   const card=(zone||[])[slot];
+   const at=layout.board+(line*4+slot)*layout.stride;
+   if(!card){
+    if(encoded[at]!==0)throw new ContractError('observation-board');
+    continue;
+   }
+   if(encoded[at]!==1)throw new ContractError('observation-board');
+   if(!card.cardId)continue;
+   const idIndex=WHITE_SWORD_IDS.indexOf(card.cardId);
+   if(idIndex<0||encoded[at+layout.idOffset+idIndex]!==1)
+    throw new ContractError('observation-board');
+  }
+ }
+ return {green:liveGreen,ap:Number(me.apReady||0),phase,layout};
+}
+
 export function encodeObservation(pack,state,actor,history,first){
  const out=[];
  const view=universalPublicView(pack,state,actor);

@@ -1,0 +1,72 @@
+{
+  "decisions": 38892,
+  "choice_decisions": 30231,
+  "forced_decisions": 8661,
+  "types": {
+    "activate": 102,
+    "attack": 4076,
+    "chooseApRecovery": 379,
+    "chooseAttackLife": 2499,
+    "chooseBlock": 4076,
+    "chooseDiscardGate": 696,
+    "chooseHandLimit": 500,
+    "chooseLifeOrder": 82,
+    "chooseLineMove": 527,
+    "chooseLineSlot": 376,
+    "chooseOutsideRecovery": 43,
+    "chooseRaidLeave": 20,
+    "chooseRestLock": 721,
+    "chooseRestTwo": 204,
+    "chooseRetireBp": 339,
+    "chooseSelfFront": 102,
+    "chooseTopCard": 406,
+    "chooseTopFilteredMany": 234,
+    "chooseTopOrder": 726,
+    "chooseTrigger": 1856,
+    "event": 541,
+    "extraDraw": 1237,
+    "move": 1172,
+    "next": 11916,
+    "openingMulligan": 480,
+    "play": 4567,
+    "raid": 1015
+  },
+  "mean_green": 3.6122,
+  "early_main_decisions": 4161,
+  "early_main_mean_green": 2.2009,
+  "early_window_mean_green": {
+    "1": 0.7274,
+    "2": 2.0821,
+    "3": 3.2461
+  },
+  "raid_legal_decisions": 1680,
+  "event_legal_decisions": 2592,
+  "raid_chosen": 1015,
+  "event_chosen": 541,
+  "move_legal_choice": 3371,
+  "teacher_move_when_legal": 1172,
+  "teacher_kept_when_move_legal": 2199,
+  "early_energy_play": 1975,
+  "voluntary_end": 5091,
+  "window_start_green": {
+    "1": {
+      "actors": 480,
+      "mean": 0.0,
+      "positive": 0,
+      "zero": 480
+    },
+    "2": {
+      "actors": 480,
+      "mean": 1.2312,
+      "positive": 430,
+      "zero": 50
+    },
+    "3": {
+      "actors": 480,
+      "mean": 2.1,
+      "positive": 446,
+      "zero": 34
+    }
+  },
+  "note": "early_window_mean_green averages every decision inside the window. window_start_green is the first decision of that window, the same cut as the eval early_main snapshot."
+}

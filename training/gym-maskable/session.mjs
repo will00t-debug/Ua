@@ -1,5 +1,7 @@
 // Resident bridge to the Universal V2 engine. One process serves a match for
 // its whole episode. The Python env never restarts it between decisions.
+import fs from 'node:fs';
+import path from 'node:path';
 import {createServer} from 'node:net';
 import {performance} from 'node:perf_hooks';
 import {pathToFileURL} from 'node:url';
@@ -15,8 +17,8 @@ import {digest,noteProgress,positionSlice} from '../white-sword-nn/loop.mjs';
 import {greedyIndex,loadNet,scoreActions} from '../white-sword-nn/net.mjs';
 import {loadOfficialV2} from '../white-sword-nn/play.mjs';
 import {
- ACTION_DIM,ACTION_FAMILIES,ContractError,HISTORY_CAP,OBS_DIM,canonicalAction,
- encodeObservation,legalActionMap,publicShape
+ ACTION_DIM,ACTION_FAMILIES,ContractError,HISTORY_CAP,OBS_DIM,assertObservationMatches,
+ canonicalAction,encodeObservation,legalActionMap,observationLayout,publicShape
 } from './encode.mjs';
 
 const DECK=getDeck('white-sword');
@@ -89,10 +91,13 @@ export class GymSession{
   this.learnerLine='';
   this.learnerDecision='';
   this.coverage=false;
+  this.trace=false;
   this.learnerCoverage=null;
+  this.learnerTrace=null;
   this.earlyTurns=[];
+  this.earlyByActor=[[],[]];
  }
- reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false,coverage=false}={}){
+ reset({seed,first,seat=0,policySeed,maxSteps=MAX_STEPS,debug=false,coverage=false,trace=false}={}){
   if(!Number.isInteger(seed))throw new ContractError('bad-seed');
   if(first!==0&&first!==1)throw new ContractError('bad-first');
   if(seat!==0&&seat!==1)throw new ContractError('bad-seat');
@@ -119,8 +124,11 @@ export class GymSession{
   this.learnerLine='';
   this.learnerDecision='';
   this.coverage=coverage===true;
+  this.trace=trace===true;
   this.learnerCoverage=null;
+  this.learnerTrace=null;
   this.earlyTurns=[];
+  this.earlyByActor=[[],[]];
   this.state=newComparedMatch([PACK,PACK],[COUNTS,COUNTS],seed,first,RULES);
   noteProgress(this.loop,this.state);
   return this.view(0);
@@ -264,6 +272,7 @@ export class GymSession{
   this.learnerLine=actionLine(chosen);
   this.learnerDecision=this.state?.pending?.kind||this.state?.phase||'';
   this.learnerCoverage=this.coverage?this.noteCoverage(mapped):null;
+  this.learnerTrace=this.trace&&mapped?this.noteTrace(mapped,chosen):null;
   return this.applyIndex(index);
  }
  noteCoverage(mapped){
@@ -330,6 +339,126 @@ export class GymSession{
    playFront,playEnergy,raid,event,early
   };
  }
+ noteTrace(mapped,action){
+  const actor=this.actor();
+  const checked=assertObservationMatches(PACK,this.state,actor,this.history,this.first);
+  const player=this.state.players[actor];
+  const acted=actedCard(player,action);
+  let moveLegal=false;
+  let raidLegal=false;
+  let eventLegal=false;
+  let playEnergyLegal=false;
+  let extraDrawLegal=false;
+  for(const item of mapped.byIndex.values()){
+   if(item.type==='move')moveLegal=true;
+   else if(item.type==='raid'&&!item.from)raidLegal=true;
+   else if(item.type==='event'&&!item.from)eventLegal=true;
+   else if(item.type==='play'&&item.line==='energy'&&!item.from)playEnergyLegal=true;
+   else if(item.type==='extraDraw')extraDrawLegal=true;
+  }
+  const hand=[];
+  for(const card of player.hand){
+   if(!card?.cardId||card.faceDown)continue;
+   hand.push(card.cardId);
+  }
+  return {
+   observationOk:true,
+   phase:checked.phase,
+   pending:this.state.pending?.kind||'',
+   turn:this.state.turn??null,
+   early:this.earlyMark(actor),
+   green:checked.green,
+   apReady:checked.ap,
+   window:this.state.phase==='main'&&!this.state.pending,
+   legalCount:mapped.byIndex.size,
+   moveLegal,raidLegal,eventLegal,playEnergyLegal,extraDrawLegal,
+   energy:linePublic(player.energy),
+   front:linePublic(player.front),
+   hand,
+   type:action?.type||'',
+   mode:typeof action?.mode==='string'?action.mode:'',
+   line:action?.line==='energy'||action?.line==='front'?action.line:'',
+   slot:Number.isInteger(action?.slot)?action.slot:null,
+   cardId:acted.id,
+   cardGen:acted.gen,
+   layout:observationLayout()
+  };
+ }
+ earlyMark(actor){
+  const windowOpen=this.state.phase==='main'&&!this.state.pending;
+  if(!windowOpen)return 0;
+  const turns=this.earlyByActor[actor];
+  const turn=this.state.turn;
+  if(!turns.includes(turn)&&turns.length<3)turns.push(turn);
+  const index=turns.indexOf(turn);
+  return index<0?0:index+1;
+ }
+ collectMirror({seed,first,file,maxSteps=MAX_STEPS,store=true}={}){
+  const storeBin=store!==false;
+  const binPath=storeBin?teacherFile(file):'';
+  const metaPath=storeBin?binPath.replace(/\.bin$/,'')+'.json':'';
+  this.reset({
+   seed,first,seat:0,policySeed:(seed^0xA5A5A5A5)>>>0,
+   maxSteps,debug:false,coverage:false,trace:false
+  });
+  const fd=storeBin?fs.openSync(binPath,'w'):0;
+  const decisions=[];
+  try{
+   while(this.state?.status==='playing'&&!this.endReason){
+    const actor=this.actor();
+    const mapped=this.mapLegal();
+    if(!mapped)break;
+    const checked=assertObservationMatches(PACK,this.state,actor,this.history,this.first);
+    const index=this.choose('official-v2',mapped);
+    if(index==null||!mapped.byIndex.has(index))break;
+    const action=mapped.byIndex.get(index);
+    const obs=encodeObservation(PACK,this.state,actor,this.history,this.first);
+    const mask=Buffer.alloc(ACTION_DIM);
+    for(const key of mapped.byIndex.keys())mask[key]=1;
+    if(mask[index]!==1)throw new ContractError('teacher-mask');
+    if(storeBin){
+     const record=Buffer.alloc(OBS_DIM*4+ACTION_DIM+4);
+     Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).copy(record,0);
+     mask.copy(record,OBS_DIM*4);
+     record.writeInt32LE(index,OBS_DIM*4+ACTION_DIM);
+     fs.writeSync(fd,record);
+    }
+    const trace=this.noteTrace(mapped,action);
+    decisions.push({
+     actor,seed,first,step:decisions.length,
+     phase:trace.phase,pending:trace.pending,turn:trace.turn,early:trace.early,
+     green:trace.green,apReady:trace.apReady,window:trace.window,
+     legalCount:trace.legalCount,forced:trace.legalCount===1,
+     moveLegal:trace.moveLegal,raidLegal:trace.raidLegal,
+     eventLegal:trace.eventLegal,playEnergyLegal:trace.playEnergyLegal,
+     extraDrawLegal:trace.extraDrawLegal,
+     type:trace.type,mode:trace.mode,line:trace.line,slot:trace.slot,
+     cardId:trace.cardId,cardGen:trace.cardGen,
+     energy:trace.energy,front:trace.front,hand:trace.hand,
+     observationOk:checked.green===trace.green
+    });
+    this.applyIndex(index);
+   }
+  }finally{
+   if(storeBin)fs.closeSync(fd);
+  }
+  const types={};
+  for(const row of decisions)types[row.type]=(types[row.type]||0)+1;
+  if(storeBin){
+   fs.writeFileSync(metaPath,JSON.stringify({
+    seed,first,endReason:this.endReason,winner:this.state?.winner??null,
+    steps:this.steps,decisions
+   }));
+  }
+  return {
+   ok:!this.fault,fault:this.fault,endReason:this.endReason,error:this.error,
+   winner:this.state?.winner??null,steps:this.steps,
+   decisions:storeBin?decisions.length:decisions,
+   decisionCount:decisions.length,
+   binPath,metaPath,recordBytes:OBS_DIM*4+ACTION_DIM+4,
+   obsDim:OBS_DIM,actionDim:ACTION_DIM,types
+  };
+ }
  turn(index,policy){
   const applied=this.learner(index);
   if(this.endReason||!applied)return applied;
@@ -364,6 +493,7 @@ export class GymSession{
    learnerLine:this.learnerLine||'',
    learnerDecision:this.learnerDecision||'',
    ...(this.coverage?{coverage:this.learnerCoverage}:{}),
+   ...(this.trace?{trace:this.learnerTrace}:{}),
    actionDim:ACTION_DIM,obsDim:OBS_DIM,
    obs:Buffer.from(obs.buffer,obs.byteOffset,obs.byteLength).toString('base64'),
    mask:mask.toString('base64'),
@@ -379,6 +509,34 @@ export class GymSession{
  }
 }
 
+function linePublic(zone){
+ const rows=[];
+ for(let slot=0;slot<(zone||[]).length;slot++){
+  const card=zone[slot];
+  if(!card||card.faceDown||!card.cardId)continue;
+  const printed=PACK.cards[card.cardId];
+  rows.push({slot,id:card.cardId,gen:printed?.gen||0,ready:card.ready===true});
+ }
+ return rows;
+}
+function actedCard(player,action){
+ if(!action?.uid)return {id:'',gen:0};
+ for(const zone of [player.hand,player.front,player.energy]){
+  const card=(zone||[]).find(item=>item?.uid===action.uid);
+  if(!card?.cardId)continue;
+  const printed=PACK.cards[card.cardId];
+  return {id:card.cardId,gen:printed?.gen||0};
+ }
+ return {id:'',gen:0};
+}
+function teacherFile(file){
+ const root=path.resolve('training/gym-maskable/runs/round6');
+ const target=path.resolve(String(file||''));
+ if(target!==root&&!target.startsWith(root+path.sep))
+  throw new ContractError('teacher-path');
+ fs.mkdirSync(path.dirname(target),{recursive:true});
+ return target;
+}
 function zoneIds(zone){
  const ids=[];
  for(const card of zone){
@@ -470,6 +628,16 @@ function handle(session,request){
   if(request.advance===true&&!session.endReason)engineSteps=session.advance(request.policy||'rule');
  } else if(cmd==='step')engineSteps=session.applyIndex(request.index);
  else if(cmd==='learner')engineSteps=session.learner(request.index);
+ else if(cmd==='collect'){
+  try{
+   const result=session.collectMirror(request);
+   result.engineMs=performance.now()-started;
+   return result;
+  }catch(error){
+   session.fail(error);
+   return {ok:false,fault:true,endReason:session.endReason||'engine_error',error:session.error};
+  }
+ }
  else if(cmd==='advise'){
   if(!POLICIES.has(request.policy))return {ok:false,fault:true,endReason:'engine_error',error:'unknown-policy'};
   if(session.actor()!==session.seat){
