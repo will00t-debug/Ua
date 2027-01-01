@@ -434,9 +434,11 @@ function openWake(api,pack,s,job){
  return true;
 }
 
+// Pending choices also originate from activated main abilities, not only queued effects.
+function isGim2Choice(op){return OPS.has(op)||MAINS.has(op);}
 export function legalGim2Pending(api,pack,s){
  const q=s.pending;
- if(q?.kind!=='effect-gim-finish'||!OPS.has(q.op))return null;
+ if(q?.kind!=='effect-gim-finish'||!isGim2Choice(q.op))return null;
  const pl=s.players[q.player];
  if(q.mode==='arrange'){
   const out=[];
@@ -583,7 +585,7 @@ function finishArrange(api,pack,s,q){
 
 export function resolveGim2Pending(api,pack,s,action){
  const q=s.pending;
- if(q?.kind!=='effect-gim-finish'||!OPS.has(q.op))return false;
+ if(q?.kind!=='effect-gim-finish'||!isGim2Choice(q.op))return false;
  if(action?.type!=='chooseGim')throw Error('Gakuen Idolmaster choice required');
  const pl=s.players[q.player];
  if(q.mode==='arrange')return resolveArrange(api,pack,s,q,action);
