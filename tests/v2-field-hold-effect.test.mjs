@@ -26,6 +26,9 @@ test('holding a field card opens its effect and does not take the short click',(
  assert.match(slot,/if\(held\)\{held=false;return;\}/);
  assert.match(slot,/contextmenu/);
  assert.match(preview,/function showFieldSheet\(/);
+ assert.match(preview,/ownFieldMainActions\(side,card\)/);
+ assert.match(preview,/action\.type==='activate'&&action\.uid===card\.uid/);
+ assert.match(preview,/if\(uiActor\(app\.state\)!==0\|\|app\.busy\|\|app\.inspectionPaused\)return \[\];/);
  assert.match(preview,/fieldEffectCopy\(catalogue\)/);
  assert.match(preview,/PRINTED_CATALOGUE/);
  assert.doesNotMatch(slot,/dispatchUniversalAction/);

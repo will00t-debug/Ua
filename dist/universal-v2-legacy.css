@@ -115,6 +115,11 @@ body{margin:0;background:#f2f3f5;color:#272b31;font:14px/1.5 system-ui,-apple-sy
 .v2-shell .field-sheet-card{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:8px}
 .v2-shell .field-sheet-card .art{width:100%;height:auto;border-radius:8px}
 .v2-shell .field-effect{white-space:pre-wrap;line-height:1.55;margin:8px 0 14px}
+.v2-shell .field-sheet > button.recommended{
+ min-height:38px;margin:0 8px 8px 0;padding:8px 14px;border-radius:7px;
+ background:linear-gradient(180deg,#f5c252,#a75c06);color:#18130c;
+ border:1px solid #ffc76e;font-weight:900
+}
 .v2-shell .dialog{max-height:90vh;overflow:auto;width:min(620px,100%);border-radius:8px;box-shadow:0 14px 45px #2631422b}
 .v2-shell .action-list{display:grid;gap:7px;max-height:55vh;overflow:auto;padding:8px 0}
 .v2-shell .action-list button{min-height:38px;background:#fafbfd;color:#4c586a;border:1px solid #d7dee8;border-radius:5px;padding:8px 10px;text-align:left}
