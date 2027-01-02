@@ -6,7 +6,7 @@ import {editorV2Status,normalizeEditorCounts,registeredPackForEditor} from '../d
 import {assertUniversalMatch,dispatchUniversalAction,legalUniversalActions,
  newUniversalMatch,universalActor,universalPublicView,universalPrivateChoices,isPrivateSingleTopKind,
  universalAttackDamage,universalImpact,universalImpactNull} from '../dist/universal-v2/engine.mjs';
-import {uiActionLabel,publicLifeTriggerText} from '../dist/universal-v2/preview-actions.mjs';
+import {uiActionLabel,publicLifeTriggerText,pendingEffectPrompt} from '../dist/universal-v2/preview-actions.mjs';
 import {publicCardResults} from './public-card-results.mjs';
 import {createRepositories,roomTtl} from './repos.mjs';
 import {dispatchCoach} from './coach.mjs';
@@ -405,7 +405,9 @@ export function onlinePendingDisplay(packs,match,seat,privateChoices){
  const lookedAt=disclosed&&top?.cardId===disclosed.cardId?
   {cardId:disclosed.cardId,name:disclosed.name||pack?.cards?.[disclosed.cardId]?.name||disclosed.cardId}:null;
  const milled=publicMilledCards(owner,pack,pending);
- return milled.length?{effectSource,lookedAt,milled}:{effectSource,lookedAt};
+ // A controller can see the instruction, never the reducer's private UID list.
+ const prompt=pendingEffectPrompt(pending,false);
+ return {effectSource,lookedAt,...(milled.length?{milled}:{}),...(prompt?{prompt}:{})};
 }
 // Outside is already public. Show only the cards this pending step names,
 // and only after they have left the deck. Deck order stays closed.

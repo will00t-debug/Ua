@@ -720,7 +720,7 @@ export function chooseUniversalAiAction(pack,s,{difficulty='normal'}={}){
   legal.find(a=>a.type==='activate'&&a.mode==='selfRestThen')||
   legal.find(a=>a.type==='activate'&&a.mode==='selfRestBuff')||
   legal.find(a=>a.type==='activate'&&a.mode==='gunmenModes'&&a.effects?.includes('bp'))||
-  legal.find(a=>a.type==='activate'&&a.mode==='restRetireTrait')||
+  legal.find(a=>a.type==='activate'&&a.mode==='restRetireTrait'&&a.recoverUid)||
   legal.find(a=>a.type==='activate'&&a.mode==='selfRestBuffHand')||
   legal.find(a=>a.type==='activate'&&a.mode==='restTraitBuff')||
   legal.find(a=>a.type==='activate'&&a.mode==='payApDrawEnergy')||

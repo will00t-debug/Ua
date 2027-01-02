@@ -1,5 +1,5 @@
 const TITLES=[
- ['bleach','BLEACH'],['gurren-lagann','天元突破'],['sword-art-online','刀劍神域'],
+ ['bleach','BLEACH'],['cgh','反叛的魯路修'],['gurren-lagann','天元突破'],['sword-art-online','刀劍神域'],
  ['solo-leveling','我獨自升級'],['mushoku-tensei','無職轉生'],['rezero','Re:Zero'],
  ['steins-gate','命運石之門'],['madoka','魔法少女小圓'],
  ['inuyasha','犬夜叉'],['kjn','我想成為影之強者！'],
@@ -7,6 +7,7 @@ const TITLES=[
  ['rnk','浪客劍心']
 ];
 const SAVED=[
+ ['cgh','ua-cgh-saved-v1'],
  ['bleach','bleach-arena-saved-decks-v1'],['gurren-lagann','ua-ttg-saved-v1'],
  ['sword-art-online','ua-sao-saved-v1'],['solo-leveling','ua-slg-saved-v1'],
  ['mushoku-tensei','ua-mst-saved-v1'],['rezero','ua-rez-saved-v1'],
@@ -16,6 +17,7 @@ const SAVED=[
  ['rnk','ua-rnk-saved-v1']
 ];
 const DRAFTS=[
+ ['cgh','ua-cgh-draft-v1'],
  ['bleach','bleach-arena-deck-v1'],['gurren-lagann','ua-ttg-draft-v1'],
  ['sword-art-online','ua-sao-draft-v1'],['solo-leveling','ua-slg-draft-v1'],
  ['mushoku-tensei','ua-mst-draft-v1'],['rezero','ua-rez-draft-v1'],
@@ -275,7 +277,7 @@ function loadCovers(){
  // Loaded only after login. The account script itself stays a classic script so
  // the login screen can boot even when the card catalogue is unavailable.
  try{
-  Promise.all([import('./title-registry.mjs?v=20261205upd11'),import('./deck-gallery.mjs')]).then(([titles,gallery])=>{
+  Promise.all([import('./title-registry.mjs?v=20261205upd11cgh03'),import('./deck-gallery.mjs')]).then(([titles,gallery])=>{
    coverCatalogue={titles:titles.TITLES,summarize:gallery.summarizeDeck};
    if(app.user)render();
   }).catch(()=>{});
